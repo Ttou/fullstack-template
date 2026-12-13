@@ -1,8 +1,19 @@
-import type { Dictionary, EntityManager } from '@mikro-orm/core'
+import type { Dictionary, EntityManager, RequiredEntityData } from '@mikro-orm/core'
 import type { IPermissionEnum } from '../../shared/enums/index.ts'
 import { Seeder } from '@mikro-orm/seeder'
 import { MenuTypeEnum, PermissionEnum, YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysMenuEntity } from '../entities/index.ts'
+
+/**
+ * 菜单已存在时直接复用：审批相关菜单已由数据迁移写入，空库 seed 不能重复创建。
+ *
+ * 复用与新建的菜单都会进入 context.menus，角色 Seeder 据此完成授权。
+ */
+function createMenu(em: EntityManager, context: Dictionary, data: RequiredEntityData<SysMenuEntity> & { menuKey: string }): SysMenuEntity {
+  const existing = (context.menusByKey as Map<string, SysMenuEntity>).get(data.menuKey)
+
+  return existing ?? em.create(SysMenuEntity, data)
+}
 
 /**
  * 菜单种子数据：按「目录 → 菜单 → 按钮」三级创建，并汇总到 context.menus。
@@ -11,7 +22,7 @@ import { SysMenuEntity } from '../entities/index.ts'
  */
 class FirstLevelSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
-    context.dashboardMenu = em.create(SysMenuEntity, {
+    context.dashboardMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.DASHBOARD),
       menuKey: PermissionEnum.DASHBOARD,
       menuType: MenuTypeEnum.MENU,
@@ -24,7 +35,7 @@ class FirstLevelSeeder extends Seeder {
       isFrame: YesOrNoEnum.NO,
       isVisible: YesOrNoEnum.YES,
     })
-    context.systemMenu = em.create(SysMenuEntity, {
+    context.systemMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM),
       menuKey: PermissionEnum.SYSTEM,
       menuType: MenuTypeEnum.FOLDER,
@@ -35,7 +46,7 @@ class FirstLevelSeeder extends Seeder {
       isAvailable: YesOrNoEnum.YES,
       isVisible: YesOrNoEnum.YES,
     })
-    context.monitorMenu = em.create(SysMenuEntity, {
+    context.monitorMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR),
       menuKey: PermissionEnum.MONITOR,
       menuType: MenuTypeEnum.FOLDER,
@@ -60,7 +71,7 @@ class SecondLevelSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
     const { systemMenu, monitorMenu } = context
 
-    context.systemUserMenu = em.create(SysMenuEntity, {
+    context.systemUserMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER),
       menuKey: PermissionEnum.SYSTEM_USER,
       menuType: MenuTypeEnum.MENU,
@@ -73,7 +84,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemDeptMenu = em.create(SysMenuEntity, {
+    context.systemDeptMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DEPT),
       menuKey: PermissionEnum.SYSTEM_DEPT,
       menuType: MenuTypeEnum.MENU,
@@ -86,7 +97,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemPostMenu = em.create(SysMenuEntity, {
+    context.systemPostMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST),
       menuKey: PermissionEnum.SYSTEM_POST,
       menuType: MenuTypeEnum.MENU,
@@ -99,7 +110,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemRoleMenu = em.create(SysMenuEntity, {
+    context.systemRoleMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE),
       menuKey: PermissionEnum.SYSTEM_ROLE,
       menuType: MenuTypeEnum.MENU,
@@ -112,7 +123,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemDictTypeMenu = em.create(SysMenuEntity, {
+    context.systemDictTypeMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_TYPE),
       menuKey: PermissionEnum.SYSTEM_DICT_TYPE,
       menuType: MenuTypeEnum.MENU,
@@ -125,7 +136,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemDictDataMenu = em.create(SysMenuEntity, {
+    context.systemDictDataMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_DATA),
       menuKey: PermissionEnum.SYSTEM_DICT_DATA,
       menuType: MenuTypeEnum.MENU,
@@ -138,7 +149,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.NO,
       parentId: systemMenu.id,
     })
-    context.systemMenuMenu = em.create(SysMenuEntity, {
+    context.systemMenuMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MENU),
       menuKey: PermissionEnum.SYSTEM_MENU,
       menuType: MenuTypeEnum.MENU,
@@ -151,7 +162,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemConfigMenu = em.create(SysMenuEntity, {
+    context.systemConfigMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_CONFIG),
       menuKey: PermissionEnum.SYSTEM_CONFIG,
       menuType: MenuTypeEnum.MENU,
@@ -164,7 +175,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemStorageMenu = em.create(SysMenuEntity, {
+    context.systemStorageMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_STORAGE),
       menuKey: PermissionEnum.SYSTEM_STORAGE,
       menuType: MenuTypeEnum.MENU,
@@ -177,7 +188,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemNoticeMenu = em.create(SysMenuEntity, {
+    context.systemNoticeMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_NOTICE),
       menuKey: PermissionEnum.SYSTEM_NOTICE,
       menuType: MenuTypeEnum.MENU,
@@ -190,7 +201,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
-    context.systemRoleAuthMenu = em.create(SysMenuEntity, {
+    context.systemRoleAuthMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_AUTH),
       menuKey: PermissionEnum.SYSTEM_ROLE_AUTH,
       menuType: MenuTypeEnum.MENU,
@@ -203,7 +214,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.NO,
       parentId: systemMenu.id,
     })
-    context.systemPostAuthMenu = em.create(SysMenuEntity, {
+    context.systemPostAuthMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_AUTH),
       menuKey: PermissionEnum.SYSTEM_POST_AUTH,
       menuType: MenuTypeEnum.MENU,
@@ -216,7 +227,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.NO,
       parentId: systemMenu.id,
     })
-    context.systemRoleMenuMenu = em.create(SysMenuEntity, {
+    context.systemRoleMenuMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_MENU),
       menuKey: PermissionEnum.SYSTEM_ROLE_MENU,
       menuType: MenuTypeEnum.BUTTON,
@@ -227,7 +238,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.NO,
       parentId: systemMenu.id,
     })
-    context.monitorOnlineMenu = em.create(SysMenuEntity, {
+    context.monitorOnlineMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_ONLINE),
       menuKey: PermissionEnum.MONITOR_ONLINE,
       menuType: MenuTypeEnum.MENU,
@@ -240,7 +251,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
-    context.monitorLoginLogMenu = em.create(SysMenuEntity, {
+    context.monitorLoginLogMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_LOGIN_LOG),
       menuKey: PermissionEnum.MONITOR_LOGIN_LOG,
       menuType: MenuTypeEnum.MENU,
@@ -253,7 +264,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
-    context.monitorOperLogMenu = em.create(SysMenuEntity, {
+    context.monitorOperLogMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG),
       menuKey: PermissionEnum.MONITOR_OPER_LOG,
       menuType: MenuTypeEnum.MENU,
@@ -266,7 +277,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
-    context.monitorCacheMenu = em.create(SysMenuEntity, {
+    context.monitorCacheMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_CACHE),
       menuKey: PermissionEnum.MONITOR_CACHE,
       menuType: MenuTypeEnum.MENU,
@@ -279,7 +290,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
-    context.monitorServerMenu = em.create(SysMenuEntity, {
+    context.monitorServerMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_SERVER),
       menuKey: PermissionEnum.MONITOR_SERVER,
       menuType: MenuTypeEnum.MENU,
@@ -292,7 +303,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
-    context.monitorJobMenu = em.create(SysMenuEntity, {
+    context.monitorJobMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB),
       menuKey: PermissionEnum.MONITOR_JOB,
       menuType: MenuTypeEnum.MENU,
@@ -305,7 +316,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
-    context.monitorJobLogMenu = em.create(SysMenuEntity, {
+    context.monitorJobLogMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_LOG),
       menuKey: PermissionEnum.MONITOR_JOB_LOG,
       menuType: MenuTypeEnum.MENU,
@@ -318,7 +329,7 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
-    context.monitorMailMenu = em.create(SysMenuEntity, {
+    context.monitorMailMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_MAIL),
       menuKey: PermissionEnum.MONITOR_MAIL,
       menuType: MenuTypeEnum.MENU,
@@ -385,7 +396,7 @@ class ThirdLevelSeeder extends Seeder {
     } = context
 
     context.menus.push(
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_FIND_PAGE),
         menuKey: PermissionEnum.SYSTEM_USER_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -393,7 +404,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_CREATE),
         menuKey: PermissionEnum.SYSTEM_USER_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -401,7 +412,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_UPDATE),
         menuKey: PermissionEnum.SYSTEM_USER_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -409,7 +420,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_REMOVE),
         menuKey: PermissionEnum.SYSTEM_USER_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -417,7 +428,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_EXPORT),
         menuKey: PermissionEnum.SYSTEM_USER_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -425,7 +436,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_RESET_PASSWORD),
         menuKey: PermissionEnum.SYSTEM_USER_RESET_PASSWORD,
         menuType: MenuTypeEnum.BUTTON,
@@ -433,7 +444,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE),
         menuKey: PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE,
         menuType: MenuTypeEnum.BUTTON,
@@ -441,7 +452,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_IMPORT),
         menuKey: PermissionEnum.SYSTEM_USER_IMPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -449,7 +460,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DEPT_FIND_LIST),
         menuKey: PermissionEnum.SYSTEM_DEPT_FIND_LIST,
         menuType: MenuTypeEnum.BUTTON,
@@ -457,7 +468,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDeptMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DEPT_CREATE),
         menuKey: PermissionEnum.SYSTEM_DEPT_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -465,7 +476,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDeptMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DEPT_UPDATE),
         menuKey: PermissionEnum.SYSTEM_DEPT_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -473,7 +484,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDeptMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DEPT_REMOVE),
         menuKey: PermissionEnum.SYSTEM_DEPT_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -481,7 +492,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDeptMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DEPT_IMPORT),
         menuKey: PermissionEnum.SYSTEM_DEPT_IMPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -489,7 +500,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDeptMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DEPT_EXPORT),
         menuKey: PermissionEnum.SYSTEM_DEPT_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -497,7 +508,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDeptMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_FIND_PAGE),
         menuKey: PermissionEnum.SYSTEM_POST_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -505,7 +516,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_CREATE),
         menuKey: PermissionEnum.SYSTEM_POST_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -513,7 +524,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_UPDATE),
         menuKey: PermissionEnum.SYSTEM_POST_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -521,7 +532,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_REMOVE),
         menuKey: PermissionEnum.SYSTEM_POST_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -529,7 +540,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_EXPORT),
         menuKey: PermissionEnum.SYSTEM_POST_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -537,7 +548,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_IMPORT),
         menuKey: PermissionEnum.SYSTEM_POST_IMPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -545,7 +556,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_FIND_PAGE),
         menuKey: PermissionEnum.SYSTEM_ROLE_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -553,7 +564,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_CREATE),
         menuKey: PermissionEnum.SYSTEM_ROLE_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -561,7 +572,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_UPDATE),
         menuKey: PermissionEnum.SYSTEM_ROLE_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -569,7 +580,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_REMOVE),
         menuKey: PermissionEnum.SYSTEM_ROLE_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -577,7 +588,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_EXPORT),
         menuKey: PermissionEnum.SYSTEM_ROLE_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -585,7 +596,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_IMPORT),
         menuKey: PermissionEnum.SYSTEM_ROLE_IMPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -593,7 +604,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE),
         menuKey: PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -601,7 +612,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictTypeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_TYPE_CREATE),
         menuKey: PermissionEnum.SYSTEM_DICT_TYPE_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -609,7 +620,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictTypeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_TYPE_UPDATE),
         menuKey: PermissionEnum.SYSTEM_DICT_TYPE_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -617,7 +628,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictTypeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE),
         menuKey: PermissionEnum.SYSTEM_DICT_TYPE_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -625,7 +636,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictTypeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_TYPE_EXPORT),
         menuKey: PermissionEnum.SYSTEM_DICT_TYPE_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -633,7 +644,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictTypeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_TYPE_IMPORT),
         menuKey: PermissionEnum.SYSTEM_DICT_TYPE_IMPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -641,7 +652,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictTypeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_DATA_FIND_LIST),
         menuKey: PermissionEnum.SYSTEM_DICT_DATA_FIND_LIST,
         menuType: MenuTypeEnum.BUTTON,
@@ -649,7 +660,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictDataMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_DATA_CREATE),
         menuKey: PermissionEnum.SYSTEM_DICT_DATA_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -657,7 +668,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictDataMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_DATA_UPDATE),
         menuKey: PermissionEnum.SYSTEM_DICT_DATA_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -665,7 +676,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictDataMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_DATA_REMOVE),
         menuKey: PermissionEnum.SYSTEM_DICT_DATA_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -673,7 +684,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictDataMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_DATA_EXPORT),
         menuKey: PermissionEnum.SYSTEM_DICT_DATA_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -681,7 +692,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictDataMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DICT_DATA_IMPORT),
         menuKey: PermissionEnum.SYSTEM_DICT_DATA_IMPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -689,7 +700,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemDictDataMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MENU_FIND_LIST),
         menuKey: PermissionEnum.SYSTEM_MENU_FIND_LIST,
         menuType: MenuTypeEnum.BUTTON,
@@ -697,7 +708,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemMenuMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MENU_CREATE),
         menuKey: PermissionEnum.SYSTEM_MENU_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -705,7 +716,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemMenuMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MENU_UPDATE),
         menuKey: PermissionEnum.SYSTEM_MENU_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -713,7 +724,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemMenuMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MENU_REMOVE),
         menuKey: PermissionEnum.SYSTEM_MENU_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -721,7 +732,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemMenuMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_CONFIG_FIND_PAGE),
         menuKey: PermissionEnum.SYSTEM_CONFIG_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -729,7 +740,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemConfigMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_CONFIG_CREATE),
         menuKey: PermissionEnum.SYSTEM_CONFIG_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -737,7 +748,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemConfigMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_CONFIG_UPDATE),
         menuKey: PermissionEnum.SYSTEM_CONFIG_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -745,7 +756,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemConfigMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_CONFIG_REMOVE),
         menuKey: PermissionEnum.SYSTEM_CONFIG_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -753,7 +764,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemConfigMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_CONFIG_EXPORT),
         menuKey: PermissionEnum.SYSTEM_CONFIG_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -761,7 +772,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemConfigMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_CONFIG_IMPORT),
         menuKey: PermissionEnum.SYSTEM_CONFIG_IMPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -769,7 +780,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemConfigMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_AUTH_FIND_UNALLOCATED_USER_PAGE),
         menuKey: PermissionEnum.SYSTEM_ROLE_AUTH_FIND_UNALLOCATED_USER_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -777,7 +788,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleAuthMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_AUTH_FIND_ALLOCATED_USER_PAGE),
         menuKey: PermissionEnum.SYSTEM_ROLE_AUTH_FIND_ALLOCATED_USER_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -785,7 +796,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleAuthMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_AUTH_ALLOCATE_USER),
         menuKey: PermissionEnum.SYSTEM_ROLE_AUTH_ALLOCATE_USER,
         menuType: MenuTypeEnum.BUTTON,
@@ -793,7 +804,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleAuthMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_AUTH_UNALLOCATE_USER),
         menuKey: PermissionEnum.SYSTEM_ROLE_AUTH_UNALLOCATE_USER,
         menuType: MenuTypeEnum.BUTTON,
@@ -801,7 +812,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleAuthMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_AUTH_FIND_UNALLOCATED_USER_PAGE),
         menuKey: PermissionEnum.SYSTEM_POST_AUTH_FIND_UNALLOCATED_USER_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -809,7 +820,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostAuthMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_AUTH_FIND_ALLOCATED_USER_PAGE),
         menuKey: PermissionEnum.SYSTEM_POST_AUTH_FIND_ALLOCATED_USER_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -817,7 +828,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostAuthMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_AUTH_ALLOCATE_USER),
         menuKey: PermissionEnum.SYSTEM_POST_AUTH_ALLOCATE_USER,
         menuType: MenuTypeEnum.BUTTON,
@@ -825,7 +836,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostAuthMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_AUTH_UNALLOCATE_USER),
         menuKey: PermissionEnum.SYSTEM_POST_AUTH_UNALLOCATE_USER,
         menuType: MenuTypeEnum.BUTTON,
@@ -833,7 +844,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemPostAuthMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN),
         menuKey: PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN,
         menuType: MenuTypeEnum.BUTTON,
@@ -841,7 +852,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleMenuMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED),
         menuKey: PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED,
         menuType: MenuTypeEnum.BUTTON,
@@ -849,7 +860,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemRoleMenuMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE),
         menuKey: PermissionEnum.SYSTEM_STORAGE_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -857,7 +868,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemStorageMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_STORAGE_REMOVE),
         menuKey: PermissionEnum.SYSTEM_STORAGE_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -865,7 +876,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemStorageMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_NOTICE_FIND_PAGE),
         menuKey: PermissionEnum.SYSTEM_NOTICE_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -873,7 +884,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemNoticeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_NOTICE_CREATE),
         menuKey: PermissionEnum.SYSTEM_NOTICE_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -881,7 +892,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemNoticeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_NOTICE_UPDATE),
         menuKey: PermissionEnum.SYSTEM_NOTICE_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -889,7 +900,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemNoticeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_NOTICE_REMOVE),
         menuKey: PermissionEnum.SYSTEM_NOTICE_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -897,7 +908,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: systemNoticeMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_MAIL_FIND_PAGE),
         menuKey: PermissionEnum.MONITOR_MAIL_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -905,7 +916,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorMailMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_MAIL_REMOVE),
         menuKey: PermissionEnum.MONITOR_MAIL_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -913,7 +924,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorMailMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_MAIL_TEST),
         menuKey: PermissionEnum.MONITOR_MAIL_TEST,
         menuType: MenuTypeEnum.BUTTON,
@@ -921,7 +932,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorMailMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_ONLINE_FIND_PAGE),
         menuKey: PermissionEnum.MONITOR_ONLINE_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -929,7 +940,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorOnlineMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_ONLINE_REMOVE),
         menuKey: PermissionEnum.MONITOR_ONLINE_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -937,7 +948,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorOnlineMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_LOGIN_LOG_FIND_PAGE),
         menuKey: PermissionEnum.MONITOR_LOGIN_LOG_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -945,7 +956,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorLoginLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_LOGIN_LOG_REMOVE),
         menuKey: PermissionEnum.MONITOR_LOGIN_LOG_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -953,7 +964,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorLoginLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_LOGIN_LOG_CLEAR),
         menuKey: PermissionEnum.MONITOR_LOGIN_LOG_CLEAR,
         menuType: MenuTypeEnum.BUTTON,
@@ -961,7 +972,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorLoginLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_LOGIN_LOG_EXPORT),
         menuKey: PermissionEnum.MONITOR_LOGIN_LOG_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -969,7 +980,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorLoginLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
         menuKey: PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -977,7 +988,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorOperLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG_REMOVE),
         menuKey: PermissionEnum.MONITOR_OPER_LOG_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -985,7 +996,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorOperLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG_CLEAR),
         menuKey: PermissionEnum.MONITOR_OPER_LOG_CLEAR,
         menuType: MenuTypeEnum.BUTTON,
@@ -993,7 +1004,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorOperLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG_EXPORT),
         menuKey: PermissionEnum.MONITOR_OPER_LOG_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
@@ -1001,7 +1012,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorOperLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_CACHE_FIND_PAGE),
         menuKey: PermissionEnum.MONITOR_CACHE_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1009,7 +1020,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorCacheMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_CACHE_FIND_BY_KEY),
         menuKey: PermissionEnum.MONITOR_CACHE_FIND_BY_KEY,
         menuType: MenuTypeEnum.BUTTON,
@@ -1017,7 +1028,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorCacheMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_CACHE_REMOVE),
         menuKey: PermissionEnum.MONITOR_CACHE_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1025,7 +1036,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorCacheMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_CACHE_CLEAR),
         menuKey: PermissionEnum.MONITOR_CACHE_CLEAR,
         menuType: MenuTypeEnum.BUTTON,
@@ -1033,7 +1044,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorCacheMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_FIND_PAGE),
         menuKey: PermissionEnum.MONITOR_JOB_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1041,7 +1052,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorJobMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_CREATE),
         menuKey: PermissionEnum.MONITOR_JOB_CREATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1049,7 +1060,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorJobMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_UPDATE),
         menuKey: PermissionEnum.MONITOR_JOB_UPDATE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1057,7 +1068,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorJobMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_REMOVE),
         menuKey: PermissionEnum.MONITOR_JOB_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1065,7 +1076,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorJobMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_TOGGLE_AVAILABLE),
         menuKey: PermissionEnum.MONITOR_JOB_TOGGLE_AVAILABLE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1073,7 +1084,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorJobMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_RUN),
         menuKey: PermissionEnum.MONITOR_JOB_RUN,
         menuType: MenuTypeEnum.BUTTON,
@@ -1081,7 +1092,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorJobMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_LOG_FIND_PAGE),
         menuKey: PermissionEnum.MONITOR_JOB_LOG_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1089,7 +1100,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorJobLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_LOG_REMOVE),
         menuKey: PermissionEnum.MONITOR_JOB_LOG_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
@@ -1097,7 +1108,7 @@ class ThirdLevelSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorJobLogMenu.id,
       }),
-      em.create(SysMenuEntity, {
+      createMenu(em, context, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_LOG_CLEAR),
         menuKey: PermissionEnum.MONITOR_JOB_LOG_CLEAR,
         menuType: MenuTypeEnum.BUTTON,
@@ -1117,7 +1128,7 @@ class ThirdLevelSeeder extends Seeder {
  */
 class ApprovalLevelSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
-    const button = (menuKey: IPermissionEnum, orderNum: number, parentId: string) => em.create(SysMenuEntity, {
+    const button = (menuKey: IPermissionEnum, orderNum: number, parentId: string) => createMenu(em, context, {
       menuName: PermissionEnum.label(menuKey),
       menuKey,
       menuType: MenuTypeEnum.BUTTON,
@@ -1126,7 +1137,7 @@ class ApprovalLevelSeeder extends Seeder {
       parentId,
     })
 
-    const approvalFolder = em.create(SysMenuEntity, {
+    const approvalFolder = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.APPROVAL),
       menuKey: PermissionEnum.APPROVAL,
       menuType: MenuTypeEnum.FOLDER,
@@ -1137,7 +1148,7 @@ class ApprovalLevelSeeder extends Seeder {
       isAvailable: YesOrNoEnum.YES,
       isVisible: YesOrNoEnum.YES,
     })
-    const instanceMenu = em.create(SysMenuEntity, {
+    const instanceMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.APPROVAL_INSTANCE),
       menuKey: PermissionEnum.APPROVAL_INSTANCE,
       menuType: MenuTypeEnum.MENU,
@@ -1150,7 +1161,7 @@ class ApprovalLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: approvalFolder.id,
     })
-    const todoMenu = em.create(SysMenuEntity, {
+    const todoMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.APPROVAL_TODO),
       menuKey: PermissionEnum.APPROVAL_TODO,
       menuType: MenuTypeEnum.MENU,
@@ -1163,7 +1174,7 @@ class ApprovalLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: approvalFolder.id,
     })
-    const doneMenu = em.create(SysMenuEntity, {
+    const doneMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.APPROVAL_DONE),
       menuKey: PermissionEnum.APPROVAL_DONE,
       menuType: MenuTypeEnum.MENU,
@@ -1176,7 +1187,7 @@ class ApprovalLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: approvalFolder.id,
     })
-    const ccMenu = em.create(SysMenuEntity, {
+    const ccMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.APPROVAL_CC),
       menuKey: PermissionEnum.APPROVAL_CC,
       menuType: MenuTypeEnum.MENU,
@@ -1189,7 +1200,7 @@ class ApprovalLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: approvalFolder.id,
     })
-    const templateMenu = em.create(SysMenuEntity, {
+    const templateMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.APPROVAL_TEMPLATE),
       menuKey: PermissionEnum.APPROVAL_TEMPLATE,
       menuType: MenuTypeEnum.MENU,
@@ -1202,7 +1213,7 @@ class ApprovalLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: approvalFolder.id,
     })
-    const statisticsMenu = em.create(SysMenuEntity, {
+    const statisticsMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.APPROVAL_STATISTICS),
       menuKey: PermissionEnum.APPROVAL_STATISTICS,
       menuType: MenuTypeEnum.MENU,
@@ -1216,7 +1227,7 @@ class ApprovalLevelSeeder extends Seeder {
       parentId: approvalFolder.id,
     })
 
-    const delegationMenu = em.create(SysMenuEntity, {
+    const delegationMenu = createMenu(em, context, {
       menuName: PermissionEnum.label(PermissionEnum.APPROVAL_DELEGATION),
       menuKey: PermissionEnum.APPROVAL_DELEGATION,
       menuType: MenuTypeEnum.MENU,
@@ -1266,10 +1277,16 @@ class ApprovalLevelSeeder extends Seeder {
   }
 }
 
-/** 菜单种子入口：先清空 context.menus，再按层级依次创建 */
+/** 菜单种子入口：先加载已有菜单，再按层级补齐缺失部分 */
 export class SysMenuSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
+    const existing = await em.find(SysMenuEntity, {})
+
     context.menus = []
+    context.menusByKey = new Map(existing.map(menu => [
+      menu.menuKey,
+      menu,
+    ]))
 
     await this.call(em, [
       FirstLevelSeeder,
