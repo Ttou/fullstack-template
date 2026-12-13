@@ -1,6 +1,7 @@
 import type { Dictionary, EntityManager } from '@mikro-orm/core'
 
 import { Seeder } from '@mikro-orm/seeder'
+import { SysApprovalTemplateSeeder } from './sys-approval-template.seeder.ts'
 import { SysConfigSeeder } from './sys-config.seeder.ts'
 import { SysDeptSeeder } from './sys-dept.seeder.ts'
 import { SysDictDataSeeder } from './sys-dict-data.seeder.ts'
@@ -29,6 +30,7 @@ export class DatabaseSeeders extends Seeder {
       SysRoleSeeder,
       SysDeptSeeder,
       SysUserSeeder,
+      SysApprovalTemplateSeeder,
     ])
   }
 }

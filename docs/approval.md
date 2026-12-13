@@ -13,7 +13,7 @@
 
 | 能力 | 实现要点 |
 | --- | --- |
-| 模板管理 | form-create 设计器产出表单规则；流程图（Vue Flow）是唯一流程配置来源；版本 `version` 每次修改 +1 |
+| 模板管理 | form-create 设计器产出表单规则；流程图（Vue Flow）是唯一流程配置来源；版本 `version` 每次修改 +1；种子数据预置 7 个常用模板 |
 | 导入 | 流程图支持条件分支、抄送节点、多入口汇合；审批节点支持或签 / 会签 |
 | 审批人 | 指定用户 / 指定角色 / 部门主管 / 发起人自选；提交时解析并冻结进快照 |
 | 发起 | 按模板渲染表单、自选节点选人、附件直传、驳回后重新提交、周期性自动发起 |
@@ -193,6 +193,23 @@ interface IApprovalNodeSnapshot {
 
 发起时 `validateApprovalFormData()` 按规则复核必填、数值范围、选项越界与文本长度；
 附件控件的值存 `{ id, key, name }` 文件记录，不存临时地址。
+
+### 2.9 预置模板
+
+`pnpm db:seed` 会写入 7 个常用模板，模板与派生节点表一起落库，初始化后即可在「我的申请」中发起：
+
+| 模板标识 | 名称 | 分类 | 审批流程 |
+| --- | --- | --- | --- |
+| `leave-request` | 请假申请 | 人事 | 直属主管审批 |
+| `overtime-request` | 加班申请 | 人事 | 直属主管审批 |
+| `business-trip` | 出差申请 | 人事 | 直属主管审批 |
+| `expense-reimbursement` | 费用报销 | 财务 | 部门主管审批 → 报销金额 ≥ 5000 时财务复核 |
+| `seal-request` | 用印申请 | 行政 | 部门主管审批 → 用印管理员审批 |
+| `purchase-request` | 采购申请 | 行政 | 部门主管审批 → 采购金额 ≥ 10000 时采购负责人审批 |
+| `it-permission` | IT 权限申请 | IT | 部门主管审批 → IT 管理员审批 |
+
+审批节点统一使用「发起人自选」，不绑定具体用户或角色，避免新库没有部门负责人或业务角色时无法发起；
+实际使用时可改为部门主管、指定角色或指定用户。费用报销与采购申请同时用于演示金额阈值的条件分支。
 
 ## 3. 流程图模型
 
@@ -598,6 +615,8 @@ shared/dtos/for-db/sys-approval-*.dto.ts
 
 # 数据层
 db/entities/sys-approval-{template,template-node,instance,task,log,cc,delegation}.entity.ts
+db/seeders/approval-template.presets.ts        # 预置模板定义（表单 + 流程图）
+db/seeders/sys-approval-template.seeder.ts     # 预置模板与派生节点表写入
 
 # 前端
 web/views/biz/approval/
