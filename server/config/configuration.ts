@@ -331,9 +331,8 @@ function sharedPinoHttpOptions() {
   }
 }
 
-/** 不写访问日志的路径：接口文档与前端遥测上报 */
+/** 不写访问日志的路径：前端遥测上报 */
 const LOGGER_EXCLUDE = [
-  '/openapi-*splat',
   '/api/telemetry/*splat',
 ]
 

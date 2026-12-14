@@ -1,5 +1,5 @@
 /**
- * 应用入口：创建 Nest 实例、挂载日志、按环境生成 OpenAPI 文档并启动。
+ * 应用入口：创建 Nest 实例、挂载日志并启动。
  *
  * 同时导出 vite-plugin-node 约定的 `viteNodeApp`：开发期由 Vite 中间件在首个请求时初始化，
  * 生产产物则在模块加载后直接启动并监听端口。
@@ -8,17 +8,16 @@ import type { NestNodeApplication } from '@nestjs/platform-node'
 import { env } from 'node:process'
 import { NestFactory } from '@nestjs/core'
 import { NodeAdapter } from '@nestjs/platform-node'
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { NativeLogger } from 'nestjs-pino'
 // 性能补丁：包裹校验/转换的元数据仓库
 import { patchClassTransformer } from '~shared/patches/class-transformer'
 import { patchClassValidator } from '~shared/patches/class-validator'
 import { AppModule } from './app.module'
-import { APP_ENV, AppEnvEnum } from './constants'
+import { API_GLOBAL_PREFIX, APP_ENV, AppEnvEnum } from './constants'
 import { startTelemetry } from './telemetry/telemetry'
 
 /**
- * 初始化应用：装配适配器、日志与开发环境接口文档
+ * 初始化应用：装配适配器与日志，按环境决定是否监听端口
  */
 export async function bootstrap(): Promise<NestNodeApplication> {
   // 遥测 SDK 必须先于 Nest 实例注册全局 provider
@@ -42,26 +41,13 @@ export async function bootstrap(): Promise<NestNodeApplication> {
   app.enableShutdownHooks()
 
   // 接口统一挂在 /api 下：Nest 只接管该前缀，其余请求在开发期回落到 Vite
-  app.setGlobalPrefix('api')
+  app.setGlobalPrefix(API_GLOBAL_PREFIX)
 
   // #region 日志配置
   const logger = app.get(NativeLogger)
   app.useLogger(logger)
   app.flushLogs()
   // #endregion
-
-  if (APP_ENV === AppEnvEnum.DEV) {
-    // #region Swagger 接口文档配置
-    const config = new DocumentBuilder()
-      .setTitle('Nitro Template')
-      .setDescription('Nitro 模板接口文档')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build()
-    const document = SwaggerModule.createDocument(app, config)
-    SwaggerModule.setup('openapi', app, document, { swaggerUiEnabled: false })
-    // #endregion
-  }
 
   await app.init()
 

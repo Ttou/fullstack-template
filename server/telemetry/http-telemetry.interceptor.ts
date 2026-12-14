@@ -9,9 +9,8 @@ import { MetricService, TraceService } from 'nestjs-otel'
 import { defer, finalize, tap } from 'rxjs'
 import { setRequestTraceContext } from './request-trace-context'
 
-/** 与日志类似，文档/遥测上报请求不计入 RED 指标，避免稀释真实流量 */
+/** 与日志类似，遥测上报请求不计入 RED 指标，避免稀释真实流量 */
 const EXCLUDED_PATH_PREFIXES = [
-  '/openapi',
   '/api/telemetry',
 ]
 

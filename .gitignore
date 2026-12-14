@@ -15,6 +15,9 @@ dist-ssr
 uploads
 dist.*
 
+# 由 pnpm gen:openapi 生成，alova 消费的接口定义
+/swagger.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

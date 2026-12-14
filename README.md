@@ -86,7 +86,7 @@ flowchart LR
 - **`shared/`** — 前后端共享层：枚举（`enum-plus`）、DTO 类与工具函数。DTO 使用 class-validator / class-transformer 装饰器，同一份类既用于服务端校验与 OpenAPI 文档，也用于前端表单规则；`for-db` 的响应 DTO 通过 `EntityDtoInstance` 约束与 `~db` 实体字段保持一致。导入导出表不在这一层，见 `server/apis/**/*.excel.ts`。
 - **`db/`** — MikroORM 实体（装饰器风格）、版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
 - **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`、`redis`、`nacos`；除 `nacos` 外均通过 `registerAsync` 注入配置，`redis` 基于 ioredis 提供统一连接，`nacos` 在启动阶段读取配置中心并提供变更订阅，由 `ConfigService` 提供全局配置访问。
-- **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
+- **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据、OpenAPI 文档生成。
 
 ### 一次请求的完整链路
 
@@ -140,7 +140,7 @@ flowchart LR
 │   │   └── workflow/           # 工作流基础设施（@nestjs/workflows + MySQL store + MikroORM 执行器）
 │   ├── validators/             # 上传文件类型校验
 │   ├── app.module.ts           # 根模块（全局模块 / 守卫 / 管道 / 过滤器）
-│   └── main.ts                 # 启动入口与 OpenAPI 文档生成
+│   └── main.ts                 # 启动入口
 ├── shared/                     # 前后端共享：enums / dtos / utils
 ├── db/                         # entities / migrations / seeders
 ├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova/redis/nacos）
@@ -172,7 +172,7 @@ flowchart LR
 shared/dtos/for-api/*.dto.ts (class-validator + @ApiProperty)
    ├─> 运行时校验：@Body() dto + 全局 ValidationPipe
    ├─> OpenAPI 文档：@ApiProperty 元数据由 SwaggerModule 直接生成
-   ├─> 前端接口类型：alova wormhole 读取 /openapi-json 生成 web/apis/
+   ├─> 前端接口类型：`pnpm gen:openapi` 写出根目录 swagger.json，alova wormhole 据此生成 web/apis/
    └─> 前端表单规则：validatorFormRules(xxxReqDto) 生成 element-plus rules
 ```
 
@@ -384,7 +384,6 @@ pnpm dev
 | `http://localhost:3000` | 前端页面 |
 | `http://localhost:3000/api/*` | 业务接口 |
 | `http://localhost:3000/api/health` | 就绪检查（MySQL / Redis / 对象存储，异常返回 503）；`/api/health/live` 为存活检查 |
-| `http://localhost:3000/openapi-json` | OpenAPI JSON（仅输出 JSON，不挂载 Swagger UI；接口生成源） |
 | `http://localhost:9001` | RustFS 控制台 |
 | `http://localhost:5080` | OpenObserve 控制台（默认 `admin@example.com` / `Complexpass#123`） |
 
@@ -400,7 +399,8 @@ pnpm dev
 | `pnpm test` | 运行 `server/**/*.spec.ts`（`node --test` + jiti，当前为工作流执行器契约测试，需要本地 MySQL） |
 | `pnpm build:web` | 构建前端到 `dist/` |
 | `pnpm build:server` | 构建服务端到 `dist-ssr/` |
-| `pnpm gen:apis` | 从 OpenAPI 生成前端接口代码到 `web/apis/` |
+| `pnpm gen:openapi` | 扫描控制器生成根目录 `swagger.json`（preview 模式建图，不依赖 Nacos / MySQL） |
+| `pnpm gen:apis` | 先生成 OpenAPI，再生成前端接口代码到 `web/apis/` |
 | `pnpm gen:secrets` | 生成 RSA 密钥对与 JWT keys（已存在则跳过） |
 | `pnpm db:init` | 删除数据库后按迁移文件重建全部表（会清数据） |
 | `pnpm db:migrate` | 应用全部待执行迁移（目标库不存在时自动创建） |
@@ -474,7 +474,7 @@ cd dist-ssr && node --env-file .env.deploy index.mjs
 | 目标 | 内容 | 说明 |
 | --- | --- | --- |
 | `server` | `dist-ssr/` 产物 + Node 24 | 提供 `/api`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
-| `web` | `dist/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/openapi-json` 反代到 `server`（SSE 已关闭缓冲） |
+| `web` | `dist/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api` 反代到 `server`（SSE 已关闭缓冲） |
 
 ```bash
 # 1. 生成密钥（构建时跳过，运行时挂载进容器）
@@ -500,7 +500,7 @@ docker compose --profile app up -d --build
 
 | 变量 | 说明 |
 | --- | --- |
-| `APP_ENV` | `dev` / `prod`，决定 Nacos dataId 后缀与是否输出 OpenAPI 文档 |
+| `APP_ENV` | `dev` / `prod`，决定 Nacos dataId 后缀 |
 | `PORT` | 服务监听端口（默认 3000） |
 | `NACOS_URL` | 配置中心地址，默认 `http://127.0.0.1:8848` |
 | `NACOS_DATA_ID` | 配置 ID，默认 `nitro-next-template-{dev,prod}.yaml` |

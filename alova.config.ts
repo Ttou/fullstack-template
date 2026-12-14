@@ -3,7 +3,8 @@ import { defineConfig } from '@alova/wormhole'
 export default defineConfig({
   generator: [
     {
-      input: 'http://localhost:3000/openapi-json',
+      // 由 `pnpm gen:openapi` 生成，不再依赖开发服务器暴露 /openapi-json
+      input: 'swagger.json',
       output: 'web/apis',
       global: 'Apis',
       globalHost: 'globalThis',
