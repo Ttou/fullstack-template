@@ -1,9 +1,9 @@
-import type { PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
+import type { IGridPageInstance } from '~web/types/components'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 
 interface IUseLogOperationsParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
   selectedIds: Ref<string[]>
 }
 

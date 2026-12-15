@@ -3,173 +3,225 @@
  * 通知公告管理页：公告的增删改查、富文本预览与批量删除。
  * 公告内容使用富文本编辑器，提交前需剔除空标签后校验非空。
  */
-import type { FieldValues, PlusColumn, PlusPageProps } from 'plus-pro-components'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
+import type { IFormValues } from '~web/types/components'
 import { Icon } from '@iconify/vue'
 import { ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
 import { CreateSystemNoticeReqDto, UpdateSystemNoticeReqDto } from '~shared/dtos'
 import { NoticeStatusEnum, NoticeTypeEnum, PermissionEnum } from '~shared/enums'
-import { RichEditor } from '~web/components'
+import { formatTime } from '~shared/utils'
+import { FormDrawer, RichEditor } from '~web/components'
 import { hasPermission } from '~web/directives'
-import { usePageInstance } from '~web/hooks'
-import { emptyPayload, sanitizeHtml, toPayload, validatorFormRules } from '~web/utils'
+import { useGridPage, useGridSearchForm } from '~web/hooks'
+import { createActionColumn, createGridPagerConfig, createGridProxyConfig, emptyPayload, gridCheckboxColumn, gridSeqColumn, sanitizeHtml, toPayload, validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'SystemNotice',
 })
 
-const pageInstance = usePageInstance()
+const defaultPageInfo = { page: 1, pageSize: 20 }
+
 const selectedIds = ref<string[]>([])
 
 const typeLabelMap = new Map(NoticeTypeEnum.items.map(item => [item.value, item.label]))
 const statusLabelMap = new Map(NoticeStatusEnum.items.map(item => [item.value, item.label]))
 
-const columns = computed<PlusColumn[]>(() => [
+const searchItems = computed<VxeFormItemProps[]>(() => [
   {
-    label: '公告标题',
-    prop: 'noticeTitle',
-    minWidth: 200,
-    tableColumnProps: {
-      align: 'center',
-      showOverflowTooltip: true,
+    field: 'noticeTitle',
+    title: '公告标题',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入公告标题' },
     },
   },
   {
-    label: '公告类型',
-    prop: 'noticeType',
-    valueType: 'select',
-    options: NoticeTypeEnum.items,
-    tableColumnProps: {
-      align: 'center',
-    },
-    render(value) {
-      return h(ElTag, {
-        type: value === NoticeTypeEnum.ANNOUNCEMENT
-          ? 'success'
-          : 'info',
-      }, {
-        default: () => typeLabelMap.get(value) ?? value,
-      })
+    field: 'noticeType',
+    title: '公告类型',
+    itemRender: {
+      name: 'ElSelect',
+      options: NoticeTypeEnum.items,
+      props: { placeholder: '请选择公告类型' },
     },
   },
   {
-    label: '状态',
-    prop: 'status',
-    valueType: 'select',
-    options: NoticeStatusEnum.items,
-    tableColumnProps: {
-      align: 'center',
-    },
-    render(value) {
-      return h(ElTag, {
-        type: value === NoticeStatusEnum.NORMAL
-          ? 'success'
-          : 'danger',
-      }, {
-        default: () => statusLabelMap.get(value) ?? value,
-      })
+    field: 'status',
+    title: '状态',
+    itemRender: {
+      name: 'ElSelect',
+      options: NoticeStatusEnum.items,
+      props: { placeholder: '请选择状态' },
     },
   },
   {
-    label: '公告内容',
-    prop: 'noticeContent',
-    hideInSearch: true,
-    hideInTable: true,
-    renderField: (value, onChange) => h(RichEditor, {
-      'modelValue': typeof value === 'string'
-        ? value
-        : '',
-      'onUpdate:modelValue': onChange,
-    }),
-  },
-  {
-    label: '备注',
-    prop: 'remark',
-    hideInSearch: true,
-    fieldProps: {
-      type: 'textarea',
-      rows: 2,
-    },
-    tableColumnProps: {
-      align: 'center',
-      showOverflowTooltip: true,
-    },
-  },
-  {
-    label: '创建时间',
-    prop: 'createdAt',
-    valueType: 'date-picker',
-    fieldProps: {
-      type: 'datetimerange',
-    },
-    hideInForm: true,
-    tableColumnProps: {
-      align: 'center',
+    field: 'createdAt',
+    title: '创建时间',
+    itemRender: {
+      name: 'ElDatePicker',
+      props: {
+        type: 'datetimerange',
+        valueFormat: 'YYYY-MM-DD HH:mm:ss',
+      },
     },
   },
 ])
 
-const pageProps = computed<PlusPageProps>(() => {
-  return {
-    columns: unref(columns),
-    search: {
-      showNumber: 3,
+const { formConfig } = useGridSearchForm(searchItems, { showNumber: 3 })
+
+const formItems = computed<VxeFormItemProps[]>(() => [
+  {
+    field: 'noticeTitle',
+    title: '公告标题',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入公告标题' },
     },
-    defaultPageInfo: {
-      page: 1,
-      pageSize: 20,
+  },
+  {
+    field: 'noticeType',
+    title: '公告类型',
+    itemRender: {
+      name: 'ElSelect',
+      options: NoticeTypeEnum.items,
+      props: { placeholder: '请选择公告类型' },
     },
-    table: {
-      adaptive: true,
-      hasIndexColumn: true,
-      isSelection: true,
-      indexTableColumnProps: {
-        label: '序号',
-      },
-      actionBar: {
-        actionBarTableColumnProps: {
-          align: 'center',
+  },
+  {
+    field: 'status',
+    title: '状态',
+    itemRender: {
+      name: 'ElSelect',
+      options: NoticeStatusEnum.items,
+      props: { placeholder: '请选择状态' },
+    },
+  },
+  {
+    field: 'noticeContent',
+    title: '公告内容',
+    slots: {
+      default: ({ data, field, itemValue, $form }: any) => h(RichEditor, {
+        'modelValue': typeof itemValue === 'string'
+          ? itemValue
+          : '',
+        'onUpdate:modelValue': (value: string) => {
+          data[field] = value
+          $form?.updateStatus?.({ field }, value)
         },
-        buttons: [
-          {
-            text: '预览',
-            code: 'preview',
-            props: { type: 'primary' },
-            onClick({ row }) {
-              showPreview(row)
-            },
-          },
-          {
-            text: '编辑',
-            code: 'update',
-            show: hasPermission(PermissionEnum.SYSTEM_NOTICE_UPDATE),
-            props: { type: 'success' },
-            onClick({ row }) {
-              showUpdate(row)
-            },
-          },
-          {
-            text: '删除',
-            code: 'delete',
-            show: hasPermission(PermissionEnum.SYSTEM_NOTICE_REMOVE),
-            props: { type: 'warning' },
-            confirm: {
-              message: ({ row }) => `确定删除【${row.noticeTitle}】吗？`,
-              options: {
-                type: 'warning',
-              },
-            },
-            onConfirm({ row }) {
-              handleRemove([row.id])
-            },
-          },
-        ],
-      },
-      onSelectionChange: (data: any[]) => {
-        selectedIds.value = Array.from(data, item => item.id)
+      }),
+    },
+  },
+  {
+    field: 'remark',
+    title: '备注',
+    itemRender: {
+      name: 'ElInput',
+      props: {
+        type: 'textarea',
+        rows: 2,
+        placeholder: '请输入备注',
       },
     },
+  },
+])
+
+const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
+  gridCheckboxColumn,
+  gridSeqColumn,
+  {
+    field: 'noticeTitle',
+    title: '公告标题',
+    minWidth: 200,
+    align: 'center',
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'noticeType',
+    title: '公告类型',
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => h(ElTag, {
+        type: row.noticeType === NoticeTypeEnum.ANNOUNCEMENT
+          ? 'success'
+          : 'info',
+      }, {
+        default: () => typeLabelMap.get(row.noticeType) ?? row.noticeType,
+      }),
+    },
+  },
+  {
+    field: 'status',
+    title: '状态',
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => h(ElTag, {
+        type: row.status === NoticeStatusEnum.NORMAL
+          ? 'success'
+          : 'danger',
+      }, {
+        default: () => statusLabelMap.get(row.status) ?? row.status,
+      }),
+    },
+  },
+  {
+    field: 'remark',
+    title: '备注',
+    align: 'center',
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'createdAt',
+    title: '创建时间',
+    align: 'center',
+    formatter: ({ cellValue }: any) => cellValue
+      ? formatTime(cellValue)
+      : '',
+  },
+  createActionColumn({
+    buttons: [
+      {
+        text: '预览',
+        code: 'preview',
+        props: { type: 'primary' },
+        onClick({ row }) {
+          showPreview(row)
+        },
+      },
+      {
+        text: '编辑',
+        code: 'update',
+        show: hasPermission(PermissionEnum.SYSTEM_NOTICE_UPDATE),
+        props: { type: 'success' },
+        onClick({ row }) {
+          showUpdate(row)
+        },
+      },
+      {
+        text: '删除',
+        code: 'delete',
+        show: hasPermission(PermissionEnum.SYSTEM_NOTICE_REMOVE),
+        props: { type: 'warning' },
+        confirm: {
+          message: ({ row }) => `确定删除【${row.noticeTitle}】吗？`,
+          options: {
+            type: 'warning',
+          },
+        },
+        onConfirm({ row }) {
+          handleRemove([row.id])
+        },
+      },
+    ],
+  }),
+])
+
+const gridOptions = computed<VxeGridProps>(() => ({
+  columns: gridColumns.value,
+  formConfig: formConfig.value,
+  proxyConfig: createGridProxyConfig({
+    defaultPageInfo,
     request: async (params) => {
       const _params = cloneDeep(params)
 
@@ -185,13 +237,18 @@ const pageProps = computed<PlusPageProps>(() => {
         data: toPayload(_params),
       })
     },
-    searchCardProps: {
-      shadow: 'never',
-    },
-    tableCardProps: {
-      shadow: 'never',
-    },
-  }
+  }),
+  pagerConfig: createGridPagerConfig(defaultPageInfo),
+  checkboxConfig: { highlight: true },
+  rowConfig: { keyField: 'id', isHover: true },
+}))
+
+const { gridRef, gridProps, pageInstance, handleSelectionChange, handleProxyQuery } = useGridPage({
+  defaultPageInfo,
+  onSelectionChange: (rows: any[]) => {
+    selectedIds.value = rows.map(item => item.id)
+  },
+  gridOptions: () => gridOptions.value,
 })
 
 // 新增
@@ -205,9 +262,9 @@ const createDrawerProps = computed(() => ({
   confirmLoading: unref(createLoading),
   destroyOnClose: true,
   form: {
-    labelWidth: '100px',
-    labelPosition: 'right',
-    columns: unref(columns),
+    titleWidth: '100px',
+    titleAlign: 'right' as const,
+    items: formItems.value,
     rules: validatorFormRules(CreateSystemNoticeReqDto, {
       model: () => createValues.value,
     }),
@@ -225,7 +282,7 @@ function isRichTextEmpty(html?: string) {
 }
 
 /** 提交新增：富文本内容为空时拦截，避免保存无正文的公告 */
-async function confirmCreate(values: FieldValues) {
+async function confirmCreate(values: IFormValues) {
   if (isRichTextEmpty(values.noticeContent as string)) {
     ElMessage.warning('请输入公告内容')
     return
@@ -264,9 +321,9 @@ const updateDrawerProps = computed(() => ({
   confirmLoading: unref(updateLoading),
   destroyOnClose: true,
   form: {
-    labelWidth: '100px',
-    labelPosition: 'right',
-    columns: unref(columns),
+    titleWidth: '100px',
+    titleAlign: 'right' as const,
+    items: formItems.value,
     rules: validatorFormRules(UpdateSystemNoticeReqDto, {
       model: () => updateValues.value,
     }),
@@ -286,7 +343,7 @@ function showUpdate(row: Record<string, any>) {
 }
 
 /** 提交编辑：与新增一致，需校验富文本正文非空 */
-async function confirmUpdate(values: FieldValues) {
+async function confirmUpdate(values: IFormValues) {
   if (isRichTextEmpty(values.noticeContent as string)) {
     ElMessage.warning('请输入公告内容')
     return
@@ -357,27 +414,39 @@ function confirmRemove(ids: string[]) {
 
 <template>
   <div class="auto-page">
-    <plus-page ref="pageInstance" v-bind="pageProps">
-      <template #table-title>
-        <el-space>
-          <el-button v-permission="PermissionEnum.SYSTEM_NOTICE_CREATE" type="primary" @click="showCreate">
-            <template #icon>
-              <Icon icon="ep:plus" />
-            </template>
-            {{ '添加' }}
-          </el-button>
-          <el-button v-permission="PermissionEnum.SYSTEM_NOTICE_REMOVE" type="danger" @click="confirmRemove(selectedIds)">
-            <template #icon>
-              <Icon icon="ep:delete" />
-            </template>
-            {{ '批量删除' }}
-          </el-button>
-        </el-space>
-      </template>
-    </plus-page>
+    <el-card shadow="never" class="table-page-card">
+      <div class="table-page__grid-wrapper">
+        <vxe-grid
+          ref="gridRef"
+          v-bind="gridProps"
+          @checkbox-change="handleSelectionChange"
+          @checkbox-all="handleSelectionChange"
+          @proxy-query="handleProxyQuery"
+        >
+          <template #toolbar>
+            <div class="table-toolbar">
+              <el-space>
+                <el-button v-permission="PermissionEnum.SYSTEM_NOTICE_CREATE" type="primary" @click="showCreate">
+                  <template #icon>
+                    <Icon icon="ep:plus" />
+                  </template>
+                  {{ '添加' }}
+                </el-button>
+                <el-button v-permission="PermissionEnum.SYSTEM_NOTICE_REMOVE" type="danger" @click="confirmRemove(selectedIds)">
+                  <template #icon>
+                    <Icon icon="ep:delete" />
+                  </template>
+                  {{ '批量删除' }}
+                </el-button>
+              </el-space>
+            </div>
+          </template>
+        </vxe-grid>
+      </div>
+    </el-card>
 
     <!-- 新增 -->
-    <plus-drawer-form
+    <FormDrawer
       v-model:visible="createVisible"
       v-model="createValues"
       v-bind="createDrawerProps"
@@ -385,7 +454,7 @@ function confirmRemove(ids: string[]) {
     />
 
     <!-- 编辑 -->
-    <plus-drawer-form
+    <FormDrawer
       v-model:visible="updateVisible"
       v-model="updateValues"
       v-bind="updateDrawerProps"

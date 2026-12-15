@@ -1,72 +1,55 @@
-import type { PlusColumn, PlusDialogProps, PlusFormProps } from 'plus-pro-components'
-import type { ComputedRef } from 'vue'
+import type { IFormDialogProps, IGridFormConfig } from '~web/types/components'
 import { ElText } from 'element-plus'
-import { omit } from 'es-toolkit'
 import JsonEditorVue from 'json-editor-vue'
-import { computed, h, ref, unref } from 'vue'
+import { computed, h, ref } from 'vue'
 import { formatTime } from '~shared/utils'
 
-interface UseDetailParams {
-  columns: ComputedRef<PlusColumn[]>
-}
-
 /**
- * 缓存详情弹窗：在列表列基础上覆盖 key/ttl 的展示方式，并追加只读 JSON 查看器。
+ * 缓存详情弹窗：展示缓存键、过期时间与只读 JSON 查看器。
  */
-export function useDetail({ columns }: UseDetailParams) {
+export function useDetail() {
   const detailVisible = ref(false)
   const detailValues = ref<Record<string, any>>({})
 
-  const detailDialogProps = computed<PlusDialogProps>(() => ({
+  const detailDialogProps = computed<IFormDialogProps>(() => ({
     title: '缓存详情',
     width: '1000px',
     hasFooter: false,
     destroyOnClose: true,
   }))
 
-  const detailFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    columns: ([] as PlusColumn[]).concat(
-      unref(columns).map((column) => {
-        if (column.prop === 'key') {
-          return {
-            ...column,
-            valueType: 'text',
-            fieldProps: {
-              type: 'info',
-            },
-          }
-        }
-        if (column.prop === 'ttl') {
-          return {
-            ...omit(column, ['valueType', 'fieldProps']),
-            renderField(value) {
-              return h(ElText, { type: 'warning' }, {
-                default: () => formatTime(value as string | number),
-              })
-            },
-          }
-        }
-
-        return column
-      }) as PlusColumn[],
-      [
-        {
-          label: '缓存键值',
-          prop: 'value',
-          renderField(value) {
-            return h(JsonEditorVue, {
-              mainMenuBar: false,
-              statusbar: false,
-              readOnly: true,
-              value,
-              style: 'width: 100%; max-height: 400px; overflow-y: auto;',
-            })
-          },
+  const detailFormProps = computed<IGridFormConfig>(() => ({
+    titleWidth: '120px',
+    titleAlign: 'right',
+    items: [
+      {
+        field: 'key',
+        title: '缓存键',
+        slots: {
+          default: ({ itemValue }: any) => h(ElText, { type: 'info' }, () => itemValue),
         },
-      ] as PlusColumn[],
-    ),
+      },
+      {
+        field: 'ttl',
+        title: '过期时间',
+        slots: {
+          default: ({ itemValue }: any) => h(ElText, { type: 'warning' }, () => formatTime(itemValue as string | number)),
+        },
+      },
+      {
+        field: 'value',
+        title: '缓存键值',
+        slots: {
+          default: ({ itemValue }: any) => h(JsonEditorVue, {
+            mainMenuBar: false,
+            statusbar: false,
+            readOnly: true,
+            value: itemValue,
+            style: 'width: 100%; max-height: 400px; overflow-y: auto;',
+          }),
+        },
+      },
+    ],
   }))
 
   /** 打开详情并异步按 key 查询缓存值，避免列表接口返回大体积内容 */

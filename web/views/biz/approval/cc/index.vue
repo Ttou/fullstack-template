@@ -4,20 +4,26 @@
  *
  * 抄送不参与审批，页面只提供详情；打开详情即标记已读，关闭后刷新列表去掉未读标记。
  */
-import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
+
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 import { ElTag } from 'element-plus'
-import { computed, h, onMounted, unref, useTemplateRef } from 'vue'
+import { computed, h, onMounted, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApprovalInstanceStatusEnum, YesOrNoEnum } from '~shared/enums'
-import { usePageInstance } from '~web/hooks'
-import { toPayload } from '~web/utils'
+import { useGridPage, useGridSearchForm } from '~web/hooks'
+import { createActionColumn, createGridPagerConfig, createGridProxyConfig, gridSeqColumn, toPayload } from '~web/utils'
 import { ApprovalDetailDrawer } from '../components'
 import { normalizeApprovalListQuery } from '../query'
 import { formatTime, renderInstanceStatus } from '../utils'
 
 const route = useRoute()
-const pageInstance = usePageInstance()
 const detailDrawerRef = useTemplateRef<{ open: (id: string) => void }>('detailDrawerRef')
+
+const defaultPageInfo = {
+  page: 1,
+  pageSize: 20,
+}
 
 /** 抄送记录的已读状态，与实例状态分开筛选 */
 const READ_OPTIONS = [
@@ -25,103 +31,118 @@ const READ_OPTIONS = [
   { label: '已读', value: YesOrNoEnum.YES },
 ]
 
-const columns = computed<PlusColumn[]>(() => [
+const searchItems = computed<VxeFormItemProps[]>(() => [
   {
-    label: '标题',
-    prop: 'title',
-    tableColumnProps: {
-      align: 'center',
-      minWidth: 200,
-      showOverflowTooltip: true,
+    field: 'title',
+    title: '标题',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入标题' },
     },
   },
   {
-    label: '模板',
-    prop: 'templateName',
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-      minWidth: 120,
+    field: 'status',
+    title: '审批状态',
+    itemRender: {
+      name: 'ElSelect',
+      options: ApprovalInstanceStatusEnum.items,
+      props: { placeholder: '请选择审批状态' },
     },
-    render: value => h('span', value
-      ? String(value)
-      : '-'),
   },
   {
-    label: '审批状态',
-    prop: 'status',
-    valueType: 'select',
-    options: ApprovalInstanceStatusEnum.items,
-    tableColumnProps: {
-      align: 'center',
+    field: 'isRead',
+    title: '已读状态',
+    itemRender: {
+      name: 'ElSelect',
+      options: READ_OPTIONS,
+      props: { placeholder: '请选择已读状态' },
     },
-    render: value => renderInstanceStatus(String(value)),
   },
   {
-    label: '已读状态',
-    prop: 'isRead',
-    valueType: 'select',
-    options: READ_OPTIONS,
-    tableColumnProps: {
-      align: 'center',
-      width: 100,
+    field: 'createdAt',
+    title: '抄送时间',
+    itemRender: {
+      name: 'ElDatePicker',
+      props: {
+        type: 'datetimerange',
+        valueFormat: 'YYYY-MM-DD HH:mm:ss',
+      },
     },
-    render: value => h(ElTag, {
-      type: value === YesOrNoEnum.YES
-        ? 'info'
-        : 'warning',
-    }, () => value === YesOrNoEnum.YES
-      ? '已读'
-      : '未读'),
-  },
-  {
-    label: '抄送时间',
-    prop: 'createdAt',
-    valueType: 'date-picker',
-    fieldProps: {
-      type: 'datetimerange',
-    },
-    hideInForm: true,
-    tableColumnProps: {
-      align: 'center',
-      width: 170,
-    },
-    render: value => formatTime(String(value)),
   },
 ])
 
-const pageProps = computed<PlusPageProps>(() => {
-  return {
-    columns: unref(columns),
-    search: {
-      showNumber: 4,
+const { formConfig } = useGridSearchForm(searchItems, { showNumber: 4 })
+
+const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
+  gridSeqColumn,
+  {
+    field: 'title',
+    title: '标题',
+    minWidth: 200,
+    align: 'center',
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'templateName',
+    title: '模板',
+    minWidth: 120,
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => h('span', row.templateName
+        ? String(row.templateName)
+        : '-'),
     },
-    defaultPageInfo: {
-      page: 1,
-      pageSize: 20,
+  },
+  {
+    field: 'status',
+    title: '审批状态',
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => renderInstanceStatus(String(row.status)),
     },
-    table: {
-      adaptive: true,
-      hasIndexColumn: true,
-      indexTableColumnProps: {
-        label: '序号',
-      },
-      actionBar: {
-        actionBarTableColumnProps: {
-          align: 'center',
+  },
+  {
+    field: 'isRead',
+    title: '已读状态',
+    width: 100,
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => h(ElTag, {
+        type: row.isRead === YesOrNoEnum.YES
+          ? 'info'
+          : 'warning',
+      }, () => row.isRead === YesOrNoEnum.YES
+        ? '已读'
+        : '未读'),
+    },
+  },
+  {
+    field: 'createdAt',
+    title: '抄送时间',
+    width: 170,
+    align: 'center',
+    formatter: ({ cellValue }: any) => formatTime(cellValue),
+  },
+  createActionColumn({
+    align: 'center',
+    buttons: [
+      {
+        text: '详情',
+        code: 'detail',
+        props: { type: 'primary' },
+        onClick({ row }) {
+          detailDrawerRef.value?.open(row.id)
         },
-        buttons: [
-          {
-            text: '详情',
-            code: 'detail',
-            props: { type: 'primary' },
-            onClick({ row }) {
-              detailDrawerRef.value?.open(row.id)
-            },
-          },
-        ],
       },
-    },
+    ],
+  }),
+])
+
+const gridOptions = computed<VxeGridProps>(() => ({
+  columns: gridColumns.value,
+  formConfig: formConfig.value,
+  proxyConfig: createGridProxyConfig({
+    defaultPageInfo,
     request: async (params) => {
       const _params = normalizeApprovalListQuery(params)
 
@@ -129,13 +150,15 @@ const pageProps = computed<PlusPageProps>(() => {
         data: toPayload(_params),
       })
     },
-    searchCardProps: {
-      shadow: 'never',
-    },
-    tableCardProps: {
-      shadow: 'never',
-    },
-  }
+  }),
+  pagerConfig: createGridPagerConfig(defaultPageInfo),
+  checkboxConfig: { highlight: true },
+  rowConfig: { keyField: 'id', isHover: true },
+}))
+
+const { gridRef, gridProps, pageInstance, handleSelectionChange, handleProxyQuery } = useGridPage({
+  defaultPageInfo,
+  gridOptions: () => gridOptions.value,
 })
 
 function refresh() {
@@ -154,7 +177,17 @@ onMounted(() => {
 
 <template>
   <div class="auto-page">
-    <plus-page ref="pageInstance" v-bind="pageProps" />
+    <el-card shadow="never" class="table-page-card">
+      <div class="table-page__grid-wrapper">
+        <vxe-grid
+          ref="gridRef"
+          v-bind="gridProps"
+          @checkbox-change="handleSelectionChange"
+          @checkbox-all="handleSelectionChange"
+          @proxy-query="handleProxyQuery"
+        />
+      </div>
+    </el-card>
     <ApprovalDetailDrawer ref="detailDrawerRef" @closed="refresh" />
   </div>
 </template>

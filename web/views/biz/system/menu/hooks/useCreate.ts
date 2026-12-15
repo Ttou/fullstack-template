@@ -1,20 +1,21 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { CreateSystemMenuReqDto } from '~shared/dtos'
 import { emptyPayload, toPayload, validatorFormRules } from '~web/utils'
 
 interface UseCreateParams {
-  pageInstance: Ref<PlusPageInstance>
-  columns: ComputedRef<PlusColumn[]>
+  pageInstance: Ref<IGridPageInstance>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
   getTree: () => Promise<void>
 }
 
 /**
  * 系统菜单新增抽屉：打开前刷新菜单树供上级菜单选择，提交成功后刷新列表。
  */
-export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
+export function useCreate({ pageInstance, formItems, getTree }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref<CreateSystemMenuReqDto>(emptyPayload())
   const createConfirmLoading = ref(false)
@@ -25,9 +26,9 @@ export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(CreateSystemMenuReqDto, {
         model: () => createValues.value,
       }),
@@ -48,7 +49,7 @@ export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
     }
   }
 
-  async function confirmCreate(values: FieldValues) {
+  async function confirmCreate(values: IFormValues) {
     try {
       createConfirmLoading.value = true
 

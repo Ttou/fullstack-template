@@ -25,6 +25,146 @@ const summaryCards = computed(() => {
   ]
 })
 
+const templateColumns = [
+  {
+    field: 'templateName',
+    title: '模板',
+    minWidth: 200,
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'total',
+    title: '审批单',
+    width: 100,
+    align: 'center' as const,
+  },
+  {
+    field: 'approved',
+    title: '已通过',
+    width: 100,
+    align: 'center' as const,
+  },
+  {
+    field: 'rejected',
+    title: '已驳回',
+    width: 100,
+    align: 'center' as const,
+  },
+  {
+    field: 'pending',
+    title: '审批中',
+    width: 100,
+    align: 'center' as const,
+  },
+  {
+    field: 'canceled',
+    title: '已撤回',
+    width: 100,
+    align: 'center' as const,
+  },
+  {
+    title: '平均办结时长',
+    width: 140,
+    align: 'center' as const,
+    slots: {
+      default: ({ row }: any) => `${row.avgDurationHours} 小时`,
+    },
+  },
+]
+
+const nodeColumns = [
+  {
+    field: 'templateName',
+    title: '模板',
+    minWidth: 200,
+    showOverflow: 'tooltip',
+  },
+  {
+    title: '节点',
+    minWidth: 160,
+    slots: {
+      default: ({ row }: any) => `${row.nodeOrder}. ${row.nodeName}`,
+    },
+  },
+  {
+    field: 'handledCount',
+    title: '已处理任务',
+    width: 120,
+    align: 'center' as const,
+  },
+  {
+    title: '平均处理时长',
+    width: 140,
+    align: 'center' as const,
+    slots: {
+      default: ({ row }: any) => `${row.avgHandleHours} 小时`,
+    },
+  },
+]
+
+const approverColumns = [
+  {
+    field: 'approverName',
+    title: '审批人',
+    minWidth: 160,
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'handledCount',
+    title: '已处理任务',
+    width: 120,
+    align: 'center' as const,
+  },
+  {
+    field: 'approvedCount',
+    title: '同意',
+    width: 100,
+    align: 'center' as const,
+  },
+  {
+    field: 'rejectedCount',
+    title: '驳回',
+    width: 100,
+    align: 'center' as const,
+  },
+  {
+    title: '平均处理时长',
+    width: 140,
+    align: 'center' as const,
+    slots: {
+      default: ({ row }: any) => `${row.avgHandleHours} 小时`,
+    },
+  },
+]
+
+const dateColumns = [
+  { field: 'date', title: '日期', minWidth: 140 },
+  {
+    field: 'total',
+    title: '提交数量',
+    width: 110,
+    align: 'center' as const,
+  },
+  {
+    field: 'approved',
+    title: '通过数量',
+    width: 110,
+    align: 'center' as const,
+  },
+  {
+    field: 'rejected',
+    title: '驳回数量',
+    width: 110,
+    align: 'center' as const,
+  },
+  {
+    field: 'canceled',
+    title: '撤回数量',
+    width: 110,
+    align: 'center' as const,
+  },
+]
+
 /** 查询统计：日期区间按自然日展开，结束日取当天 23:59:59 */
 async function load() {
   loading.value = true
@@ -197,69 +337,28 @@ onMounted(load)
       <template #header>
         <span>模板维度</span>
       </template>
-      <el-table :data="statistics?.byTemplate ?? []" size="small">
-        <el-table-column prop="templateName" label="模板" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="total" label="审批单" width="100" align="center" />
-        <el-table-column prop="approved" label="已通过" width="100" align="center" />
-        <el-table-column prop="rejected" label="已驳回" width="100" align="center" />
-        <el-table-column prop="pending" label="审批中" width="100" align="center" />
-        <el-table-column prop="canceled" label="已撤回" width="100" align="center" />
-        <el-table-column label="平均办结时长" width="140" align="center">
-          <template #default="{ row }">
-            {{ row.avgDurationHours }} 小时
-          </template>
-        </el-table-column>
-      </el-table>
+      <vxe-grid :data="statistics?.byTemplate ?? []" :columns="templateColumns" size="small" />
     </el-card>
 
     <el-card shadow="never">
       <template #header>
         <span>节点维度</span>
       </template>
-      <el-table :data="statistics?.byNode ?? []" size="small">
-        <el-table-column prop="templateName" label="模板" min-width="200" show-overflow-tooltip />
-        <el-table-column label="节点" min-width="160">
-          <template #default="{ row }">
-            {{ row.nodeOrder }}. {{ row.nodeName }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="handledCount" label="已处理任务" width="120" align="center" />
-        <el-table-column label="平均处理时长" width="140" align="center">
-          <template #default="{ row }">
-            {{ row.avgHandleHours }} 小时
-          </template>
-        </el-table-column>
-      </el-table>
+      <vxe-grid :data="statistics?.byNode ?? []" :columns="nodeColumns" size="small" />
     </el-card>
 
     <el-card shadow="never">
       <template #header>
         <span>审批人维度</span>
       </template>
-      <el-table :data="statistics?.byApprover ?? []" size="small">
-        <el-table-column prop="approverName" label="审批人" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="handledCount" label="已处理任务" width="120" align="center" />
-        <el-table-column prop="approvedCount" label="同意" width="100" align="center" />
-        <el-table-column prop="rejectedCount" label="驳回" width="100" align="center" />
-        <el-table-column label="平均处理时长" width="140" align="center">
-          <template #default="{ row }">
-            {{ row.avgHandleHours }} 小时
-          </template>
-        </el-table-column>
-      </el-table>
+      <vxe-grid :data="statistics?.byApprover ?? []" :columns="approverColumns" size="small" />
     </el-card>
 
     <el-card shadow="never">
       <template #header>
         <span>提交趋势</span>
       </template>
-      <el-table :data="statistics?.byDate ?? []" size="small">
-        <el-table-column prop="date" label="日期" min-width="140" />
-        <el-table-column prop="total" label="提交数量" width="110" align="center" />
-        <el-table-column prop="approved" label="通过数量" width="110" align="center" />
-        <el-table-column prop="rejected" label="驳回数量" width="110" align="center" />
-        <el-table-column prop="canceled" label="撤回数量" width="110" align="center" />
-      </el-table>
+      <vxe-grid :data="statistics?.byDate ?? []" :columns="dateColumns" size="small" />
     </el-card>
   </div>
 </template>

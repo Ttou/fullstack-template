@@ -1,20 +1,21 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { UpdateSystemDictDataReqDto } from '~shared/dtos'
 import { toPayload, validatorFormRules } from '~web/utils'
 
 interface UseUpdateParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
   dictType: ComputedRef<string>
-  columns: ComputedRef<PlusColumn[]>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
 }
 
 /**
  * 字典数据编辑抽屉：回显行数据，提交时补上当前字典类型，成功后刷新列表。
  */
-export function useUpdate({ pageInstance, dictType, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, dictType, formItems }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref({})
   const updateConfirmLoading = ref(false)
@@ -25,9 +26,9 @@ export function useUpdate({ pageInstance, dictType, columns }: UseUpdateParams) 
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(UpdateSystemDictDataReqDto, {
         model: () => updateValues.value,
       }),
@@ -39,7 +40,7 @@ export function useUpdate({ pageInstance, dictType, columns }: UseUpdateParams) 
     updateVisible.value = true
   }
 
-  async function confirmUpdate(values: FieldValues) {
+  async function confirmUpdate(values: IFormValues) {
     try {
       updateConfirmLoading.value = true
 

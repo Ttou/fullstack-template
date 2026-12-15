@@ -1,19 +1,20 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { CreateSystemPostReqDto } from '~shared/dtos'
 import { toPayload, validatorFormRules } from '~web/utils'
 
 interface UseCreateParams {
-  pageInstance: Ref<PlusPageInstance>
-  columns: ComputedRef<PlusColumn[]>
+  pageInstance: Ref<IGridPageInstance>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
 }
 
 /**
  * 系统岗位新增抽屉：提交成功后关闭并刷新列表。
  */
-export function useCreate({ pageInstance, columns }: UseCreateParams) {
+export function useCreate({ pageInstance, formItems }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
   const createConfirmLoading = ref(false)
@@ -24,9 +25,9 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(CreateSystemPostReqDto, {
         model: () => createValues.value,
       }),
@@ -37,7 +38,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
     createVisible.value = true
   }
 
-  async function confirmCreate(values: FieldValues) {
+  async function confirmCreate(values: IFormValues) {
     try {
       createConfirmLoading.value = true
 

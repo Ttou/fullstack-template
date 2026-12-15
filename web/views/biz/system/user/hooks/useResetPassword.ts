@@ -1,12 +1,12 @@
-import type { FieldValues, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
+import type { IFormDialogProps, IFormValues, IGridFormConfig, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { ResetSystemUserPasswordReqDto } from '~shared/dtos'
 import { validatorFormRules } from '~web/utils'
 
 interface UseResetPasswordParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
 }
 
 /**
@@ -17,24 +17,29 @@ export function useResetPassword({ pageInstance }: UseResetPasswordParams) {
   const resetValues = ref<Partial<ResetSystemUserPasswordReqDto>>({})
   const resetConfirmLoading = ref(false)
 
-  const resetDialogProps = computed<PlusDialogProps>(() => ({
+  const resetDialogProps = computed<IFormDialogProps>(() => ({
     title: '重置密码',
     width: '480px',
     confirmLoading: unref(resetConfirmLoading),
     destroyOnClose: true,
   }))
 
-  const resetFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '100px',
-    labelPosition: 'right',
-    columns: [
+  const resetFormProps = computed<IGridFormConfig>(() => ({
+    titleWidth: '100px',
+    titleAlign: 'right',
+    span: 24,
+    items: [
       {
-        label: '新密码',
-        prop: 'password',
-        fieldProps: {
-          type: 'password',
-          showPassword: true,
-          autocomplete: 'new-password',
+        field: 'password',
+        title: '新密码',
+        itemRender: {
+          name: 'ElInput',
+          props: {
+            type: 'password',
+            showPassword: true,
+            autocomplete: 'new-password',
+            placeholder: '请输入新密码',
+          },
         },
       },
     ],
@@ -46,7 +51,7 @@ export function useResetPassword({ pageInstance }: UseResetPasswordParams) {
     resetVisible.value = true
   }
 
-  async function confirmReset(values: FieldValues) {
+  async function confirmReset(values: IFormValues) {
     try {
       resetConfirmLoading.value = true
 

@@ -1,11 +1,11 @@
-import type { PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
+import type { IGridPageInstance } from '~web/types/components'
 import { ElMessageBox } from 'element-plus'
 import { unref } from 'vue'
 import { download, getSearchParams } from '~web/utils'
 
 interface UseExportParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
   dictType: ComputedRef<string>
 }
 

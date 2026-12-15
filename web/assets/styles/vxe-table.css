@@ -1,0 +1,190 @@
+/* vxe-table / vxe-form 主题变量桥接到 Element Plus，自动适配明暗主题 */
+:root {
+  --vxe-ui-font-color: var(--el-text-color-regular);
+  --vxe-ui-font-lighten-color: var(--el-text-color-secondary);
+  --vxe-ui-font-darken-color: var(--el-text-color-primary);
+  --vxe-ui-font-disabled-color: var(--el-text-color-disabled);
+  --vxe-ui-font-primary-color: var(--el-color-primary);
+  --vxe-ui-base-border-color: var(--el-border-color);
+  --vxe-ui-base-hover-background-color: var(--el-fill-color-light);
+  --vxe-ui-base-popup-border-color: var(--el-border-color-light);
+  --vxe-ui-layout-background-color: var(--el-bg-color);
+  --vxe-ui-input-border-color: var(--el-border-color);
+  --vxe-ui-input-placeholder-color: var(--el-text-color-placeholder);
+  --vxe-ui-input-disabled-background-color: var(--el-disabled-bg-color);
+  --vxe-ui-input-disabled-color: var(--el-disabled-text-color);
+  --vxe-ui-loading-background-color: var(--el-mask-color);
+  --vxe-ui-status-success-color: var(--el-color-success);
+  --vxe-ui-status-warning-color: var(--el-color-warning);
+  --vxe-ui-status-danger-color: var(--el-color-danger);
+  --vxe-ui-status-error-color: var(--el-color-danger);
+  --vxe-ui-status-info-color: var(--el-color-info);
+  --vxe-ui-table-border-color: var(--el-border-color-lighter);
+  --vxe-ui-table-header-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-header-font-color: var(--el-text-color-primary);
+  --vxe-ui-table-row-hover-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-row-striped-background-color: var(--el-fill-color-lighter);
+  --vxe-ui-table-row-hover-striped-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-row-height-default: 40px;
+  --vxe-ui-table-row-height-medium: 36px;
+  --vxe-ui-table-row-height-small: 32px;
+  --vxe-ui-table-cell-padding-default: 8px;
+}
+
+/* 单元格左右内边距与 Element Plus 表格保持一致 */
+.vxe-table--render-default .vxe-header--column.is--pg-left .vxe-cell,
+.vxe-table--render-default .vxe-body--column.is--pg-left .vxe-cell,
+.vxe-table--render-default .vxe-footer--column.is--pg-left .vxe-cell {
+  padding-left: 12px;
+}
+
+.vxe-table--render-default .vxe-header--column.is--pg-right .vxe-cell,
+.vxe-table--render-default .vxe-body--column.is--pg-right .vxe-cell,
+.vxe-table--render-default .vxe-footer--column.is--pg-right .vxe-cell {
+  padding-right: 12px;
+}
+
+/* 列表页直接使用 vxe-grid 时的卡片与自适应高度布局 */
+.table-page-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.auto-page > .table-page-card {
+  height: 100%;
+}
+
+.table-page-card > .el-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.table-page__grid-wrapper {
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+.table-page-card .vxe-grid {
+  width: 100%;
+}
+
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+
+  padding-bottom: 12px;
+}
+
+.table-page-card .vxe-grid--pager-wrapper {
+  padding-top: 12px;
+}
+
+.table-page-card .vxe-grid--pager-wrapper .vxe-pager {
+  justify-content: flex-end;
+}
+
+.grid-action-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.grid-action-buttons__more {
+  cursor: pointer;
+
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+
+  font-size: 12px;
+  color: var(--el-color-primary);
+}
+
+.grid-action-buttons .el-link {
+  font-size: 12px;
+}
+
+/* 表单控件在 vxe-form 中的宽度与间距 */
+.config-form .vxe-form--item {
+  padding-bottom: 18px;
+}
+
+.config-form .vxe-form--item-title {
+  padding-right: 12px;
+  font-weight: normal;
+  line-height: 32px;
+  color: var(--el-text-color-regular);
+}
+
+.config-form .vxe-form--item-content {
+  min-height: 32px;
+}
+
+.config-form .el-select,
+.config-form .el-tree-select,
+.config-form .el-date-editor,
+.config-form .el-input,
+.config-form .el-input-number,
+.config-form .el-textarea {
+  width: 100%;
+}
+
+.config-form .vxe-form-item--valid-error-tip {
+  padding-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--el-color-danger);
+}
+
+/* vxe-grid 内置搜索表单 */
+.table-page-card .vxe-grid--form-wrapper {
+  padding-bottom: 12px;
+}
+
+.table-page-card .vxe-grid--form-wrapper .vxe-form--item {
+  padding-bottom: 10px;
+}
+
+.table-page-card .vxe-grid--form-wrapper .vxe-form--item-title {
+  padding-right: 10px;
+  font-weight: normal;
+  line-height: 32px;
+  color: var(--el-text-color-regular);
+}
+
+.table-page-card .vxe-grid--form-wrapper .el-select,
+.table-page-card .vxe-grid--form-wrapper .el-tree-select,
+.table-page-card .vxe-grid--form-wrapper .el-date-editor,
+.table-page-card .vxe-grid--form-wrapper .el-input,
+.table-page-card .vxe-grid--form-wrapper .el-input-number {
+  width: 100%;
+}
+
+.grid-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+
+  min-height: 32px;
+}
+
+.form-dialog .el-dialog__body {
+  padding-top: 16px;
+}
+
+.vxe-table--body-wrapper .row--hover:not(.row--current) {
+  background-color: var(--el-fill-color-light);
+}
+
+.vxe-table--render-default .vxe-table--header-wrapper .vxe-table--header-column,
+.vxe-table--render-default .vxe-table--header-wrapper th {
+  background-color: var(--el-fill-color-light);
+}

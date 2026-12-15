@@ -1,14 +1,15 @@
 import type { TreeInstance } from 'element-plus'
-import type { FieldValues, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
+
 import type { Ref } from 'vue'
 import type { AssignMenuForRoleReqDto, SysMenuEntityExcludeRelationDto } from '~web/apis/globals'
+import type { IFormDialogProps, IFormValues, IGridFormConfig, IGridPageInstance } from '~web/types/components'
 import { ElNotification, ElScrollbar, ElTree } from 'element-plus'
 import { computed, h, ref, shallowRef, unref } from 'vue'
 import { MenuTypeEnum } from '~shared/enums'
 import { listToTree, toPayload } from '~web/utils'
 
 interface UseAssignMenuParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
 }
 
 /**
@@ -22,29 +23,32 @@ export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
   const menuTree = ref<SysMenuEntityExcludeRelationDto[]>([])
   const checkedKeys = ref(new Set<string>())
 
-  const assignMenuDialogProps = computed<PlusDialogProps>(() => ({
+  const assignMenuDialogProps = computed<IFormDialogProps>(() => ({
     title: '分配菜单',
     width: '700px',
     confirmLoading: unref(assignMenuConfirmLoading),
     destroyOnClose: true,
   }))
 
-  const assignMenuFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    columns: [
+  const assignMenuFormProps = computed<IGridFormConfig>(() => ({
+    titleWidth: '120px',
+    titleAlign: 'right',
+    items: [
       {
-        label: '角色名称',
-        prop: 'roleName',
-        fieldProps: {
-          disabled: true,
+        field: 'roleName',
+        title: '角色名称',
+        itemRender: {
+          name: 'ElInput',
+          props: {
+            disabled: true,
+          },
         },
       },
       {
-        label: '角色菜单',
-        prop: 'menuIds',
-        renderField() {
-          return h('div', {
+        field: 'menuIds',
+        title: '角色菜单',
+        slots: {
+          default: () => h('div', {
             style: {
               width: '100%',
               height: '400px',
@@ -61,7 +65,7 @@ export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
                 'checkStrictly': true,
                 'props': { label: 'menuName', children: 'children' },
                 'style': { width: '100%' },
-                'onCheck-change': (node, checked) => {
+                'onCheck-change': (node: any, checked: boolean) => {
                   if (checked) {
                     checkedKeys.value.add(node.id)
                   }
@@ -73,7 +77,7 @@ export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
                 default: ({ data }: { data: SysMenuEntityExcludeRelationDto }) => `[${MenuTypeEnum.label(data.menuType)}] ${data.menuName}`,
               }),
             ]),
-          ])
+          ]),
         },
       },
     ],
@@ -99,7 +103,7 @@ export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
   }
 
   /** 提交勾选结果：以 checkedKeys 为准，覆盖角色原有菜单授权 */
-  async function confirmAssignMenu(values: FieldValues) {
+  async function confirmAssignMenu(values: IFormValues) {
     try {
       assignMenuConfirmLoading.value = true
 

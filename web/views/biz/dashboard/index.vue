@@ -5,7 +5,8 @@
 import type { FindDashboardSummaryResDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
-import { computed, onMounted, ref } from 'vue'
+import { ElTag } from 'element-plus'
+import { computed, h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '~web/store'
 
@@ -86,6 +87,35 @@ const statCards = computed(() => [
   },
 ])
 
+/** 最近登录表格列配置 */
+const recentLoginColumns = [
+  { field: 'userName', title: '账号', minWidth: 120 },
+  { field: 'ip', title: 'IP', minWidth: 140 },
+  { field: 'location', title: '登录地点', minWidth: 160 },
+  {
+    title: '状态',
+    width: 100,
+    align: 'center' as const,
+    slots: {
+      default: ({ row }: any) => h(ElTag, {
+        type: row.status === 200
+          ? 'success'
+          : 'danger',
+      }, () => (row.status === 200
+        ? '成功'
+        : '失败')),
+    },
+  },
+  {
+    title: '登录时间',
+    width: 180,
+    align: 'center' as const,
+    slots: {
+      default: ({ row }: any) => dayjs(row.operateTime).format('YYYY-MM-DD HH:mm:ss'),
+    },
+  },
+]
+
 /** 加载总览数据，失败时不覆盖旧数据，由请求拦截器统一提示 */
 async function load() {
   loading.value = true
@@ -156,23 +186,7 @@ onMounted(load)
           </el-link>
         </div>
       </template>
-      <el-table :data="summary?.recentLogins ?? []" size="small">
-        <el-table-column prop="userName" label="账号" min-width="120" />
-        <el-table-column prop="ip" label="IP" min-width="140" />
-        <el-table-column prop="location" label="登录地点" min-width="160" />
-        <el-table-column label="状态" width="100" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.status === 200 ? 'success' : 'danger'">
-              {{ row.status === 200 ? '成功' : '失败' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="登录时间" width="180" align="center">
-          <template #default="{ row }">
-            {{ dayjs(row.operateTime).format('YYYY-MM-DD HH:mm:ss') }}
-          </template>
-        </el-table-column>
-      </el-table>
+      <vxe-grid :data="summary?.recentLogins ?? []" :columns="recentLoginColumns" size="small" />
     </el-card>
   </div>
 </template>

@@ -1,7 +1,7 @@
-import type { PlusColumn, PlusDialogProps, PlusFormProps } from 'plus-pro-components'
 import type { SysJobLogEntityDto } from '~web/apis/globals'
-import { ElTag } from 'element-plus'
-import { computed, h, ref, unref } from 'vue'
+import type { IFormDialogProps, IGridFormConfig } from '~web/types/components'
+import { ElTag, ElText } from 'element-plus'
+import { computed, h, ref } from 'vue'
 import { JobRunStatusEnum, JobTriggerTypeEnum } from '~shared/enums'
 import { formatTime } from '~shared/utils'
 
@@ -10,93 +10,113 @@ export function useDetail() {
   const detailVisible = ref(false)
   const detailValues = ref<Partial<SysJobLogEntityDto>>({})
 
-  const columns = computed<PlusColumn[]>(() => [
-    {
-      label: '任务名称',
-      prop: 'jobName',
-      fieldProps: { disabled: true },
-    },
-    {
-      label: '任务处理器',
-      prop: 'jobKey',
-      fieldProps: { disabled: true },
-    },
-    {
-      label: '执行方式',
-      prop: 'triggerType',
-      renderField: value => JobTriggerTypeEnum.label(value as never),
-    },
-    {
-      label: '执行状态',
-      prop: 'status',
-      renderField: value => h(ElTag, {
-        type: value === JobRunStatusEnum.SUCCESS
-          ? 'success'
-          : 'danger',
-      }, {
-        default: () => JobRunStatusEnum.label(value as never),
-      }),
-    },
-    {
-      label: '触发人',
-      prop: 'triggerBy',
-      renderField: value => value ?? '-',
-    },
-    {
-      label: '耗时',
-      prop: 'costTime',
-      renderField: value => `${value} ms`,
-    },
-    {
-      label: '开始时间',
-      prop: 'startedAt',
-      renderField: value => formatTime(value as string),
-    },
-    {
-      label: '结束时间',
-      prop: 'endedAt',
-      renderField: value => value
-        ? formatTime(value as string)
-        : '-',
-    },
-    {
-      label: '执行结果',
-      prop: 'message',
-      valueType: 'textarea',
-      colProps: { span: 24 },
-      fieldProps: {
-        rows: 6,
-        readonly: true,
-        placeholder: '无',
-      },
-    },
-    {
-      label: '失败信息',
-      prop: 'errorMsg',
-      valueType: 'textarea',
-      colProps: { span: 24 },
-      fieldProps: {
-        rows: 8,
-        readonly: true,
-        placeholder: '无',
-      },
-    },
-  ])
-
-  const detailDialogProps = computed<PlusDialogProps>(() => ({
+  const detailDialogProps = computed<IFormDialogProps>(() => ({
     title: '执行详情',
     width: '900px',
     hasFooter: false,
     destroyOnClose: true,
   }))
 
-  const detailFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    colProps: {
-      span: 12,
-    },
-    columns: unref(columns),
+  const detailFormProps = computed<IGridFormConfig>(() => ({
+    titleWidth: '120px',
+    titleAlign: 'right',
+    span: 12,
+    items: [
+      {
+        field: 'jobName',
+        title: '任务名称',
+        itemRender: {
+          name: 'ElInput',
+          props: { disabled: true },
+        },
+      },
+      {
+        field: 'jobKey',
+        title: '任务处理器',
+        itemRender: {
+          name: 'ElInput',
+          props: { disabled: true },
+        },
+      },
+      {
+        field: 'triggerType',
+        title: '执行方式',
+        slots: {
+          default: ({ itemValue }: any) => h(ElText, {}, () => JobTriggerTypeEnum.label(itemValue as never)),
+        },
+      },
+      {
+        field: 'status',
+        title: '执行状态',
+        slots: {
+          default: ({ itemValue }: any) => h(ElTag, {
+            type: itemValue === JobRunStatusEnum.SUCCESS
+              ? 'success'
+              : 'danger',
+          }, {
+            default: () => JobRunStatusEnum.label(itemValue as never),
+          }),
+        },
+      },
+      {
+        field: 'triggerBy',
+        title: '触发人',
+        slots: {
+          default: ({ itemValue }: any) => h(ElText, {}, () => itemValue ?? '-'),
+        },
+      },
+      {
+        field: 'costTime',
+        title: '耗时',
+        slots: {
+          default: ({ itemValue }: any) => h(ElText, {}, () => `${itemValue} ms`),
+        },
+      },
+      {
+        field: 'startedAt',
+        title: '开始时间',
+        slots: {
+          default: ({ itemValue }: any) => h(ElText, {}, () => formatTime(itemValue as string)),
+        },
+      },
+      {
+        field: 'endedAt',
+        title: '结束时间',
+        slots: {
+          default: ({ itemValue }: any) => h(ElText, {}, () => itemValue
+            ? formatTime(itemValue as string)
+            : '-'),
+        },
+      },
+      {
+        field: 'message',
+        title: '执行结果',
+        span: 24,
+        itemRender: {
+          name: 'ElInput',
+          props: {
+            type: 'textarea',
+            rows: 6,
+            readonly: true,
+            placeholder: '无',
+          },
+        },
+      },
+      {
+        field: 'errorMsg',
+        title: '失败信息',
+        span: 24,
+        itemRender: {
+          name: 'ElInput',
+          props: {
+            type: 'textarea',
+            rows: 8,
+            readonly: true,
+            placeholder: '无',
+          },
+        },
+      },
+    ],
   }))
 
   function showDetail(params: Partial<SysJobLogEntityDto>) {

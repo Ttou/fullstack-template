@@ -1,10 +1,10 @@
-import type { PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
+import type { IGridPageInstance } from '~web/types/components'
 import { ElMessageBox } from 'element-plus'
 import { download, getPageParams, getSearchParams } from '~web/utils'
 
 interface UseExportParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
 }
 
 /**

@@ -1,18 +1,19 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
 import type { UpdateMonitorJobReqDto } from '~web/apis/globals'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { UpdateMonitorJobReqDto as UpdateMonitorJobDto } from '~shared/dtos'
 import { emptyPayload, toPayload, validatorFormRules } from '~web/utils'
 
 interface IUseUpdateParams {
-  pageInstance: Ref<PlusPageInstance>
-  columns: ComputedRef<PlusColumn[]>
+  pageInstance: Ref<IGridPageInstance>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
 }
 
 /** 定时任务编辑抽屉：jobKey 不可修改，提交成功后关闭并刷新列表 */
-export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
+export function useUpdate({ pageInstance, formItems }: IUseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref<UpdateMonitorJobReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
@@ -23,9 +24,9 @@ export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(UpdateMonitorJobDto),
     },
   }))
@@ -35,7 +36,7 @@ export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
     updateVisible.value = true
   }
 
-  async function confirmUpdate(values: FieldValues) {
+  async function confirmUpdate(values: IFormValues) {
     try {
       updateConfirmLoading.value = true
 

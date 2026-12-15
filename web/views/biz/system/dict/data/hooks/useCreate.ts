@@ -1,20 +1,21 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { CreateSystemDictDataReqDto } from '~shared/dtos'
 import { toPayload, validatorFormRules } from '~web/utils'
 
 interface UseCreateParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
   dictType: ComputedRef<string>
-  columns: ComputedRef<PlusColumn[]>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
 }
 
 /**
  * 字典数据新增抽屉：提交时自动补上当前字典类型 dictType，成功后刷新列表。
  */
-export function useCreate({ pageInstance, dictType, columns }: UseCreateParams) {
+export function useCreate({ pageInstance, dictType, formItems }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
   const createConfirmLoading = ref(false)
@@ -25,9 +26,9 @@ export function useCreate({ pageInstance, dictType, columns }: UseCreateParams) 
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(CreateSystemDictDataReqDto, {
         model: () => createValues.value,
       }),
@@ -38,7 +39,7 @@ export function useCreate({ pageInstance, dictType, columns }: UseCreateParams) 
     createVisible.value = true
   }
 
-  async function confirmCreate(values: FieldValues) {
+  async function confirmCreate(values: IFormValues) {
     try {
       createConfirmLoading.value = true
 

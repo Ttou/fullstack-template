@@ -1,18 +1,23 @@
 <script setup lang="ts">
 /**
  * 系统部门管理页：以树形表格展示部门，支持增删改与导入导出。
- * 部门数据无分页，前端把平铺列表转换为树后交由 plus-page 渲染。
+ * 部门数据无分页，前端把平铺列表转换为树后交由 vxe-grid 渲染。
  */
-import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 import { Icon } from '@iconify/vue'
-import { computed, onMounted, ref, unref } from 'vue'
+import { ElTreeSelect } from 'element-plus'
+import { computed, h, onMounted, ref, unref } from 'vue'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { formatTime } from '~shared/utils'
+import { FormDialog, FormDrawer } from '~web/components'
 import { hasPermission } from '~web/directives'
-import { useImport, usePageInstance } from '~web/hooks'
-import { listToTree } from '~web/utils'
+import { useGridPage, useGridSearchForm, useImport } from '~web/hooks'
+import { createActionColumn, createGridProxyConfig, listToTree } from '~web/utils'
 import { useCreate, useExport, useRemove, useUpdate } from './hooks'
 
-const pageInstance = usePageInstance()
+const defaultPageInfo = { page: 1, pageSize: 20 }
+
 const deptTree = ref<any[]>([])
 const leaderOptions = ref<{ label: string, value: string }[]>([])
 
@@ -38,147 +43,198 @@ async function loadLeaderOptions() {
 
 onMounted(loadLeaderOptions)
 
-const columns = computed<PlusColumn[]>(() => [
+const searchItems = computed<VxeFormItemProps[]>(() => [
   {
-    label: '上级部门',
-    prop: 'parentId',
-    valueType: 'tree-select',
-    fieldProps: {
-      data: unref(deptTree),
-      nodeKey: 'id',
-      props: {
-        label: 'deptName',
-        children: 'children',
-      },
-      checkStrictly: true,
-      filterable: true,
-    },
-    hideInSearch: true,
-    hideInTable: true,
-  },
-  {
-    label: '部门名称',
-    prop: 'deptName',
-  },
-  {
-    label: '部门标识',
-    prop: 'deptKey',
-    fieldProps: {
-      disabled: unref(updateVisible),
-    },
-    tableColumnProps: {
-      align: 'center',
+    field: 'deptName',
+    title: '部门名称',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入部门名称' },
     },
   },
   {
-    label: '负责人',
-    prop: 'leaderUserId',
-    valueType: 'select',
-    options: unref(leaderOptions),
-    hideInSearch: true,
-    fieldProps: {
-      filterable: true,
-      clearable: true,
-    },
-    // 表格展示手动按 options 转 label：选项是异步加载的，select 列不会自动重算
-    render: value => unref(leaderOptions).find(item => item.value === value)?.label ?? '-',
-    tableColumnProps: {
-      align: 'center',
+    field: 'deptKey',
+    title: '部门标识',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入部门标识' },
     },
   },
   {
-    label: '是否可用',
-    prop: 'isAvailable',
-    valueType: 'select',
-    options: YesOrNoEnum.items,
-    tableColumnProps: {
-      align: 'center',
-    },
-  },
-  {
-    label: '备注',
-    prop: 'remark',
-    hideInSearch: true,
-    fieldProps: {
-      type: 'textarea',
-      rows: 3,
-    },
-    tableColumnProps: {
-      align: 'center',
-      showOverflowTooltip: true,
-    },
-  },
-  {
-    label: '创建时间',
-    prop: 'createdAt',
-    valueType: 'date-picker',
-    hideInSearch: true,
-    hideInForm: true,
-    width: 180,
-    tableColumnProps: {
-      align: 'center',
-    },
-  },
-  {
-    label: '更新时间',
-    prop: 'updatedAt',
-    valueType: 'date-picker',
-    hideInSearch: true,
-    hideInForm: true,
-    width: 180,
-    tableColumnProps: {
-      align: 'center',
+    field: 'isAvailable',
+    title: '是否可用',
+    itemRender: {
+      name: 'ElSelect',
+      options: YesOrNoEnum.items,
+      props: { placeholder: '请选择是否可用' },
     },
   },
 ])
 
-const pageProps = computed<PlusPageProps>(() => {
-  return {
-    columns: unref(columns),
-    search: {
-      showNumber: 3,
-    },
-    defaultPageInfo: {
-      page: 1,
-      pageSize: 20,
-    },
-    table: {
-      adaptive: true,
-      defaultExpandAll: true,
-      actionBar: {
-        actionBarTableColumnProps: {
-          align: 'center',
+const { formConfig } = useGridSearchForm(searchItems, { showNumber: 3 })
+
+const formItems = computed<VxeFormItemProps[]>(() => [
+  {
+    field: 'parentId',
+    title: '上级部门',
+    slots: {
+      default: ({ data, field, itemValue, $form }: any) => h(ElTreeSelect, {
+        'data': deptTree.value,
+        'nodeKey': 'id',
+        'props': {
+          label: 'deptName',
+          children: 'children',
         },
-        buttons: [
-          {
-            text: '编辑',
-            code: 'update',
-            show: hasPermission(PermissionEnum.SYSTEM_DEPT_UPDATE),
-            props: { type: 'success' },
-            onClick({ row }) {
-              showUpdate(row)
-            },
-          },
-          {
-            text: '删除',
-            code: 'delete',
-            show: hasPermission(PermissionEnum.SYSTEM_DEPT_REMOVE),
-            props: {
-              type: 'warning',
-            },
-            confirm: {
-              message: ({ row }) => `确定删除【${row.deptName}】吗？`,
-              options: {
-                type: 'warning',
-              },
-            },
-            onConfirm({ row }) {
-              confirmRemove([row.id])
-            },
-          },
-        ],
+        'checkStrictly': true,
+        'filterable': true,
+        'placeholder': '请选择上级部门',
+        'modelValue': itemValue,
+        'onUpdate:modelValue': (value: any) => {
+          data[field] = value
+          $form?.updateStatus?.({ field }, value)
+        },
+      }),
+    },
+  },
+  {
+    field: 'deptName',
+    title: '部门名称',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入部门名称' },
+    },
+  },
+  {
+    field: 'deptKey',
+    title: '部门标识',
+    itemRender: {
+      name: 'ElInput',
+      props: {
+        placeholder: '请输入部门标识',
+        disabled: unref(updateVisible),
       },
     },
+  },
+  {
+    field: 'leaderUserId',
+    title: '负责人',
+    itemRender: {
+      name: 'ElSelect',
+      options: leaderOptions.value,
+      props: {
+        placeholder: '请选择负责人',
+        filterable: true,
+        clearable: true,
+      },
+    },
+  },
+  {
+    field: 'isAvailable',
+    title: '是否可用',
+    itemRender: {
+      name: 'ElSelect',
+      options: YesOrNoEnum.items,
+      props: { placeholder: '请选择是否可用' },
+    },
+  },
+  {
+    field: 'remark',
+    title: '备注',
+    itemRender: {
+      name: 'ElInput',
+      props: {
+        type: 'textarea',
+        rows: 3,
+        placeholder: '请输入备注',
+      },
+    },
+  },
+])
+
+const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
+  {
+    field: 'deptName',
+    title: '部门名称',
+    treeNode: true,
+  },
+  {
+    field: 'deptKey',
+    title: '部门标识',
+    align: 'center',
+  },
+  {
+    field: 'leaderUserId',
+    title: '负责人',
+    align: 'center',
+    formatter: ({ cellValue }: any) => unref(leaderOptions).find(item => item.value === cellValue)?.label ?? '-',
+  },
+  {
+    field: 'isAvailable',
+    title: '是否可用',
+    align: 'center',
+    formatter: ({ cellValue }: any) => YesOrNoEnum.label(cellValue),
+  },
+  {
+    field: 'remark',
+    title: '备注',
+    align: 'center',
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'createdAt',
+    title: '创建时间',
+    width: 180,
+    align: 'center',
+    formatter: ({ cellValue }: any) => cellValue
+      ? formatTime(cellValue)
+      : '',
+  },
+  {
+    field: 'updatedAt',
+    title: '更新时间',
+    width: 180,
+    align: 'center',
+    formatter: ({ cellValue }: any) => cellValue
+      ? formatTime(cellValue)
+      : '',
+  },
+  createActionColumn({
+    buttons: [
+      {
+        text: '编辑',
+        code: 'update',
+        show: hasPermission(PermissionEnum.SYSTEM_DEPT_UPDATE),
+        props: { type: 'success' },
+        onClick({ row }) {
+          showUpdate(row)
+        },
+      },
+      {
+        text: '删除',
+        code: 'delete',
+        show: hasPermission(PermissionEnum.SYSTEM_DEPT_REMOVE),
+        props: {
+          type: 'warning',
+        },
+        confirm: {
+          message: ({ row }) => `确定删除【${row.deptName}】吗？`,
+          options: {
+            type: 'warning',
+          },
+        },
+        onConfirm({ row }) {
+          confirmRemove([row.id])
+        },
+      },
+    ],
+  }),
+])
+
+const gridOptions = computed<VxeGridProps>(() => ({
+  columns: gridColumns.value,
+  formConfig: formConfig.value,
+  proxyConfig: createGridProxyConfig({
+    defaultPageInfo,
     request: async ({ page, pageSize, ...rest }) => {
       const list = await Apis.SystemDept.findList({ data: rest })
       const data = listToTree(list)
@@ -186,14 +242,15 @@ const pageProps = computed<PlusPageProps>(() => {
       // 树形数据一次性返回，无分页，total 仅作占位
       return { data, total: data.length }
     },
-    pagination: false,
-    searchCardProps: {
-      shadow: 'never',
-    },
-    tableCardProps: {
-      shadow: 'never',
-    },
-  }
+  }),
+  treeConfig: { childrenField: 'children', expandAll: true },
+  checkboxConfig: { highlight: true },
+  rowConfig: { keyField: 'id', isHover: true },
+}))
+
+const { gridRef, gridProps, pageInstance, handleSelectionChange, handleProxyQuery } = useGridPage({
+  defaultPageInfo,
+  gridOptions: () => gridOptions.value,
 })
 
 /** 拉取部门列表并转成树，供上级部门选择器与导入后刷新使用 */
@@ -202,8 +259,8 @@ async function getDeptTree() {
   deptTree.value = listToTree(list)
 }
 
-const { createVisible, createValues, createDrawerProps, showCreate, confirmCreate } = useCreate({ pageInstance, columns, getDeptTree })
-const { updateVisible, updateValues, updateDrawerProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, columns, getDeptTree })
+const { createVisible, createValues, createDrawerProps, showCreate, confirmCreate } = useCreate({ pageInstance, formItems, getDeptTree })
+const { updateVisible, updateValues, updateDrawerProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, formItems, getDeptTree })
 const { confirmRemove } = useRemove({ pageInstance })
 const { confirmExport } = useExport({ pageInstance })
 const { importVisible, importValues, importDialogProps, importFormProps, importTemplateLoading, exportTemplateLoading, showImport, exportTemplate, httpRequest, beforeUpload } = useImport({
@@ -219,52 +276,64 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
 
 <template>
   <div class="auto-page">
-    <plus-page ref="pageInstance" v-bind="pageProps">
-      <template #table-title>
-        <el-space>
-          <el-button v-permission="PermissionEnum.SYSTEM_DEPT_CREATE" type="primary" @click="showCreate">
-            <template #icon>
-              <Icon icon="ep:plus" />
-            </template>
-            {{ '添加' }}
-          </el-button>
-          <el-button v-permission="PermissionEnum.SYSTEM_DEPT_EXPORT" type="success" @click="confirmExport">
-            <template #icon>
-              <Icon icon="ep:download" />
-            </template>
-            {{ '导出' }}
-          </el-button>
-          <el-button v-permission="PermissionEnum.SYSTEM_DEPT_IMPORT" type="info" @click="showImport">
-            <template #icon>
-              <Icon icon="ep:upload" />
-            </template>
-            {{ '导入' }}
-          </el-button>
-        </el-space>
-      </template>
-    </plus-page>
+    <el-card shadow="never" class="table-page-card">
+      <div class="table-page__grid-wrapper">
+        <vxe-grid
+          ref="gridRef"
+          v-bind="gridProps"
+          @checkbox-change="handleSelectionChange"
+          @checkbox-all="handleSelectionChange"
+          @proxy-query="handleProxyQuery"
+        >
+          <template #toolbar>
+            <div class="table-toolbar">
+              <el-space>
+                <el-button v-permission="PermissionEnum.SYSTEM_DEPT_CREATE" type="primary" @click="showCreate">
+                  <template #icon>
+                    <Icon icon="ep:plus" />
+                  </template>
+                  {{ '添加' }}
+                </el-button>
+                <el-button v-permission="PermissionEnum.SYSTEM_DEPT_EXPORT" type="success" @click="confirmExport">
+                  <template #icon>
+                    <Icon icon="ep:download" />
+                  </template>
+                  {{ '导出' }}
+                </el-button>
+                <el-button v-permission="PermissionEnum.SYSTEM_DEPT_IMPORT" type="info" @click="showImport">
+                  <template #icon>
+                    <Icon icon="ep:upload" />
+                  </template>
+                  {{ '导入' }}
+                </el-button>
+              </el-space>
+            </div>
+          </template>
+        </vxe-grid>
+      </div>
+    </el-card>
     <!-- 新增 -->
-    <plus-drawer-form
+    <FormDrawer
       v-model:visible="createVisible"
       v-model="createValues"
       v-bind="createDrawerProps"
       @confirm="confirmCreate"
     />
     <!-- 更新 -->
-    <plus-drawer-form
+    <FormDrawer
       v-model:visible="updateVisible"
       v-model="updateValues"
       v-bind="updateDrawerProps"
       @confirm="confirmUpdate"
     />
     <!-- 导入 -->
-    <plus-dialog-form
+    <FormDialog
       v-model:visible="importVisible"
       v-model="importValues"
       :dialog="importDialogProps"
       :form="importFormProps"
     >
-      <template #plus-field-template>
+      <template #field-template>
         <el-button type="primary" :loading="exportTemplateLoading" @click="exportTemplate">
           <template #icon>
             <Icon icon="ep:download" />
@@ -272,7 +341,7 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
           {{ '下载' }}
         </el-button>
       </template>
-      <template #plus-field-file>
+      <template #field-file>
         <el-upload
           v-loading="importTemplateLoading"
           element-loading-text="上传中..."
@@ -293,7 +362,7 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
           </template>
         </el-upload>
       </template>
-    </plus-dialog-form>
+    </FormDialog>
   </div>
 </template>
 

@@ -1,9 +1,9 @@
-import type { PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
+import type { IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
 
 interface UseRemoveParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
 }
 
 /**

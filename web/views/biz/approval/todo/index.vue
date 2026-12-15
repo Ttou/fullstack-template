@@ -2,22 +2,23 @@
 /**
  * 待我审批：分页展示当前用户的待办任务，支持查看详情、同意、驳回、转交与加签。
  */
-import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
+
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 import type { ApprovalTaskItemDto } from '~web/apis/globals'
 import dayjs from 'dayjs'
 import { ElMessage, ElMessageBox, ElTag } from 'element-plus'
-import { computed, h, onMounted, ref, unref, useTemplateRef } from 'vue'
+import { computed, h, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { PermissionEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
-import { usePageInstance } from '~web/hooks'
-import { toPayload } from '~web/utils'
+import { useGridPage, useGridSearchForm } from '~web/hooks'
+import { createActionColumn, createGridPagerConfig, createGridProxyConfig, gridCheckboxColumn, gridSeqColumn, toPayload } from '~web/utils'
 import { ApprovalActionDialog, ApprovalAddSignerDialog, ApprovalDetailDrawer, ApprovalReassignDialog, ApprovalTransferDialog } from '../components'
 import { normalizeApprovalListQuery } from '../query'
 import { formatTime, renderTaskStatus } from '../utils'
 
 const route = useRoute()
-const pageInstance = usePageInstance()
 const detailDrawerRef = useTemplateRef<{ open: (id: string) => void }>('detailDrawerRef')
 const actionDialogRef = useTemplateRef<{
   open: (target: { taskId: string, nodeName: string }, action?: 'approve' | 'reject') => void
@@ -40,6 +41,11 @@ const canBatchApprove = computed(() => hasPermission(PermissionEnum.APPROVAL_TAS
 /** 批量同意选中的待办，刷新后自动清空 */
 const selectedTasks = ref<ApprovalTaskItemDto[]>([])
 
+const defaultPageInfo = {
+  page: 1,
+  pageSize: 20,
+}
+
 /** 待办已等待时长：超过 24 小时标红提示，方便优先处理 */
 function waitedText(value: unknown) {
   if (!value) {
@@ -53,237 +59,219 @@ function waitedText(value: unknown) {
     : `已等待 ${hours} 小时`
 }
 
-const columns = computed<PlusColumn[]>(() => [
+const searchItems = computed<VxeFormItemProps[]>(() => [
   {
-    label: '标题',
-    prop: 'title',
-    tableColumnProps: {
-      align: 'center',
-      minWidth: 200,
-      showOverflowTooltip: true,
+    field: 'title',
+    title: '标题',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入标题' },
     },
   },
+  ...(scope.value === 'all'
+    ? []
+    : [
+        {
+          field: 'createdAt',
+          title: '申请时间',
+          itemRender: {
+            name: 'ElDatePicker',
+            props: {
+              type: 'datetimerange',
+              valueFormat: 'YYYY-MM-DD HH:mm:ss',
+            },
+          },
+        },
+      ]),
+])
+
+const { formConfig } = useGridSearchForm(searchItems, { showNumber: 3 })
+
+const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
+  ...(scope.value === 'mine'
+    ? [gridCheckboxColumn]
+    : []),
+  gridSeqColumn,
   {
-    label: '审批节点',
-    prop: 'taskNodeName',
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-    },
+    field: 'title',
+    title: '标题',
+    minWidth: 200,
+    align: 'center',
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'taskNodeName',
+    title: '审批节点',
+    align: 'center',
   },
   ...(scope.value === 'all'
     ? [
         {
-          label: '审批人',
-          prop: 'approverName',
-          hideInSearch: true,
-          tableColumnProps: {
-            align: 'center',
-            width: 140,
-          },
+          field: 'approverName',
+          title: '审批人',
+          width: 140,
+          align: 'center' as const,
         },
         {
-          label: '审批人状态',
-          prop: 'approverAvailable',
-          hideInSearch: true,
-          tableColumnProps: {
-            align: 'center',
-            width: 110,
+          field: 'approverAvailable',
+          title: '审批人状态',
+          width: 110,
+          align: 'center' as const,
+          slots: {
+            default: ({ row }: any) => h(ElTag, {
+              type: row.approverAvailable ? 'success' : 'danger',
+            }, () => row.approverAvailable ? '可用' : '不可用'),
           },
-          render: (value: unknown) => h(ElTag, {
-            type: value ? 'success' : 'danger',
-          }, () => value ? '可用' : '不可用'),
         },
       ]
     : []),
   ...(scope.value === 'all'
     ? [
         {
-          label: '待办生成时间',
-          prop: 'taskCreatedAt',
-          hideInSearch: true,
-          tableColumnProps: {
-            align: 'center',
-            width: 170,
-          },
-          render: (value: unknown) => formatTime(value
-            ? String(value)
-            : null),
+          field: 'taskCreatedAt',
+          title: '待办生成时间',
+          width: 170,
+          align: 'center' as const,
+          formatter: ({ cellValue }: any) => formatTime(cellValue),
         },
       ]
     : [
         {
-          label: '委托来源',
-          prop: 'taskOriginApproverName',
-          hideInSearch: true,
-          tableColumnProps: {
-            align: 'center',
-            width: 140,
+          field: 'taskOriginApproverName',
+          title: '委托来源',
+          width: 140,
+          align: 'center' as const,
+          slots: {
+            default: ({ row }: any) => row.taskOriginApproverName
+              ? `受 ${String(row.taskOriginApproverName)} 委托`
+              : '-',
           },
-          render: (value: unknown) => value
-            ? `受 ${String(value)} 委托`
-            : '-',
         },
         {
-          label: '状态',
-          prop: 'taskStatus',
-          hideInSearch: true,
-          tableColumnProps: {
-            align: 'center',
+          field: 'taskStatus',
+          title: '状态',
+          align: 'center' as const,
+          slots: {
+            default: ({ row }: any) => renderTaskStatus(String(row.taskStatus)),
           },
-          render: (value: unknown) => renderTaskStatus(String(value)),
         },
         {
-          label: '等待时长',
-          prop: 'taskCreatedAt',
-          hideInSearch: true,
-          tableColumnProps: {
-            align: 'center',
-            width: 130,
-          },
-          render: (value: unknown) => {
-            const hours = value
-              ? dayjs().diff(dayjs(String(value)), 'hour')
-              : 0
+          field: 'taskCreatedAt',
+          title: '等待时长',
+          width: 130,
+          align: 'center' as const,
+          slots: {
+            default: ({ row }: any) => {
+              const hours = row.taskCreatedAt
+                ? dayjs().diff(dayjs(String(row.taskCreatedAt)), 'hour')
+                : 0
 
-            return h(ElTag, {
-              type: hours >= 24
-                ? 'danger'
-                : 'info',
-            }, () => waitedText(value))
+              return h(ElTag, {
+                type: hours >= 24
+                  ? 'danger'
+                  : 'info',
+              }, () => waitedText(row.taskCreatedAt))
+            },
           },
         },
       ]),
   {
-    label: '提交时间',
-    prop: 'submittedAt',
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-      width: 170,
-    },
-    render: value => formatTime(String(value)),
+    field: 'submittedAt',
+    title: '提交时间',
+    width: 170,
+    align: 'center',
+    formatter: ({ cellValue }: any) => formatTime(cellValue),
   },
   ...(scope.value === 'all'
     ? []
     : [
         {
-          label: '申请时间',
-          prop: 'createdAt',
-          valueType: 'date-picker',
-          fieldProps: {
-            type: 'datetimerange',
-          },
-          hideInForm: true,
-          tableColumnProps: {
-            align: 'center',
-            width: 170,
-          },
-          render: (value: unknown) => formatTime(String(value)),
+          field: 'createdAt',
+          title: '申请时间',
+          width: 170,
+          align: 'center' as const,
+          formatter: ({ cellValue }: any) => formatTime(cellValue),
         },
       ]),
+  createActionColumn({
+    // 详情 / 同意 / 驳回 / 转交 四个按钮全部平铺，默认只展示 3 个会折叠成「更多」
+    showNumber: scope.value === 'all'
+      ? 1
+      : 4,
+    width: scope.value === 'all'
+      ? 120
+      : 250,
+    align: 'center',
+    buttons: scope.value === 'all'
+      ? [
+          {
+            text: '改派',
+            code: 'reassign',
+            show: canReassign.value,
+            props: { type: 'warning' },
+            onClick({ row }) {
+              reassignDialogRef.value?.open({
+                taskId: row.taskId,
+                nodeName: row.taskNodeName,
+                approverName: row.approverName ?? row.approverId,
+              })
+            },
+          },
+        ]
+      : [
+          {
+            text: '详情',
+            code: 'detail',
+            props: { type: 'primary' },
+            onClick({ row }) {
+              detailDrawerRef.value?.open(row.id)
+            },
+          },
+          {
+            text: '同意',
+            code: 'approve',
+            show: hasPermission(PermissionEnum.APPROVAL_TASK_APPROVE),
+            props: { type: 'success' },
+            onClick({ row }) {
+              actionDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName }, 'approve')
+            },
+          },
+          {
+            text: '驳回',
+            code: 'reject',
+            show: hasPermission(PermissionEnum.APPROVAL_TASK_REJECT),
+            props: { type: 'danger' },
+            onClick({ row }) {
+              actionDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName }, 'reject')
+            },
+          },
+          {
+            text: '转交',
+            code: 'transfer',
+            show: hasPermission(PermissionEnum.APPROVAL_TASK_TRANSFER),
+            props: { type: 'warning' },
+            onClick({ row }) {
+              transferDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName })
+            },
+          },
+          {
+            text: '加签',
+            code: 'addSigner',
+            show: hasPermission(PermissionEnum.APPROVAL_TASK_ADD_SIGNER),
+            props: { type: 'info' },
+            onClick({ row }) {
+              addSignerDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName })
+            },
+          },
+        ],
+  }),
 ])
 
-const pageProps = computed<PlusPageProps>(() => {
-  return {
-    columns: unref(columns),
-    search: {
-      showNumber: 3,
-    },
-    defaultPageInfo: {
-      page: 1,
-      pageSize: 20,
-    },
-    table: {
-      adaptive: true,
-      hasIndexColumn: true,
-      // 只有「我的待办」支持批量同意
-      isSelection: scope.value === 'mine',
-      selectionTableColumnProps: {
-        align: 'center',
-        width: 48,
-      },
-      onSelectionChange: (rows: ApprovalTaskItemDto[]) => {
-        selectedTasks.value = rows
-      },
-      indexTableColumnProps: {
-        label: '序号',
-      },
-      actionBar: {
-        // 详情 / 同意 / 驳回 / 转交 四个按钮全部平铺，默认只展示 3 个会折叠成「更多」
-        showNumber: scope.value === 'all'
-          ? 1
-          : 4,
-        width: scope.value === 'all'
-          ? 120
-          : 250,
-        actionBarTableColumnProps: {
-          align: 'center',
-        },
-        buttons: scope.value === 'all'
-          ? [
-              {
-                text: '改派',
-                code: 'reassign',
-                show: canReassign.value,
-                props: { type: 'warning' },
-                onClick({ row }) {
-                  reassignDialogRef.value?.open({
-                    taskId: row.taskId,
-                    nodeName: row.taskNodeName,
-                    approverName: row.approverName ?? row.approverId,
-                  })
-                },
-              },
-            ]
-          : [
-              {
-                text: '详情',
-                code: 'detail',
-                props: { type: 'primary' },
-                onClick({ row }) {
-                  detailDrawerRef.value?.open(row.id)
-                },
-              },
-              {
-                text: '同意',
-                code: 'approve',
-                show: hasPermission(PermissionEnum.APPROVAL_TASK_APPROVE),
-                props: { type: 'success' },
-                onClick({ row }) {
-                  actionDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName }, 'approve')
-                },
-              },
-              {
-                text: '驳回',
-                code: 'reject',
-                show: hasPermission(PermissionEnum.APPROVAL_TASK_REJECT),
-                props: { type: 'danger' },
-                onClick({ row }) {
-                  actionDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName }, 'reject')
-                },
-              },
-              {
-                text: '转交',
-                code: 'transfer',
-                show: hasPermission(PermissionEnum.APPROVAL_TASK_TRANSFER),
-                props: { type: 'warning' },
-                onClick({ row }) {
-                  transferDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName })
-                },
-              },
-              {
-                text: '加签',
-                code: 'addSigner',
-                show: hasPermission(PermissionEnum.APPROVAL_TASK_ADD_SIGNER),
-                props: { type: 'info' },
-                onClick({ row }) {
-                  addSignerDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName })
-                },
-              },
-            ],
-      },
-    },
+const gridOptions = computed<VxeGridProps>(() => ({
+  columns: gridColumns.value,
+  formConfig: formConfig.value,
+  proxyConfig: createGridProxyConfig({
+    defaultPageInfo,
     request: async (params) => {
       const _params = normalizeApprovalListQuery(params)
 
@@ -300,13 +288,18 @@ const pageProps = computed<PlusPageProps>(() => {
         data: toPayload(_params),
       })
     },
-    searchCardProps: {
-      shadow: 'never',
-    },
-    tableCardProps: {
-      shadow: 'never',
-    },
-  }
+  }),
+  pagerConfig: createGridPagerConfig(defaultPageInfo),
+  checkboxConfig: { highlight: true },
+  rowConfig: { keyField: 'id', isHover: true },
+}))
+
+const { gridRef, gridProps, pageInstance, handleSelectionChange, handleProxyQuery } = useGridPage({
+  defaultPageInfo,
+  onSelectionChange: (rows: ApprovalTaskItemDto[]) => {
+    selectedTasks.value = rows
+  },
+  gridOptions: () => gridOptions.value,
 })
 
 function refresh() {
@@ -390,35 +383,47 @@ onMounted(() => {
 
 <template>
   <div class="auto-page">
-    <plus-page ref="pageInstance" v-bind="pageProps">
-      <template #table-title>
-        <el-space>
-          <el-radio-group v-if="canReassign" v-model="scope" @change="handleScopeChange">
-            <el-radio-button value="mine">
-              我的待办
-            </el-radio-button>
-            <el-radio-button value="all">
-              全部待办
-            </el-radio-button>
-          </el-radio-group>
-          <el-switch
-            v-if="scope === 'all' && canReassign"
-            v-model="onlyUnavailable"
-            active-text="仅看审批人不可用"
-            @change="refresh"
-          />
-          <el-button
-            v-if="scope === 'mine' && canBatchApprove"
-            type="success"
-            plain
-            :disabled="selectedTasks.length === 0"
-            @click="batchApprove"
-          >
-            批量同意{{ selectedTasks.length > 0 ? `（${selectedTasks.length}）` : '' }}
-          </el-button>
-        </el-space>
-      </template>
-    </plus-page>
+    <el-card shadow="never" class="table-page-card">
+      <div class="table-page__grid-wrapper">
+        <vxe-grid
+          ref="gridRef"
+          v-bind="gridProps"
+          @checkbox-change="handleSelectionChange"
+          @checkbox-all="handleSelectionChange"
+          @proxy-query="handleProxyQuery"
+        >
+          <template #toolbar>
+            <div class="table-toolbar">
+              <el-space>
+                <el-radio-group v-if="canReassign" v-model="scope" @change="handleScopeChange">
+                  <el-radio-button value="mine">
+                    我的待办
+                  </el-radio-button>
+                  <el-radio-button value="all">
+                    全部待办
+                  </el-radio-button>
+                </el-radio-group>
+                <el-switch
+                  v-if="scope === 'all' && canReassign"
+                  v-model="onlyUnavailable"
+                  active-text="仅看审批人不可用"
+                  @change="refresh"
+                />
+                <el-button
+                  v-if="scope === 'mine' && canBatchApprove"
+                  type="success"
+                  plain
+                  :disabled="selectedTasks.length === 0"
+                  @click="batchApprove"
+                >
+                  批量同意{{ selectedTasks.length > 0 ? `（${selectedTasks.length}）` : '' }}
+                </el-button>
+              </el-space>
+            </div>
+          </template>
+        </vxe-grid>
+      </div>
+    </el-card>
     <ApprovalActionDialog ref="actionDialogRef" @success="refresh" />
     <ApprovalTransferDialog ref="transferDialogRef" @success="refresh" />
     <ApprovalAddSignerDialog ref="addSignerDialogRef" @success="refresh" />

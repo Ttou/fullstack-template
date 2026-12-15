@@ -1,11 +1,11 @@
-import type { PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
+import type { IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
 import { ref } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
 
 interface IUseToggleAvailableParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
 }
 
 interface IToggleAvailableParams {

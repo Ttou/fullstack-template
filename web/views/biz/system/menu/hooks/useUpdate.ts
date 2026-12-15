@@ -1,20 +1,21 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { UpdateSystemMenuReqDto } from '~shared/dtos'
 import { emptyPayload, toPayload, validatorFormRules } from '~web/utils'
 
 interface UseUpdateParams {
-  pageInstance: Ref<PlusPageInstance>
-  columns: ComputedRef<PlusColumn[]>
+  pageInstance: Ref<IGridPageInstance>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
   getTree: () => Promise<void>
 }
 
 /**
  * 系统菜单编辑抽屉：回显行数据并刷新菜单树，提交成功后刷新列表。
  */
-export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
+export function useUpdate({ pageInstance, formItems, getTree }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref<UpdateSystemMenuReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
@@ -25,9 +26,9 @@ export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(UpdateSystemMenuReqDto, {
         model: () => updateValues.value,
       }),
@@ -48,7 +49,7 @@ export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
     }
   }
 
-  async function confirmUpdate(values: FieldValues) {
+  async function confirmUpdate(values: IFormValues) {
     try {
       updateConfirmLoading.value = true
 

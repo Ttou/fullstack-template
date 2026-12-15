@@ -29,6 +29,78 @@ function isBlank(value: unknown) {
  * @param DtoClass 请求 DTO 类
  * @param options 完整表单值与额外规则
  */
+/**
+ * 将 Element Plus 风格规则转换为 vxe-form 规则
+ *
+ * vxe-form 的校验器接收单个参数对象并返回 Error / Promise，而现有
+ * `validatorFormRules` 生成的是 Element Plus 回调式校验器；这里统一做一层桥接，
+ * 保留基于 DTO 的校验逻辑与错误文案，同时去掉 vxe-form 不支持的 trigger 数组。
+ */
+export function toVxeFormRules(rules?: FormRules | Record<string, any>): Record<string, any[]> {
+  const result: Record<string, any[]> = {}
+
+  for (const [field, fieldRules] of Object.entries(rules ?? {})) {
+    const list = Array.isArray(fieldRules)
+      ? fieldRules
+      : fieldRules
+        ? [fieldRules]
+        : []
+
+    result[field] = list.map((rule) => {
+      const { validator, trigger: _trigger, message, ...rest } = rule as Record<string, any>
+      const nextRule: Record<string, any> = {
+        ...rest,
+        content: rest.content ?? message,
+      }
+
+      if (typeof validator === 'function') {
+        // Element Plus 校验器签名为 (rule, value, callback)，vxe-form 为单参数对象
+        if (validator.length >= 3) {
+          nextRule.validator = ({ itemValue }: { itemValue: any }) => new Promise<void>((resolve, reject) => {
+            try {
+              const ret = validator(rule, itemValue, (error?: string | Error) => {
+                if (error) {
+                  reject(error instanceof Error
+                    ? error
+                    : new Error(String(error)))
+                  return
+                }
+                resolve()
+              })
+
+              if (ret && typeof ret.then === 'function') {
+                ret.then(() => resolve()).catch((error: any) => reject(error instanceof Error
+                  ? error
+                  : new Error(error?.message ?? '校验失败')))
+              }
+            }
+            catch (error) {
+              reject(error instanceof Error
+                ? error
+                : new Error(String(error)))
+            }
+          })
+        }
+        else {
+          nextRule.validator = validator
+        }
+      }
+
+      return nextRule
+    })
+  }
+
+  return result
+}
+
+/** 取 vxe-form 校验失败结果中的第一条错误提示 */
+export function getFirstValidateMessage(errMap?: Record<string, any[]>): string {
+  const firstRule = errMap
+    ? Object.values(errMap)[0]?.[0]?.rule
+    : undefined
+  return firstRule?.content || firstRule?.message || '表单校验失败'
+}
+
 export function validatorFormRules<T extends object>(
   DtoClass: new () => T,
   options: ValidatorFormRulesOptions = {},

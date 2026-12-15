@@ -1,20 +1,21 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { UpdateSystemDeptReqDto } from '~shared/dtos'
 import { toPayload, validatorFormRules } from '~web/utils'
 
 interface UseUpdateParams {
-  pageInstance: Ref<PlusPageInstance>
-  columns: ComputedRef<PlusColumn[]>
+  pageInstance: Ref<IGridPageInstance>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
   getDeptTree: () => Promise<void>
 }
 
 /**
  * 系统部门编辑抽屉：回显行数据并在打开时刷新部门树，保证上级部门选项最新。
  */
-export function useUpdate({ pageInstance, columns, getDeptTree }: UseUpdateParams) {
+export function useUpdate({ pageInstance, formItems, getDeptTree }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref({})
   const updateConfirmLoading = ref(false)
@@ -25,9 +26,9 @@ export function useUpdate({ pageInstance, columns, getDeptTree }: UseUpdateParam
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(UpdateSystemDeptReqDto, {
         model: () => updateValues.value,
       }),
@@ -50,7 +51,7 @@ export function useUpdate({ pageInstance, columns, getDeptTree }: UseUpdateParam
     }
   }
 
-  async function confirmUpdate(values: FieldValues) {
+  async function confirmUpdate(values: IFormValues) {
     try {
       updateConfirmLoading.value = true
 

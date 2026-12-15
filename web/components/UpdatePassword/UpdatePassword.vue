@@ -5,10 +5,12 @@
  * 表单规则直接由服务端 DTO 生成，含「两次密码不一致」的对象级校验；
  * 修改成功后提示并注销当前登录，强制用户用新密码重新登录。
  */
-import type { FieldValues, PlusDrawerFormProps } from 'plus-pro-components'
+
+import type { IFormDrawerProps, IFormValues } from '~web/types/components'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { UpdateCurrentUserPasswordReqDto } from '~shared/dtos'
+import { FormDrawer } from '~web/components'
 import { useUserStore } from '~web/store'
 import { toPayload, validatorFormRules } from '~web/utils'
 
@@ -17,7 +19,7 @@ defineOptions({
 })
 
 const visible = ref(false)
-const formModel = ref<FieldValues>({})
+const formModel = ref<IFormValues>({})
 const confirmLoading = ref(false)
 const userStore = useUserStore()
 
@@ -26,37 +28,50 @@ const formRules = validatorFormRules(UpdateCurrentUserPasswordReqDto, {
   model: () => formModel.value,
 })
 
-const drawerProps = computed<PlusDrawerFormProps>(() => {
+const drawerProps = computed<IFormDrawerProps>(() => {
   return {
     title: '修改密码',
     confirmLoading: unref(confirmLoading),
     width: '600px',
     form: {
-      labelWidth: 120,
-      labelPosition: 'right',
-      columns: [
+      titleWidth: '120px',
+      titleAlign: 'right',
+      span: 24,
+      items: [
         {
-          label: '旧密码',
-          prop: 'oldPassword',
-          fieldProps: {
-            type: 'password',
-            showPassword: true,
+          field: 'oldPassword',
+          title: '旧密码',
+          itemRender: {
+            name: 'ElInput',
+            props: {
+              type: 'password',
+              showPassword: true,
+              placeholder: '请输入旧密码',
+            },
           },
         },
         {
-          label: '新密码',
-          prop: 'newPassword',
-          fieldProps: {
-            type: 'password',
-            showPassword: true,
+          field: 'newPassword',
+          title: '新密码',
+          itemRender: {
+            name: 'ElInput',
+            props: {
+              type: 'password',
+              showPassword: true,
+              placeholder: '请输入新密码',
+            },
           },
         },
         {
-          label: '确认密码',
-          prop: 'confirmPassword',
-          fieldProps: {
-            type: 'password',
-            showPassword: true,
+          field: 'confirmPassword',
+          title: '确认密码',
+          itemRender: {
+            name: 'ElInput',
+            props: {
+              type: 'password',
+              showPassword: true,
+              placeholder: '请再次输入新密码',
+            },
           },
         },
       ],
@@ -70,7 +85,7 @@ function open() {
   visible.value = true
 }
 
-async function handleConfirm(values: FieldValues) {
+async function handleConfirm(values: IFormValues) {
   try {
     confirmLoading.value = true
 
@@ -101,7 +116,7 @@ defineExpose({
 </script>
 
 <template>
-  <plus-drawer-form
+  <FormDrawer
     v-model:visible="visible"
     v-model="formModel"
     v-bind="drawerProps"

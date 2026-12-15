@@ -3,23 +3,26 @@
  * 存储文件管理页：分页查看上传文件，支持预览、下载、删除与分片上传。
  * 私密文件通过后端下发的短期签名地址访问，上传默认使用私密可见性。
  */
-import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 import { Icon } from '@iconify/vue'
 import { ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
-import { computed, h, ref, unref } from 'vue'
+import { computed, h, ref } from 'vue'
 import { PermissionEnum, StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
+import { formatTime } from '~shared/utils'
 import { FilePreview } from '~web/components'
 import { hasPermission } from '~web/directives'
-import { useChunkUpload, usePageInstance } from '~web/hooks'
-import { toPayload } from '~web/utils'
+import { useChunkUpload, useGridPage, useGridSearchForm } from '~web/hooks'
+import { createActionColumn, createGridPagerConfig, createGridProxyConfig, gridCheckboxColumn, gridSeqColumn, toPayload } from '~web/utils'
 
-const pageInstance = usePageInstance()
 const previewInstance = ref<InstanceType<typeof FilePreview>>()
 const selectedIds = ref<string[]>([])
 const fileInputRef = ref<HTMLInputElement>()
 const chunkDialogVisible = ref(false)
 const { uploading, percent, fileName, uploadedBytes, totalBytes, upload, abort } = useChunkUpload()
+
+const defaultPageInfo = { page: 1, pageSize: 20 }
 
 const bizLabelMap = new Map(StorageBizEnum.items.map(item => [item.value, item.label]))
 const visibilityLabelMap = new Map(StorageVisibilityEnum.items.map(item => [item.value, item.label]))
@@ -104,161 +107,162 @@ function formatSize(size: number) {
   return `${display} ${units[index]}`
 }
 
-const columns = computed<PlusColumn[]>(() => [
+const searchItems = computed<VxeFormItemProps[]>(() => [
   {
-    label: '文件名',
-    prop: 'originalName',
-    minWidth: 200,
-    tableColumnProps: {
-      align: 'center',
-      className: 'storage-name-cell',
-      showOverflowTooltip: true,
+    field: 'originalName',
+    title: '文件名',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入文件名' },
     },
   },
   {
-    label: '业务类型',
-    prop: 'biz',
-    minWidth: 100,
-    valueType: 'select',
-    options: StorageBizEnum.items,
-    render(value) {
-      return h(ElTag, { type: 'info' }, {
-        default: () => bizLabelMap.get(value) ?? value,
-      })
-    },
-    tableColumnProps: {
-      align: 'center',
+    field: 'biz',
+    title: '业务类型',
+    itemRender: {
+      name: 'ElSelect',
+      options: StorageBizEnum.items,
+      props: { placeholder: '请选择业务类型' },
     },
   },
   {
-    label: '可见性',
-    prop: 'visibility',
-    minWidth: 100,
-    valueType: 'select',
-    options: StorageVisibilityEnum.items,
-    render(value) {
-      return h(ElTag, {
-        type: value === StorageVisibilityEnum.PUBLIC
-          ? 'success'
-          : 'info',
-      }, {
-        default: () => visibilityLabelMap.get(value) ?? value,
-      })
-    },
-    tableColumnProps: {
-      align: 'center',
+    field: 'visibility',
+    title: '可见性',
+    itemRender: {
+      name: 'ElSelect',
+      options: StorageVisibilityEnum.items,
+      props: { placeholder: '请选择可见性' },
     },
   },
   {
-    label: '文件类型',
-    prop: 'contentType',
-    minWidth: 160,
-    valueType: 'text',
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-    },
-  },
-  {
-    label: '大小',
-    prop: 'size',
-    minWidth: 100,
-    render(value) {
-      return formatSize(Number(value))
-    },
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-    },
-  },
-  {
-    label: '上传者',
-    prop: 'ownerName',
-    minWidth: 120,
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-    },
-  },
-  {
-    label: '创建时间',
-    prop: 'createdAt',
-    width: 200,
-    valueType: 'date-picker',
-    fieldProps: {
-      type: 'datetimerange',
-    },
-    tableColumnProps: {
-      align: 'center',
+    field: 'createdAt',
+    title: '创建时间',
+    itemRender: {
+      name: 'ElDatePicker',
+      props: {
+        type: 'datetimerange',
+        valueFormat: 'YYYY-MM-DD HH:mm:ss',
+      },
     },
   },
 ])
 
-const pageProps = computed<PlusPageProps>(() => {
-  return {
-    columns: unref(columns),
-    search: {
-      showNumber: 3,
+const { formConfig } = useGridSearchForm(searchItems, { showNumber: 3 })
+
+const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
+  gridCheckboxColumn,
+  gridSeqColumn,
+  {
+    field: 'originalName',
+    title: '文件名',
+    minWidth: 200,
+    align: 'center',
+    className: 'storage-name-cell',
+    showOverflow: 'tooltip',
+    slots: {
+      default: ({ row }: any) => h('div', { class: 'storage-name' }, [
+        h('span', { class: 'storage-name__text', title: row.originalName }, row.originalName),
+        h('span', { class: 'storage-name__badge' }, h(Icon, {
+          class: 'storage-name__icon',
+          icon: resolveFileIcon(row),
+        })),
+      ]),
     },
-    defaultPageInfo: {
-      page: 1,
-      pageSize: 20,
+  },
+  {
+    field: 'biz',
+    title: '业务类型',
+    minWidth: 100,
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => h(ElTag, { type: 'info' }, {
+        default: () => bizLabelMap.get(row.biz) ?? row.biz,
+      }),
     },
-    table: {
-      adaptive: true,
-      hasIndexColumn: true,
-      isSelection: true,
-      indexTableColumnProps: {
-        label: '序号',
-      },
-      actionBar: {
-        actionBarTableColumnProps: {
-          align: 'center',
+  },
+  {
+    field: 'visibility',
+    title: '可见性',
+    minWidth: 100,
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => h(ElTag, {
+        type: row.visibility === StorageVisibilityEnum.PUBLIC
+          ? 'success'
+          : 'info',
+      }, {
+        default: () => visibilityLabelMap.get(row.visibility) ?? row.visibility,
+      }),
+    },
+  },
+  {
+    field: 'contentType',
+    title: '文件类型',
+    minWidth: 160,
+    align: 'center',
+  },
+  {
+    field: 'size',
+    title: '大小',
+    minWidth: 100,
+    align: 'center',
+    formatter: ({ cellValue }: any) => formatSize(Number(cellValue)),
+  },
+  {
+    field: 'ownerName',
+    title: '上传者',
+    minWidth: 120,
+    align: 'center',
+  },
+  {
+    field: 'createdAt',
+    title: '创建时间',
+    width: 200,
+    align: 'center',
+    formatter: ({ cellValue }: any) => cellValue
+      ? formatTime(cellValue)
+      : '',
+  },
+  createActionColumn({
+    buttons: [
+      {
+        text: '预览',
+        code: 'preview',
+        props: { type: 'primary' },
+        onClick({ row }) {
+          previewFile(row.id, row.originalName)
         },
-        buttons: [
-          {
-            text: '预览',
-            code: 'preview',
-            props: () => ({
-              type: 'primary',
-            }),
-            onClick({ row }) {
-              previewFile(row.id, row.originalName)
-            },
-          },
-          {
-            text: '下载',
-            code: 'download',
-            props: () => ({
-              type: 'success',
-            }),
-            onClick({ row }) {
-              downloadFile(row.id)
-            },
-          },
-          {
-            text: '删除',
-            code: 'delete',
-            show: hasPermission(PermissionEnum.SYSTEM_STORAGE_REMOVE),
-            props: () => ({
-              type: 'warning',
-            }),
-            confirm: {
-              message: ({ row }) => `确定删除文件【${row.originalName}】吗？删除后不可恢复。`,
-              options: {
-                type: 'warning',
-              },
-            },
-            onConfirm({ row }) {
-              remove([row.id])
-            },
-          },
-        ],
       },
-      onSelectionChange: (data: any[]) => {
-        selectedIds.value = Array.from(data, item => item.id)
+      {
+        text: '下载',
+        code: 'download',
+        props: { type: 'success' },
+        onClick({ row }) {
+          downloadFile(row.id)
+        },
       },
-    },
+      {
+        text: '删除',
+        code: 'delete',
+        show: hasPermission(PermissionEnum.SYSTEM_STORAGE_REMOVE),
+        props: { type: 'warning' },
+        confirm: {
+          message: ({ row }) => `确定删除文件【${row.originalName}】吗？删除后不可恢复。`,
+          options: { type: 'warning' },
+        },
+        onConfirm({ row }) {
+          remove([row.id])
+        },
+      },
+    ],
+  }),
+])
+
+const gridOptions = computed<VxeGridProps>(() => ({
+  columns: gridColumns.value,
+  formConfig: formConfig.value,
+  proxyConfig: createGridProxyConfig({
+    defaultPageInfo,
     request: async (params) => {
       const _params = cloneDeep(params)
 
@@ -274,13 +278,18 @@ const pageProps = computed<PlusPageProps>(() => {
         data: toPayload(_params),
       })
     },
-    searchCardProps: {
-      shadow: 'never',
-    },
-    tableCardProps: {
-      shadow: 'never',
-    },
-  }
+  }),
+  pagerConfig: createGridPagerConfig(defaultPageInfo),
+  checkboxConfig: { highlight: true },
+  rowConfig: { keyField: 'id', isHover: true },
+}))
+
+const { gridRef, gridProps, pageInstance, handleSelectionChange, handleProxyQuery } = useGridPage({
+  defaultPageInfo,
+  onSelectionChange: (rows: any[]) => {
+    selectedIds.value = rows.map(item => item.id)
+  },
+  gridOptions: () => gridOptions.value,
 })
 
 /** 预览文件：向后端换取可访问地址后在弹窗内直接渲染，不再跳转新标签页 */
@@ -381,33 +390,36 @@ async function cancelUpload() {
 
 <template>
   <div class="auto-page">
-    <plus-page ref="pageInstance" v-bind="pageProps">
-      <template #table-title>
-        <el-space>
-          <el-button type="primary" @click="pickFile">
-            <template #icon>
-              <Icon icon="ep:upload" />
-            </template>
-            {{ '上传文件' }}
-          </el-button>
-          <el-button v-permission="PermissionEnum.SYSTEM_STORAGE_REMOVE" type="danger" @click="confirmRemove">
-            <template #icon>
-              <Icon icon="ep:delete" />
-            </template>
-            {{ '批量删除' }}
-          </el-button>
-        </el-space>
-      </template>
-
-      <template #plus-cell-originalName="{ row }">
-        <div class="storage-name">
-          <span class="storage-name__text" :title="row.originalName">{{ row.originalName }}</span>
-          <span class="storage-name__badge">
-            <Icon class="storage-name__icon" :icon="resolveFileIcon(row)" />
-          </span>
-        </div>
-      </template>
-    </plus-page>
+    <el-card shadow="never" class="table-page-card">
+      <div class="table-page__grid-wrapper">
+        <vxe-grid
+          ref="gridRef"
+          v-bind="gridProps"
+          @checkbox-change="handleSelectionChange"
+          @checkbox-all="handleSelectionChange"
+          @proxy-query="handleProxyQuery"
+        >
+          <template #toolbar>
+            <div class="table-toolbar">
+              <el-space>
+                <el-button type="primary" @click="pickFile">
+                  <template #icon>
+                    <Icon icon="ep:upload" />
+                  </template>
+                  {{ '上传文件' }}
+                </el-button>
+                <el-button v-permission="PermissionEnum.SYSTEM_STORAGE_REMOVE" type="danger" @click="confirmRemove">
+                  <template #icon>
+                    <Icon icon="ep:delete" />
+                  </template>
+                  {{ '批量删除' }}
+                </el-button>
+              </el-space>
+            </div>
+          </template>
+        </vxe-grid>
+      </div>
+    </el-card>
 
     <input
       ref="fileInputRef"
@@ -452,20 +464,20 @@ async function cancelUpload() {
   overflow: hidden;
 }
 
-.storage-name {
+:deep(.storage-name) {
   box-sizing: border-box;
   width: 100%;
   padding-right: 24px;
 }
 
-.storage-name__text {
+:deep(.storage-name__text) {
   overflow: hidden;
   display: block;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.storage-name__badge {
+:deep(.storage-name__badge) {
   position: absolute;
   top: 0;
   right: 0;
@@ -481,7 +493,7 @@ async function cancelUpload() {
   clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
 
-.storage-name__icon {
+:deep(.storage-name__icon) {
   font-size: 14px;
 }
 

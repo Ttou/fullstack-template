@@ -6,13 +6,14 @@
  * 上传与表单提交共用 loading，避免半途关闭导致状态错乱。
  */
 import type { UploadRawFile } from 'element-plus'
-import type { PlusDrawerFormProps } from 'plus-pro-components'
+import type { IFormDrawerProps } from '~web/types/components'
 import { Icon } from '@iconify/vue'
 import { ElAvatar, ElMessage, ElNotification, ElUpload } from 'element-plus'
 import { pick } from 'es-toolkit/compat'
 import { computed, h, ref, unref, useTemplateRef } from 'vue'
 import { UpdateCurrentUserProfileReqDto } from '~shared/dtos'
 import { StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
+import { FormDrawer } from '~web/components'
 import { useDict } from '~web/hooks'
 import { dictToOptions, uploadDirect, validatorFormRules } from '~web/utils'
 import { AvatarCropper } from '../AvatarCropper'
@@ -75,60 +76,79 @@ async function uploadAvatar(file: File) {
   }
 }
 
-const drawerProps = computed<PlusDrawerFormProps>(() => {
+const drawerProps = computed<IFormDrawerProps>(() => {
   return {
     title: '更新个人信息',
     confirmLoading: unref(confirmLoading) || unref(uploading),
     form: {
-      labelWidth: 80,
-      labelPosition: 'right',
-      columns: [
+      titleWidth: '80px',
+      titleAlign: 'right',
+      span: 24,
+      items: [
         {
-          label: '头像',
-          prop: 'avatar',
-          formItemProps: {
-            class: 'avatar-form-item',
-          },
-          renderField: (value, onChange) => h(
-            ElUpload,
-            {
-              class: 'avatar-uploader',
-              accept: 'image/jpeg,image/png,image/gif,image/webp,image/avif',
-              showFileList: false,
-              beforeUpload: (file: UploadRawFile) => handleAvatarChange(file, onChange),
-            },
-            () => h(
-              ElAvatar,
+          field: 'avatar',
+          title: '头像',
+          className: 'avatar-form-item',
+          slots: {
+            default: ({ data, field, itemValue, $form }: any) => h(
+              ElUpload,
               {
-                class: 'avatar-uploader__avatar',
-                src: typeof value === 'string' && value
-                  ? value
-                  : undefined,
-                size: 80,
-                fit: 'cover',
-                alt: '头像',
+                class: 'avatar-uploader',
+                accept: 'image/jpeg,image/png,image/gif,image/webp,image/avif',
+                showFileList: false,
+                beforeUpload: (file: UploadRawFile) => handleAvatarChange(file, (value) => {
+                  data[field] = value
+                  $form?.updateStatus?.({ field }, value)
+                }),
               },
-              () => h(Icon, { icon: 'ep:plus', class: 'avatar-uploader__icon' }),
+              () => h(
+                ElAvatar,
+                {
+                  class: 'avatar-uploader__avatar',
+                  src: typeof itemValue === 'string' && itemValue
+                    ? itemValue
+                    : undefined,
+                  size: 80,
+                  fit: 'cover',
+                  alt: '头像',
+                },
+                () => h(Icon, { icon: 'ep:plus', class: 'avatar-uploader__icon' }),
+              ),
             ),
-          ),
+          },
         },
         {
-          label: '用户昵称',
-          prop: 'nickName',
+          field: 'nickName',
+          title: '用户昵称',
+          itemRender: {
+            name: 'ElInput',
+            props: { placeholder: '请输入用户昵称' },
+          },
         },
         {
-          label: '手机',
-          prop: 'phone',
+          field: 'phone',
+          title: '手机',
+          itemRender: {
+            name: 'ElInput',
+            props: { placeholder: '请输入手机' },
+          },
         },
         {
-          label: '邮箱',
-          prop: 'email',
+          field: 'email',
+          title: '邮箱',
+          itemRender: {
+            name: 'ElInput',
+            props: { placeholder: '请输入邮箱' },
+          },
         },
         {
-          label: '性别',
-          prop: 'sex',
-          valueType: 'select',
-          options: sexDictOptions,
+          field: 'sex',
+          title: '性别',
+          itemRender: {
+            name: 'ElSelect',
+            options: sexDictOptions.value,
+            props: { placeholder: '请选择性别' },
+          },
         },
       ],
       rules: formRules,
@@ -180,7 +200,7 @@ defineExpose({
 </script>
 
 <template>
-  <plus-drawer-form
+  <FormDrawer
     v-model:visible="visible"
     v-model="formModel"
     v-bind="drawerProps"

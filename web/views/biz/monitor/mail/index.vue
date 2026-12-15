@@ -3,148 +3,158 @@
  * 邮件日志页：查看系统外发邮件记录，支持按条件筛选、删除日志与发送测试邮件。
  */
 import type { FormInstance } from 'element-plus'
-import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 import { Icon } from '@iconify/vue'
 import { ElNotification, ElTag } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
-import { computed, h, ref, unref } from 'vue'
+import { computed, h, ref } from 'vue'
 import { SendTestMailReqDto } from '~shared/dtos'
 import { MailStatusEnum, MailTypeEnum, PermissionEnum } from '~shared/enums'
+import { formatTime } from '~shared/utils'
 import { hasPermission } from '~web/directives'
-import { usePageInstance } from '~web/hooks'
-import { toPayload, validatorFormRules } from '~web/utils'
+import { useGridPage, useGridSearchForm } from '~web/hooks'
+import { createActionColumn, createGridPagerConfig, createGridProxyConfig, gridSeqColumn, toPayload, validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'SystemMail',
 })
 
-const pageInstance = usePageInstance()
+const defaultPageInfo = { page: 1, pageSize: 20 }
 
 const typeLabelMap = new Map(MailTypeEnum.items.map(item => [item.value, item.label]))
 const statusLabelMap = new Map(MailStatusEnum.items.map(item => [item.value, item.label]))
 
-const columns = computed<PlusColumn[]>(() => [
+const searchItems = computed<VxeFormItemProps[]>(() => [
   {
-    label: '收件人',
-    prop: 'toAddress',
-    minWidth: 200,
-    tableColumnProps: {
-      align: 'center',
-      showOverflowTooltip: true,
+    field: 'toAddress',
+    title: '收件人',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入收件人' },
     },
   },
   {
-    label: '邮件类型',
-    prop: 'mailType',
-    valueType: 'select',
-    options: MailTypeEnum.items,
-    tableColumnProps: {
-      align: 'center',
-    },
-    render(value) {
-      return typeLabelMap.get(value) ?? value
+    field: 'mailType',
+    title: '邮件类型',
+    itemRender: {
+      name: 'ElSelect',
+      options: MailTypeEnum.items,
+      props: { placeholder: '请选择邮件类型' },
     },
   },
   {
-    label: '主题',
-    prop: 'subject',
-    minWidth: 180,
-    tableColumnProps: {
-      align: 'center',
-      showOverflowTooltip: true,
+    field: 'subject',
+    title: '主题',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入主题' },
     },
   },
   {
-    label: '状态',
-    prop: 'status',
-    valueType: 'select',
-    options: MailStatusEnum.items,
-    tableColumnProps: {
-      align: 'center',
-    },
-    render(value) {
-      return h(ElTag, {
-        type: value === MailStatusEnum.SENT
-          ? 'success'
-          : value === MailStatusEnum.FAILED
-            ? 'danger'
-            : 'info',
-      }, {
-        default: () => statusLabelMap.get(value) ?? value,
-      })
+    field: 'status',
+    title: '状态',
+    itemRender: {
+      name: 'ElSelect',
+      options: MailStatusEnum.items,
+      props: { placeholder: '请选择状态' },
     },
   },
   {
-    label: '尝试次数',
-    prop: 'attempts',
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-    },
-  },
-  {
-    label: '失败原因',
-    prop: 'errorMsg',
-    hideInSearch: true,
-    minWidth: 200,
-    tableColumnProps: {
-      align: 'center',
-      showOverflowTooltip: true,
-    },
-  },
-  {
-    label: '创建时间',
-    prop: 'createdAt',
-    valueType: 'date-picker',
-    fieldProps: {
-      type: 'datetimerange',
-    },
-    hideInForm: true,
-    tableColumnProps: {
-      align: 'center',
+    field: 'createdAt',
+    title: '创建时间',
+    itemRender: {
+      name: 'ElDatePicker',
+      props: {
+        type: 'datetimerange',
+        valueFormat: 'YYYY-MM-DD HH:mm:ss',
+      },
     },
   },
 ])
 
-const pageProps = computed<PlusPageProps>(() => {
-  return {
-    columns: unref(columns),
-    search: {
-      showNumber: 3,
+const { formConfig } = useGridSearchForm(searchItems, { showNumber: 3 })
+
+const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
+  gridSeqColumn,
+  {
+    field: 'toAddress',
+    title: '收件人',
+    minWidth: 200,
+    align: 'center',
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'mailType',
+    title: '邮件类型',
+    align: 'center',
+    formatter: ({ cellValue }: any) => typeLabelMap.get(cellValue) ?? cellValue,
+  },
+  {
+    field: 'subject',
+    title: '主题',
+    minWidth: 180,
+    align: 'center',
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'status',
+    title: '状态',
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => h(ElTag, {
+        type: row.status === MailStatusEnum.SENT
+          ? 'success'
+          : row.status === MailStatusEnum.FAILED
+            ? 'danger'
+            : 'info',
+      }, () => statusLabelMap.get(row.status) ?? row.status),
     },
-    defaultPageInfo: {
-      page: 1,
-      pageSize: 20,
-    },
-    table: {
-      adaptive: true,
-      hasIndexColumn: true,
-      indexTableColumnProps: {
-        label: '序号',
-      },
-      actionBar: {
-        actionBarTableColumnProps: {
-          align: 'center',
+  },
+  {
+    field: 'attempts',
+    title: '尝试次数',
+    align: 'center',
+  },
+  {
+    field: 'errorMsg',
+    title: '失败原因',
+    minWidth: 200,
+    align: 'center',
+    showOverflow: 'tooltip',
+  },
+  {
+    field: 'createdAt',
+    title: '创建时间',
+    align: 'center',
+    formatter: ({ cellValue }: any) => cellValue
+      ? formatTime(cellValue)
+      : '',
+  },
+  createActionColumn({
+    buttons: [
+      {
+        text: '删除',
+        code: 'delete',
+        show: hasPermission(PermissionEnum.MONITOR_MAIL_REMOVE),
+        props: { type: 'warning' },
+        confirm: {
+          message: ({ row }) => `确定删除【${row.toAddress}】的邮件日志吗？`,
+          options: { type: 'warning' },
         },
-        buttons: [
-          {
-            text: '删除',
-            code: 'delete',
-            show: hasPermission(PermissionEnum.MONITOR_MAIL_REMOVE),
-            props: { type: 'warning' },
-            confirm: {
-              message: ({ row }) => `确定删除【${row.toAddress}】的邮件日志吗？`,
-              options: {
-                type: 'warning',
-              },
-            },
-            onConfirm({ row }) {
-              handleRemove([row.id])
-            },
-          },
-        ],
+        onConfirm({ row }) {
+          handleRemove([row.id])
+        },
       },
-    },
+    ],
+  }),
+])
+
+const gridOptions = computed<VxeGridProps>(() => ({
+  columns: gridColumns.value,
+  formConfig: formConfig.value,
+  proxyConfig: createGridProxyConfig({
+    defaultPageInfo,
     request: async (params) => {
       const _params = cloneDeep(params)
 
@@ -160,13 +170,15 @@ const pageProps = computed<PlusPageProps>(() => {
         data: toPayload(_params),
       })
     },
-    searchCardProps: {
-      shadow: 'never',
-    },
-    tableCardProps: {
-      shadow: 'never',
-    },
-  }
+  }),
+  pagerConfig: createGridPagerConfig(defaultPageInfo),
+  checkboxConfig: { highlight: true },
+  rowConfig: { keyField: 'id', isHover: true },
+}))
+
+const { gridRef, gridProps, pageInstance, handleSelectionChange, handleProxyQuery } = useGridPage({
+  defaultPageInfo,
+  gridOptions: () => gridOptions.value,
 })
 
 // 测试发送
@@ -229,18 +241,30 @@ function handleRemove(ids: string[]) {
 
 <template>
   <div class="auto-page">
-    <plus-page ref="pageInstance" v-bind="pageProps">
-      <template #table-title>
-        <el-space>
-          <el-button v-permission="PermissionEnum.MONITOR_MAIL_TEST" type="primary" @click="showTest">
-            <template #icon>
-              <Icon icon="ep:promotion" />
-            </template>
-            {{ '发送测试邮件' }}
-          </el-button>
-        </el-space>
-      </template>
-    </plus-page>
+    <el-card shadow="never" class="table-page-card">
+      <div class="table-page__grid-wrapper">
+        <vxe-grid
+          ref="gridRef"
+          v-bind="gridProps"
+          @checkbox-change="handleSelectionChange"
+          @checkbox-all="handleSelectionChange"
+          @proxy-query="handleProxyQuery"
+        >
+          <template #toolbar>
+            <div class="table-toolbar">
+              <el-space>
+                <el-button v-permission="PermissionEnum.MONITOR_MAIL_TEST" type="primary" @click="showTest">
+                  <template #icon>
+                    <Icon icon="ep:promotion" />
+                  </template>
+                  {{ '发送测试邮件' }}
+                </el-button>
+              </el-space>
+            </div>
+          </template>
+        </vxe-grid>
+      </div>
+    </el-card>
 
     <el-dialog v-model="testVisible" title="发送测试邮件" width="420px" append-to-body>
       <el-form ref="testFormRef" :model="testForm" :rules="testRules" label-width="80px">

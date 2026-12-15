@@ -1,20 +1,21 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { CreateSystemDeptReqDto } from '~shared/dtos'
 import { toPayload, validatorFormRules } from '~web/utils'
 
 interface UseCreateParams {
-  pageInstance: Ref<PlusPageInstance>
-  columns: ComputedRef<PlusColumn[]>
+  pageInstance: Ref<IGridPageInstance>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
   getDeptTree: () => Promise<void>
 }
 
 /**
  * 系统部门新增抽屉：打开前先拉取部门树作为上级选项，提交成功后刷新列表。
  */
-export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParams) {
+export function useCreate({ pageInstance, formItems, getDeptTree }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
   const createConfirmLoading = ref(false)
@@ -25,9 +26,9 @@ export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParam
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(CreateSystemDeptReqDto, {
         model: () => createValues.value,
       }),
@@ -48,7 +49,7 @@ export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParam
     }
   }
 
-  async function confirmCreate(values: FieldValues) {
+  async function confirmCreate(values: IFormValues) {
     try {
       createConfirmLoading.value = true
 

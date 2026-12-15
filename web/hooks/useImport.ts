@@ -1,6 +1,6 @@
 import type { UploadRequestOptions } from 'element-plus'
-import type { PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
+import type { IFormDialogProps, IGridFormConfig, IGridPageInstance } from '~web/types/components'
 import { ElMessage, ElMessageBox, ElNotification, ElProgress } from 'element-plus'
 import { computed, defineComponent, h, ref, unref } from 'vue'
 import { useUserStore } from '~web/store'
@@ -217,7 +217,7 @@ async function readImportStream(
 
 /** useImport 的依赖项：页面实例与导入导出接口由调用方提供 */
 interface UseImportParams {
-  pageInstance: Ref<PlusPageInstance>
+  pageInstance: Ref<IGridPageInstance>
   title: string
   exportTemplateApi: () => Promise<Blob>
   importTemplateApi: (file: File) => Promise<ImportTaskStartRes>
@@ -228,8 +228,7 @@ interface UseImportParams {
  * Excel 导入 / 模板下载的通用流程
  *
  * 导入本身是异步任务：上传文件拿到 `taskId` 后改用 SSE 读取进度，结束后按失败条数
- * 展示结果弹窗并支持下载失败明细。成功后自动刷新 plus-page 列表并回调 `onImported`。
- * 返回值可直接绑定到 plus-page 的工具栏与上传组件。
+ * 展示结果弹窗并支持下载失败明细。成功后自动刷新列表并回调 `onImported`。
  */
 export function useImport({ pageInstance, title, exportTemplateApi, importTemplateApi, onImported }: UseImportParams) {
   const userStore = useUserStore()
@@ -238,7 +237,7 @@ export function useImport({ pageInstance, title, exportTemplateApi, importTempla
   const exportTemplateLoading = ref(false)
   const importTemplateLoading = ref(false)
 
-  const importDialogProps = computed<PlusDialogProps>(() => ({
+  const importDialogProps = computed<IFormDialogProps>(() => ({
     title,
     width: '600px',
     confirmLoading: unref(importTemplateLoading),
@@ -246,20 +245,26 @@ export function useImport({ pageInstance, title, exportTemplateApi, importTempla
     hasFooter: false,
   }))
 
-  const importFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    colProps: {
-      span: 24,
-    },
-    columns: [
+  const importFormProps = computed<IGridFormConfig>(() => ({
+    titleWidth: '120px',
+    titleAlign: 'right',
+    span: 24,
+    items: [
       {
-        label: '导入模板',
-        prop: 'template',
+        field: 'template',
+        title: '导入模板',
+        span: 24,
+        slots: {
+          default: 'field-template',
+        },
       },
       {
-        label: '导入文件',
-        prop: 'file',
+        field: 'file',
+        title: '导入文件',
+        span: 24,
+        slots: {
+          default: 'field-file',
+        },
       },
     ],
     rules: {

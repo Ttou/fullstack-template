@@ -4,31 +4,31 @@
  * 表单中的部门/岗位/角色选项在页面挂载时一次性加载，用户头像走直传并支持裁剪。
  */
 import type { UploadRawFile } from 'element-plus'
-import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 import { Icon } from '@iconify/vue'
-import { ElAvatar, ElImage, ElMessage, ElSwitch, ElTag, ElUpload } from 'element-plus'
+import { ElAvatar, ElImage, ElMessage, ElSwitch, ElTag, ElTreeSelect, ElUpload } from 'element-plus'
 import { computed, h, onMounted, ref, unref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { PermissionEnum, StorageBizEnum, StorageVisibilityEnum, YesOrNoEnum } from '~shared/enums'
-import { AvatarCropper } from '~web/components'
+import { formatTime } from '~shared/utils'
+import { AvatarCropper, FormDialog, FormDrawer } from '~web/components'
 import { hasPermission } from '~web/directives'
-import { useImport, usePageInstance } from '~web/hooks'
-import { useDict } from '~web/hooks/useDict'
+import { useDict, useGridPage, useGridSearchForm, useImport } from '~web/hooks'
 import { useUserStore } from '~web/store'
-import { dictToOptions, listToTree, toPayload, uploadDirect } from '~web/utils'
+import { createActionColumn, createGridPagerConfig, createGridProxyConfig, dictToOptions, gridCheckboxColumn, gridSeqColumn, listToTree, toPayload, uploadDirect } from '~web/utils'
 import { useCreate, useExport, useRemove, useResetPassword, useToggleAvailable, useUpdate } from './hooks'
 
-const pageInstance = usePageInstance()
+const route = useRoute()
+const userStore = useUserStore()
 const selectedIds = ref<string[]>([])
 const dict = useDict(['sys.user.sex'])
-const userStore = useUserStore()
-const { togglingId, toggleAvailable } = useToggleAvailable({ pageInstance })
 const avatarCropperRef = useTemplateRef<{ open: (file: File) => void }>('avatarCropperRef')
 
-// 保存 plus-form 注入的 onChange，裁剪完成后再回填表单值
+// 保存 vxe-form 注入的 onChange，裁剪完成后再回填表单值
 let avatarChangeHandler: ((value: unknown) => void) | undefined
 
-const route = useRoute()
+const defaultPageInfo = { page: 1, pageSize: 20 }
 
 const sexDictOptions = computed(() => dictToOptions(dict.value.get('sys.user.sex')))
 
@@ -64,16 +64,6 @@ const roleOptions = ref<{ label: string, value: string }[]>([])
 const postOptions = ref<{ label: string, value: string }[]>([])
 const deptTreeOptions = ref<any[]>([])
 
-function mapDeptOptions(nodes: any[]): any[] {
-  return nodes.map(node => ({
-    value: node.id,
-    label: node.deptName,
-    children: node.children
-      ? mapDeptOptions(node.children)
-      : undefined,
-  }))
-}
-
 function renderTags(names?: string[]) {
   if (!names || names.length === 0) {
     return h('span')
@@ -84,6 +74,27 @@ function renderTags(names?: string[]) {
     type: 'info',
     style: 'margin: 2px 4px 2px 0;',
   }, () => name)))
+}
+
+function createTreeSelectSlot(multiple: boolean) {
+  return ({ data, field, itemValue, $form }: any) => h(ElTreeSelect, {
+    'data': deptTreeOptions.value,
+    'nodeKey': 'id',
+    'props': {
+      label: 'deptName',
+      children: 'children',
+    },
+    multiple,
+    'checkStrictly': true,
+    'clearable': true,
+    'filterable': true,
+    'placeholder': '请选择部门',
+    'modelValue': itemValue,
+    'onUpdate:modelValue': (value: any) => {
+      data[field] = value
+      $form?.updateStatus?.({ field }, value)
+    },
+  })
 }
 
 // 角色/岗位下拉数量有限，用较大 pageSize 一次性取全，避免额外分页请求
@@ -100,320 +111,371 @@ onMounted(async () => {
 
   roleOptions.value = rolePage.data.map(item => ({ label: item.roleName, value: item.id }))
   postOptions.value = postPage.data.map(item => ({ label: item.postName, value: item.id }))
-  deptTreeOptions.value = mapDeptOptions(listToTree(deptList))
+  deptTreeOptions.value = listToTree(deptList)
 })
 
-const columns = computed<PlusColumn[]>(() => [
-  // 账号在编辑态禁用；密码仅在新增时展示
+const searchItems = computed<VxeFormItemProps[]>(() => [
   {
-    label: '账号',
-    prop: 'userName',
-    fieldProps: {
-      disabled: unref(updateVisible),
-    },
-    tableColumnProps: {
-      align: 'center',
+    field: 'userName',
+    title: '账号',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入账号' },
     },
   },
   {
-    label: '密码',
-    prop: 'password',
-    fieldProps: {
-      type: 'password',
-    },
-    hideInSearch: true,
-    hideInTable: true,
-    hideInForm: unref(updateVisible),
-    tableColumnProps: {
-      align: 'center',
+    field: 'nickName',
+    title: '昵称',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入昵称' },
     },
   },
   {
-    label: '昵称',
-    prop: 'nickName',
-    tableColumnProps: {
-      align: 'center',
+    field: 'phone',
+    title: '手机',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入手机' },
     },
   },
   {
-    label: '手机',
-    prop: 'phone',
-    tableColumnProps: {
-      align: 'center',
-    },
-    minWidth: 120,
-  },
-  {
-    label: '邮箱',
-    prop: 'email',
-    tableColumnProps: {
-      align: 'center',
-    },
-    minWidth: 180,
-  },
-  {
-    label: '部门',
-    prop: 'deptId',
-    valueType: 'tree-select',
-    hideInTable: true,
-    hideInForm: true,
-    fieldProps: {
-      data: deptTreeOptions.value,
-      checkStrictly: true,
-      clearable: true,
-      filterable: true,
+    field: 'email',
+    title: '邮箱',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入邮箱' },
     },
   },
   {
-    label: '所属部门',
-    prop: 'depts',
-    hideInSearch: true,
-    hideInForm: true,
-    minWidth: 160,
-    tableColumnProps: {
-      align: 'center',
-    },
-    render: (value?: { deptName: string }[]) => renderTags(value?.map(item => item.deptName)),
-  },
-  {
-    label: '所属岗位',
-    prop: 'posts',
-    hideInSearch: true,
-    hideInForm: true,
-    minWidth: 140,
-    tableColumnProps: {
-      align: 'center',
-    },
-    render: (value?: { postName: string }[]) => renderTags(value?.map(item => item.postName)),
-  },
-  {
-    label: '所属角色',
-    prop: 'roles',
-    hideInSearch: true,
-    hideInForm: true,
-    minWidth: 160,
-    tableColumnProps: {
-      align: 'center',
-    },
-    render: (value?: { roleName: string }[]) => renderTags(value?.map(item => item.roleName)),
-  },
-  {
-    label: '部门',
-    prop: 'deptIds',
-    valueType: 'tree-select',
-    hideInSearch: true,
-    hideInTable: true,
-    fieldProps: {
-      data: deptTreeOptions.value,
-      multiple: true,
-      checkStrictly: true,
-      clearable: true,
-      filterable: true,
+    field: 'deptId',
+    title: '部门',
+    slots: {
+      default: createTreeSelectSlot(false),
     },
   },
   {
-    label: '岗位',
-    prop: 'postIds',
-    valueType: 'select',
-    options: postOptions,
-    fieldProps: {
-      multiple: true,
-      clearable: true,
-    },
-    hideInSearch: true,
-    hideInTable: true,
-  },
-  {
-    label: '角色',
-    prop: 'roleIds',
-    valueType: 'select',
-    options: roleOptions,
-    fieldProps: {
-      multiple: true,
-      clearable: true,
-    },
-    hideInSearch: true,
-    hideInTable: true,
-  },
-  {
-    label: '性别',
-    prop: 'sex',
-    valueType: 'select',
-    options: sexDictOptions,
-    tableColumnProps: {
-      align: 'center',
-    },
-  },
-  {
-    label: '头像',
-    prop: 'avatar',
-    valueType: 'img',
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-    },
-    renderField: (value, onChange) => h(
-      ElUpload,
-      {
-        class: 'user-avatar-uploader',
-        accept: 'image/jpeg,image/png,image/gif,image/webp,image/avif',
-        showFileList: false,
-        beforeUpload: (file: UploadRawFile) => handleAvatarChange(file, onChange),
-      },
-      () => h(
-        ElAvatar,
-        {
-          class: 'user-avatar-uploader__avatar',
-          src: typeof value === 'string' && value
-            ? value
-            : undefined,
-          size: 80,
-          fit: 'cover',
-          alt: '头像',
-        },
-        () => h(Icon, { icon: 'ep:plus', class: 'user-avatar-uploader__icon' }),
-      ),
-    ),
-    render: value => typeof value === 'string' && value
-      ? h(ElImage, {
-          class: 'plus-display-item__image',
-          src: value,
-          fit: 'cover',
-          previewTeleported: true,
-          previewSrcList: [value],
-        })
-      : h('span'),
-  },
-  {
-    label: '是否可用',
-    prop: 'isAvailable',
-    hideInSearch: true,
-    hideInForm: true,
-    tableColumnProps: {
-      align: 'center',
-    },
-    minWidth: 100,
-    render: (value, { row }) => h(ElSwitch, {
-      modelValue: value === YesOrNoEnum.YES,
-      loading: togglingId.value === row.id,
-      // 无权限或操作自己时禁用，防止把自身账号禁用
-      disabled: !hasPermission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE) || row.id === userStore.user?.id,
-      onChange: (next: string | number | boolean) => toggleAvailable({
-        row,
-        value: Boolean(next),
-      }),
-    }),
-  },
-  {
-    label: '创建时间',
-    prop: 'createdAt',
-    valueType: 'date-picker',
-    hideInSearch: true,
-    hideInForm: true,
-    width: 180,
-    tableColumnProps: {
-      align: 'center',
-    },
-  },
-  {
-    label: '更新时间',
-    prop: 'updatedAt',
-    valueType: 'date-picker',
-    hideInSearch: true,
-    hideInForm: true,
-    width: 180,
-    tableColumnProps: {
-      align: 'center',
+    field: 'sex',
+    title: '性别',
+    itemRender: {
+      name: 'ElSelect',
+      options: sexDictOptions.value,
+      props: { placeholder: '请选择性别' },
     },
   },
 ])
 
-const plusPageProps = computed<PlusPageProps>(() => {
-  return {
-    columns: unref(columns),
-    search: {
-      showNumber: 3,
-      // 支持从其他页面带 userName 跳转时自动带入搜索条件
-      defaultValues: {
-        userName: route.query.userName,
+const { formConfig } = useGridSearchForm(searchItems, {
+  showNumber: 3,
+  defaultValues: {
+    userName: route.query.userName,
+  },
+})
+
+const formItems = computed<VxeFormItemProps[]>(() => [
+  {
+    field: 'userName',
+    title: '账号',
+    itemRender: {
+      name: 'ElInput',
+      props: {
+        placeholder: '请输入账号',
+        disabled: unref(updateVisible),
       },
     },
-    defaultPageInfo: {
-      page: 1,
-      pageSize: 20,
-    },
-    table: {
-      width: '100%',
-      adaptive: true,
-      hasIndexColumn: true,
-      isSelection: true,
-      indexTableColumnProps: {
-        label: '序号',
-      },
-      actionBar: {
-        actionBarTableColumnProps: {
-          align: 'center',
+  },
+  ...(unref(updateVisible)
+    ? []
+    : [
+        {
+          field: 'password',
+          title: '密码',
+          itemRender: {
+            name: 'ElInput',
+            props: {
+              type: 'password',
+              placeholder: '请输入密码',
+            },
+          },
         },
-        buttons: [
-          {
-            text: '重置密码',
-            code: 'resetPassword',
-            show: hasPermission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD),
-            props: { type: 'primary' },
-            onClick({ row }) {
-              showReset(row)
-            },
-          },
-          {
-            text: '编辑',
-            code: 'update',
-            show: hasPermission(PermissionEnum.SYSTEM_USER_UPDATE),
-            props: { type: 'success' },
-            onClick({ row }) {
-              showUpdate(row)
-            },
-          },
-          {
-            text: '删除',
-            code: 'delete',
-            show: hasPermission(PermissionEnum.SYSTEM_USER_REMOVE),
-            props: row => ({
-              type: 'warning',
-              // 拥有系统内置角色（sys. 前缀）的用户禁止删除
-              disabled: row.roles.some((item: { roleKey: string }) => item.roleKey.includes('sys.')),
-            }),
-            confirm: {
-              message: ({ row }) => `确定删除【${row.nickName}】吗？`,
-              options: {
-                type: 'warning',
-              },
-            },
-            onConfirm({ row }) {
-              confirmRemove([row.id])
-            },
-          },
-        ],
-      },
-      onSelectionChange: (data: any[]) => {
-        selectedIds.value = Array.from(data, item => item.id)
+      ]),
+  {
+    field: 'nickName',
+    title: '昵称',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入昵称' },
+    },
+  },
+  {
+    field: 'phone',
+    title: '手机',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入手机' },
+    },
+  },
+  {
+    field: 'email',
+    title: '邮箱',
+    itemRender: {
+      name: 'ElInput',
+      props: { placeholder: '请输入邮箱' },
+    },
+  },
+  {
+    field: 'deptIds',
+    title: '部门',
+    slots: {
+      default: createTreeSelectSlot(true),
+    },
+  },
+  {
+    field: 'postIds',
+    title: '岗位',
+    itemRender: {
+      name: 'ElSelect',
+      options: postOptions.value,
+      props: {
+        placeholder: '请选择岗位',
+        multiple: true,
+        clearable: true,
       },
     },
+  },
+  {
+    field: 'roleIds',
+    title: '角色',
+    itemRender: {
+      name: 'ElSelect',
+      options: roleOptions.value,
+      props: {
+        placeholder: '请选择角色',
+        multiple: true,
+        clearable: true,
+      },
+    },
+  },
+  {
+    field: 'sex',
+    title: '性别',
+    itemRender: {
+      name: 'ElSelect',
+      options: sexDictOptions.value,
+      props: { placeholder: '请选择性别' },
+    },
+  },
+  {
+    field: 'avatar',
+    title: '头像',
+    slots: {
+      default: ({ data, field, itemValue, $form }: any) => h(
+        ElUpload,
+        {
+          class: 'user-avatar-uploader',
+          accept: 'image/jpeg,image/png,image/gif,image/webp,image/avif',
+          showFileList: false,
+          beforeUpload: (file: UploadRawFile) => handleAvatarChange(file, (value) => {
+            data[field] = value
+            $form?.updateStatus?.({ field }, value)
+          }),
+        },
+        () => h(
+          ElAvatar,
+          {
+            class: 'user-avatar-uploader__avatar',
+            src: typeof itemValue === 'string' && itemValue
+              ? itemValue
+              : undefined,
+            size: 80,
+            fit: 'cover',
+            alt: '头像',
+          },
+          () => h(Icon, { icon: 'ep:plus', class: 'user-avatar-uploader__icon' }),
+        ),
+      ),
+    },
+  },
+])
+
+const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
+  gridCheckboxColumn,
+  gridSeqColumn,
+  {
+    field: 'userName',
+    title: '账号',
+    align: 'center',
+  },
+  {
+    field: 'nickName',
+    title: '昵称',
+    align: 'center',
+  },
+  {
+    field: 'phone',
+    title: '手机',
+    minWidth: 120,
+    align: 'center',
+  },
+  {
+    field: 'email',
+    title: '邮箱',
+    minWidth: 180,
+    align: 'center',
+  },
+  {
+    field: 'depts',
+    title: '所属部门',
+    minWidth: 160,
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => renderTags(row.depts?.map((item: any) => item.deptName)),
+    },
+  },
+  {
+    field: 'posts',
+    title: '所属岗位',
+    minWidth: 140,
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => renderTags(row.posts?.map((item: any) => item.postName)),
+    },
+  },
+  {
+    field: 'roles',
+    title: '所属角色',
+    minWidth: 160,
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => renderTags(row.roles?.map((item: any) => item.roleName)),
+    },
+  },
+  {
+    field: 'sex',
+    title: '性别',
+    align: 'center',
+    formatter: ({ cellValue }: any) => sexDictOptions.value.find(item => item.value === cellValue)?.label ?? cellValue,
+  },
+  {
+    field: 'avatar',
+    title: '头像',
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => row.avatar
+        ? h(ElImage, {
+            class: 'user-avatar-image',
+            src: row.avatar,
+            fit: 'cover',
+            previewTeleported: true,
+            previewSrcList: [row.avatar],
+          })
+        : h('span'),
+    },
+  },
+  {
+    field: 'isAvailable',
+    title: '是否可用',
+    minWidth: 100,
+    align: 'center',
+    slots: {
+      default: ({ row }: any) => h(ElSwitch, {
+        modelValue: row.isAvailable === YesOrNoEnum.YES,
+        loading: togglingId.value === row.id,
+        // 无权限或操作自己时禁用，防止把自身账号禁用
+        disabled: !hasPermission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE) || row.id === userStore.user?.id,
+        onChange: (next: string | number | boolean) => toggleAvailable({
+          row,
+          value: Boolean(next),
+        }),
+      }),
+    },
+  },
+  {
+    field: 'createdAt',
+    title: '创建时间',
+    width: 180,
+    align: 'center',
+    formatter: ({ cellValue }: any) => cellValue
+      ? formatTime(cellValue)
+      : '',
+  },
+  {
+    field: 'updatedAt',
+    title: '更新时间',
+    width: 180,
+    align: 'center',
+    formatter: ({ cellValue }: any) => cellValue
+      ? formatTime(cellValue)
+      : '',
+  },
+  createActionColumn({
+    buttons: [
+      {
+        text: '重置密码',
+        code: 'resetPassword',
+        show: hasPermission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD),
+        props: { type: 'primary' },
+        onClick({ row }) {
+          showReset(row)
+        },
+      },
+      {
+        text: '编辑',
+        code: 'update',
+        show: hasPermission(PermissionEnum.SYSTEM_USER_UPDATE),
+        props: { type: 'success' },
+        onClick({ row }) {
+          showUpdate(row)
+        },
+      },
+      {
+        text: '删除',
+        code: 'delete',
+        show: hasPermission(PermissionEnum.SYSTEM_USER_REMOVE),
+        props: row => ({
+          type: 'warning',
+          // 拥有系统内置角色（sys. 前缀）的用户禁止删除
+          disabled: row.roles?.some((item: { roleKey: string }) => item.roleKey.includes('sys.')),
+        }),
+        confirm: {
+          message: ({ row }) => `确定删除【${row.nickName}】吗？`,
+          options: { type: 'warning' },
+        },
+        onConfirm({ row }) {
+          confirmRemove([row.id])
+        },
+      },
+    ],
+  }),
+])
+
+const gridOptions = computed<VxeGridProps>(() => ({
+  columns: gridColumns.value,
+  formConfig: formConfig.value,
+  proxyConfig: createGridProxyConfig({
+    defaultPageInfo,
     request: async (params) => {
       return await Apis.SystemUser.findPage({
         data: toPayload(params),
       })
     },
-    searchCardProps: {
-      shadow: 'never',
-    },
-    tableCardProps: {
-      shadow: 'never',
-    },
-  }
+  }),
+  pagerConfig: createGridPagerConfig(defaultPageInfo),
+  checkboxConfig: { highlight: true },
+  rowConfig: { keyField: 'id', isHover: true },
+}))
+
+const { gridRef, gridProps, pageInstance, handleSelectionChange, handleProxyQuery } = useGridPage({
+  defaultPageInfo,
+  gridOptions: () => gridOptions.value,
+  onSelectionChange: (rows: any[]) => {
+    selectedIds.value = rows.map(item => item.id)
+  },
 })
 
-const { createVisible, createValues, createDrawerProps, showCreate, confirmCreate } = useCreate({ pageInstance, columns })
-const { updateVisible, updateValues, updateDrawerProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, columns })
+const { togglingId, toggleAvailable } = useToggleAvailable({ pageInstance })
+const { createVisible, createValues, createDrawerProps, showCreate, confirmCreate } = useCreate({ pageInstance, formItems })
+const { updateVisible, updateValues, updateDrawerProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, formItems })
 const { resetVisible, resetValues, resetDialogProps, resetFormProps, showReset, confirmReset } = useResetPassword({ pageInstance })
 const { confirmRemove } = useRemove({ pageInstance, selectedIds })
 const { confirmExport } = useExport({ pageInstance })
@@ -429,52 +491,64 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
 
 <template>
   <div class="auto-page">
-    <plus-page ref="pageInstance" v-bind="plusPageProps">
-      <template #table-title>
-        <el-space>
-          <el-button v-permission="PermissionEnum.SYSTEM_USER_CREATE" type="primary" @click="showCreate">
-            <template #icon>
-              <Icon icon="ep:plus" />
-            </template>
-            {{ '添加' }}
-          </el-button>
-          <el-button v-permission="PermissionEnum.SYSTEM_USER_REMOVE" type="danger" @click="confirmRemove(selectedIds, true)">
-            <template #icon>
-              <Icon icon="ep:delete" />
-            </template>
-            {{ '批量删除' }}
-          </el-button>
-          <el-button v-permission="PermissionEnum.SYSTEM_USER_EXPORT" type="success" @click="confirmExport">
-            <template #icon>
-              <Icon icon="ep:download" />
-            </template>
-            {{ '导出' }}
-          </el-button>
-          <el-button v-permission="PermissionEnum.SYSTEM_USER_IMPORT" type="info" @click="showImport">
-            <template #icon>
-              <Icon icon="ep:upload" />
-            </template>
-            {{ '导入' }}
-          </el-button>
-        </el-space>
-      </template>
-    </plus-page>
+    <el-card shadow="never" class="table-page-card">
+      <div class="table-page__grid-wrapper">
+        <vxe-grid
+          ref="gridRef"
+          v-bind="gridProps"
+          @checkbox-change="handleSelectionChange"
+          @checkbox-all="handleSelectionChange"
+          @proxy-query="handleProxyQuery"
+        >
+          <template #toolbar>
+            <div class="table-toolbar">
+              <el-space>
+                <el-button v-permission="PermissionEnum.SYSTEM_USER_CREATE" type="primary" @click="showCreate">
+                  <template #icon>
+                    <Icon icon="ep:plus" />
+                  </template>
+                  {{ '添加' }}
+                </el-button>
+                <el-button v-permission="PermissionEnum.SYSTEM_USER_REMOVE" type="danger" @click="confirmRemove(selectedIds, true)">
+                  <template #icon>
+                    <Icon icon="ep:delete" />
+                  </template>
+                  {{ '批量删除' }}
+                </el-button>
+                <el-button v-permission="PermissionEnum.SYSTEM_USER_EXPORT" type="success" @click="confirmExport">
+                  <template #icon>
+                    <Icon icon="ep:download" />
+                  </template>
+                  {{ '导出' }}
+                </el-button>
+                <el-button v-permission="PermissionEnum.SYSTEM_USER_IMPORT" type="info" @click="showImport">
+                  <template #icon>
+                    <Icon icon="ep:upload" />
+                  </template>
+                  {{ '导入' }}
+                </el-button>
+              </el-space>
+            </div>
+          </template>
+        </vxe-grid>
+      </div>
+    </el-card>
     <!-- 新增 -->
-    <plus-drawer-form
+    <FormDrawer
       v-model:visible="createVisible"
       v-model="createValues"
       v-bind="createDrawerProps"
       @confirm="confirmCreate"
     />
     <!-- 更新 -->
-    <plus-drawer-form
+    <FormDrawer
       v-model:visible="updateVisible"
       v-model="updateValues"
       v-bind="updateDrawerProps"
       @confirm="confirmUpdate"
     />
     <!-- 重置密码 -->
-    <plus-dialog-form
+    <FormDialog
       v-model:visible="resetVisible"
       v-model="resetValues"
       :dialog="resetDialogProps"
@@ -482,13 +556,13 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
       @confirm="confirmReset"
     />
     <!-- 导入 -->
-    <plus-dialog-form
+    <FormDialog
       v-model:visible="importVisible"
       v-model="importValues"
       :dialog="importDialogProps"
       :form="importFormProps"
     >
-      <template #plus-field-template>
+      <template #field-template>
         <el-button type="primary" :loading="exportTemplateLoading" @click="exportTemplate">
           <template #icon>
             <Icon icon="ep:download" />
@@ -496,7 +570,7 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
           {{ '下载' }}
         </el-button>
       </template>
-      <template #plus-field-file>
+      <template #field-file>
         <ElUpload
           v-loading="importTemplateLoading"
           element-loading-text="上传中..."
@@ -517,7 +591,7 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
           </template>
         </ElUpload>
       </template>
-    </plus-dialog-form>
+    </FormDialog>
     <AvatarCropper ref="avatarCropperRef" @cropped="uploadAvatar" />
   </div>
 </template>
@@ -560,5 +634,11 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
 .user-avatar-uploader__icon {
   font-size: 24px;
   color: var(--el-text-color-placeholder);
+}
+
+.user-avatar-image {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
 }
 </style>

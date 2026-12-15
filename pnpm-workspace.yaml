@@ -41,6 +41,7 @@ minimumReleaseAgeExclude:
   - element-plus@2.14.9
   - eslint@10.16.0
   - '@opentelemetry/context-async-hooks@3.1.2'
+  - vxe-pc-ui@4.21.29
 
 trustPolicy: no-downgrade
 shellEmulator: true

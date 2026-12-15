@@ -13,7 +13,7 @@
 | 领域 | 选型 |
 | --- | --- |
 | 框架 | Vue 3（`<script setup>` + Composition API）、Vue Router 5、Pinia 4（持久化插件） |
-| UI | Element Plus、PlusProComponents（`plus-page` / `plus-form` / `plus-dialog` 驱动 CRUD） |
+| UI | Element Plus、vxe-grid / vxe-form（`@vxe-ui/plugin-render-element` 渲染 Element Plus 控件，统一表格与配置式表单）；PlusProComponents 仅用于登录表单与整体布局 |
 | 请求 | Alova 3 + `alova/fetch`，接口类型由 OpenAPI 自动生成 |
 | 图标 | Iconify（`@iconify-json/ep`） |
 | 文件预览 | `@file-viewer/vue3` + `preset-office` / `preset-lite`（浏览器端渲染 PDF / Office / 文本 / 图片 / 音视频） |
@@ -48,7 +48,7 @@ pnpm + Node 24、TypeScript 6、ESLint（`@antfu/eslint-config`）、Stylelint�
 ```mermaid
 flowchart LR
   subgraph Browser["浏览器"]
-    V["Vue 3 SPA<br/>Element Plus + plus-pro-components"]
+    V["Vue 3 SPA<br/>Element Plus + vxe-table + vxe-form"]
   end
 
   subgraph Dev["开发期 (pnpm dev)"]
@@ -173,12 +173,12 @@ shared/dtos/for-api/*.dto.ts (class-validator + @ApiProperty)
    ├─> 运行时校验：@Body() dto + 全局 ValidationPipe
    ├─> OpenAPI 文档：@ApiProperty 元数据由 SwaggerModule 直接生成
    ├─> 前端接口类型：`pnpm gen:openapi` 写出根目录 swagger.json，alova wormhole 据此生成 web/apis/
-   └─> 前端表单规则：validatorFormRules(xxxReqDto) 生成 element-plus rules
+   └─> 前端表单规则：validatorFormRules(xxxReqDto) 生成规则，toVxeFormRules 适配 vxe-form
 ```
 
 响应 DTO 放在 `shared/dtos/for-db`，用 `EntityDtoInstance<Entity>` 保证字段与 MikroORM 实体一致；接口出入参放在 `shared/dtos/for-api`。
 
-前端表单不再手写 `rules`，统一用 `web/utils/validator.ts` 的 `validatorFormRules()` 消费同一份请求 DTO：逐字段生成 blur/change 规则，空值按 `undefined` 交给 class-validator（可选字段清空不误报、必填字段仍提示「不能为空」）；传入 `model` 可执行跨字段校验（如两次密码一致），`extra` 用于追加 DTO 之外的表单字段规则。
+前端表单不再手写 `rules`，统一用 `web/utils/validator.ts` 的 `validatorFormRules()` 消费同一份请求 DTO：逐字段生成 blur/change 规则，空值按 `undefined` 交给 class-validator（可选字段清空不误报、必填字段仍提示「不能为空」）；传入 `model` 可执行跨字段校验（如两次密码一致），`extra` 用于追加 DTO 之外的表单字段规则。配置式表单在 vxe-form 中使用时由 `toVxeFormRules()` 将回调式校验器桥接为 vxe-form 规则。
 
 ### 3. 登录与鉴权
 

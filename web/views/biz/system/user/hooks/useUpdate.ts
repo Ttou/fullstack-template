@@ -1,20 +1,21 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
 import type { FindSystemUserPageResDto } from '~web/apis/globals'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { UpdateSystemUserReqDto } from '~shared/dtos'
 import { emptyPayload, toPayload, validatorFormRules } from '~web/utils'
 
 interface UseUpdateParams {
-  pageInstance: Ref<PlusPageInstance>
-  columns: ComputedRef<PlusColumn[]>
+  pageInstance: Ref<IGridPageInstance>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
 }
 
 /**
  * 系统用户编辑弹窗：回显行数据时把角色、部门、岗位对象拍平为 id 数组，提交成功后刷新列表。
  */
-export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, formItems }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref<UpdateSystemUserReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
@@ -25,9 +26,9 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(UpdateSystemUserReqDto, {
         model: () => updateValues.value,
       }),
@@ -47,7 +48,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     updateVisible.value = true
   }
 
-  async function confirmUpdate(values: FieldValues) {
+  async function confirmUpdate(values: IFormValues) {
     try {
       updateConfirmLoading.value = true
 

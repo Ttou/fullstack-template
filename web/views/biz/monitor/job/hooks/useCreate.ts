@@ -1,22 +1,23 @@
-import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
-import type { ComputedRef, Ref } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { VxeFormItemProps } from 'vxe-pc-ui'
 import type { CreateMonitorJobReqDto } from '~web/apis/globals'
+import type { IFormValues, IGridPageInstance } from '~web/types/components'
 import { ElNotification } from 'element-plus'
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toValue, unref } from 'vue'
 import { CreateMonitorJobReqDto as CreateMonitorJobDto } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 import { emptyPayload, toPayload, validatorFormRules } from '~web/utils'
 
 interface IUseCreateParams {
-  pageInstance: Ref<PlusPageInstance>
-  columns: ComputedRef<PlusColumn[]>
+  pageInstance: Ref<IGridPageInstance>
+  formItems: MaybeRefOrGetter<VxeFormItemProps[]>
 }
 
 // Cron 编辑器需要一个可解析的初始值，默认每天凌晨 3 点，与内置任务保持一致
 const DEFAULT_CRON_EXPRESSION = '0 0 3 * * *'
 
 /** 定时任务新增抽屉：默认启用，提交成功后关闭并刷新列表 */
-export function useCreate({ pageInstance, columns }: IUseCreateParams) {
+export function useCreate({ pageInstance, formItems }: IUseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref<CreateMonitorJobReqDto>({
     ...emptyPayload<CreateMonitorJobReqDto>(),
@@ -31,9 +32,9 @@ export function useCreate({ pageInstance, columns }: IUseCreateParams) {
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
     form: {
-      labelWidth: '120px',
-      labelPosition: 'right',
-      columns: unref(columns),
+      titleWidth: '120px',
+      titleAlign: 'right' as const,
+      items: toValue(formItems),
       rules: validatorFormRules(CreateMonitorJobDto),
     },
   }))
@@ -47,7 +48,7 @@ export function useCreate({ pageInstance, columns }: IUseCreateParams) {
     createVisible.value = true
   }
 
-  async function confirmCreate(values: FieldValues) {
+  async function confirmCreate(values: IFormValues) {
     try {
       createConfirmLoading.value = true
 
