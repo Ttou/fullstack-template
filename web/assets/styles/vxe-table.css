@@ -149,7 +149,7 @@
 }
 
 .table-page-card .vxe-grid--form-wrapper .vxe-form--item {
-  padding-bottom: 10px;
+  padding: 0 16px 10px 0;
 }
 
 .table-page-card .vxe-grid--form-wrapper .vxe-form--item-title {

@@ -5,7 +5,6 @@ import 'reflect-metadata'
 import { patchClassTransformer } from '~shared/patches/class-transformer'
 import { patchClassValidator } from '~shared/patches/class-validator'
 import 'element-plus/dist/index.css'
-import 'plus-pro-components/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import 'vxe-pc-ui/lib/style.css'
 import 'vxe-table/lib/style.css'
@@ -18,7 +17,6 @@ import './assets/styles/view-transition.css'
 import './apis'
 
 import ElementPlus from 'element-plus'
-import PlusProComponents from 'plus-pro-components'
 import VxeUIBase from 'vxe-pc-ui'
 import { VxeUI } from 'vxe-pc-ui/es/ui'
 import VxeUITable from 'vxe-table'
@@ -43,7 +41,6 @@ setupTelemetry()
 const app = createApp(App)
 
 app.use(ElementPlus)
-app.use(PlusProComponents)
 VxeUI.use(VxeUIPluginRenderElement)
 app.use(VxeUIBase)
 app.use(VxeUITable)

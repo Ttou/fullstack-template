@@ -19,7 +19,7 @@ type ApprovalTaskAction = typeof ApprovalTaskStatusEnum.APPROVED | typeof Approv
  * 审批任务服务：HTTP 端点的同意 / 驳回。
  *
  * 任务状态、日志与工作流信号在同一个事务里：任务改成功就一定发出信号，
- * 事务回滚则任务与信号一起消失（见 docs/approval.md §4.4）。
+ * 事务回滚则任务与信号一起消失。
  */
 @Injectable()
 export class ApprovalTaskService {

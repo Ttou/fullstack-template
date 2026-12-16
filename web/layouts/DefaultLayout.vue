@@ -2,10 +2,9 @@
 /**
  * 默认布局
  *
- * 基于 plus-layout 组合顶栏、侧边栏、标签页与面包屑，并承载菜单搜索、锁屏、
+ * 基于 Element Plus 的容器与菜单组合顶栏、侧边栏、标签页与面包屑，并承载菜单搜索、锁屏、
  * 刷新/清除缓存等全局操作。keep-alive 的缓存名单在这里统一收集与同步。
  */
-import type { PlusHeaderProps, PlusSidebarProps } from 'plus-pro-components'
 import type { RouteRecordRaw } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { useFullscreen } from '@vueuse/core'
@@ -16,13 +15,15 @@ import { match } from 'ts-pattern'
 import { joinURL } from 'ufo'
 import { computed, nextTick, ref, unref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppBreadcrumb, ApprovalTodoBell, AppTabs, DarkToggle, HeaderMenu, MenuSearch, NotificationBell, SettingDrawer, UpdatePassword } from '~web/components'
+import { AppBreadcrumb, ApprovalTodoBell, AppTabs, DarkToggle, HeaderMenu, MenuSearch, NotificationBell, SettingDrawer, SidebarMenu, UpdatePassword } from '~web/components'
 import { useKeepAliveStore, useSettingStore, useUserStore } from '~web/store'
 import { collectSearchMenus } from '~web/utils'
 
 interface FocusableInstance {
   focus: () => void
 }
+
+type UserCommand = 'lock' | 'logout' | 'profile' | 'password'
 
 defineOptions({
   name: 'DefaultLayout',
@@ -47,12 +48,12 @@ const { cachedViews } = storeToRefs(keepAliveStore)
 const { showBreadcrumb, showTabs, fixedHeader, layout } = storeToRefs(settingStore)
 const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 
-const plusLayoutRef = useTemplateRef('plusLayoutRef')
 const updatePasswordRef = useTemplateRef('updatePasswordRef')
 const settingDrawerRef = useTemplateRef('settingDrawerRef')
 const menuSearchRef = useTemplateRef<InstanceType<typeof MenuSearch>>('menuSearchRef')
 const lockInputRef = useTemplateRef<FocusableInstance>('lockInputRef')
 
+const sidebarCollapsed = ref(false)
 const lockVisible = ref(sessionStorage.getItem(LOCK_SCREEN_KEY) === '1')
 const lockPassword = ref('')
 const lockLoading = ref(false)
@@ -87,118 +88,59 @@ const filteredRoutes = computed(() => filterRoutes(cloneDeep(userStore.routes)))
 const roleText = computed(() => (userStore.user?.roleNames ?? []).join(' / '))
 const deptText = computed(() => (userStore.user?.depts ?? []).map(dept => dept.deptName).join(' / '))
 
-/** 顶栏配置：标题、用户信息与下拉操作（改密、个人中心、锁屏） */
-const headerProps = computed<PlusHeaderProps>(() => {
-  return {
-    title: appTitle,
-    fixed: fixedHeader.value,
-    userInfo: {
-      // 退出登录会清空 user，此时布局可能仍会重算一次，需全程可选链
-      username: userStore.user?.nickName ?? userStore.user?.userName ?? '',
-      avatar: userStore.user?.avatar ?? undefined,
-    },
-    dropdownList: [
-      {
-        label: '修改密码',
-        value: 'password',
-      },
-      {
-        label: '个人中心',
-        value: 'profile',
-      },
-      {
-        label: '锁屏',
-        value: 'lock',
-      },
-    ],
-    onClickDropdownItem: (item: any) => {
-      match(item.value as 'lock' | 'logout' | 'profile' | 'password')
-        .with('logout', () => {
-          ElMessageBox.confirm('确认退出登录？', {
-            title: '提示',
-            type: 'warning',
-            beforeClose: (action, instance, done) => {
-              match(action)
-                .with('confirm', () => {
-                  instance.confirmButtonLoading = true
+/** 顶栏用户下拉操作（退出登录、改密、个人中心、锁屏） */
+function handleUserCommand(command: UserCommand) {
+  match(command)
+    .with('logout', () => {
+      ElMessageBox.confirm('确认退出登录？', {
+        title: '提示',
+        type: 'warning',
+        beforeClose: (action, instance, done) => {
+          match(action)
+            .with('confirm', () => {
+              instance.confirmButtonLoading = true
 
-                  userStore.logout().then(() => {
-                    done()
-                    instance.confirmButtonLoading = false
-                    router.replace('/login')
-                  })
-                })
-                .with('cancel', () => {
-                  done()
-                })
-                .with('close', () => {
-                  done()
-                })
-                .exhaustive()
-            },
-          })
-            .then(() => {})
-            .catch(() => {})
-        })
-        .with('lock', () => {
-          lockScreen()
-        })
-        .with('profile', () => {
-          router.push('/profile')
-        })
-        .with('password', () => {
-          updatePasswordRef.value?.open()
-        })
-        .exhaustive()
-    },
+              userStore.logout().then(() => {
+                done()
+                instance.confirmButtonLoading = false
+                router.replace('/login')
+              })
+            })
+            .with('cancel', () => {
+              done()
+            })
+            .with('close', () => {
+              done()
+            })
+            .exhaustive()
+        },
+      })
+        .then(() => {})
+        .catch(() => {})
+    })
+    .with('lock', () => {
+      lockScreen()
+    })
+    .with('profile', () => {
+      router.push('/profile')
+    })
+    .with('password', () => {
+      updatePasswordRef.value?.open()
+    })
+    .exhaustive()
+}
+
+/** 侧边栏菜单点击：外链在新标签页打开，其余走 SPA 路由 */
+function handleSidebarSelect(item: RouteRecordRaw) {
+  const frameUrl = item.meta?.frameUrl
+
+  if (typeof frameUrl === 'string') {
+    window.open(frameUrl, '_blank', 'noopener,noreferrer')
+    return
   }
-})
 
-/** 侧边栏内部的 `ElMenu` 实例暴露了 `updateActiveIndex`，但 plus-pro-components 未在实例类型上声明 */
-interface SidebarMenuInstance {
-  updateActiveIndex: (index: string) => void
+  router.push(item.path)
 }
-
-/** 侧边栏支持透传 `onClickMenuItem`，但未在 props 类型中声明 */
-interface SidebarMenuItem {
-  path: string
-  meta?: { frameUrl?: string }
-}
-
-type SidebarProps = PlusSidebarProps & {
-  onClickMenuItem: (item: SidebarMenuItem) => void
-}
-
-/**
- * 侧边栏配置
- *
- * 外链菜单不走 SPA 路由，直接在新标签页打开；展开折叠时手动同步一次选中项，
- * 因为 plus-layout 收起后不会自动刷新菜单高亮。
- */
-const sidebarProps = computed<SidebarProps>(() => {
-  return {
-    routes: sidebarRoutes.value,
-    defaultActive: route.path,
-    onClickMenuItem: (item) => {
-      const frameUrl = item.meta?.frameUrl
-
-      // 外链菜单在新标签页打开，不进入 SPA 路由
-      if (typeof frameUrl === 'string') {
-        window.open(frameUrl, '_blank', 'noopener,noreferrer')
-        return
-      }
-
-      router.push(item.path)
-    },
-    onToggleCollapse: (collapse: boolean) => {
-      if (!collapse) {
-        // 展开时需要更新打开的路由
-        const sidebarMenu = plusLayoutRef.value?.plusSidebarInstance?.plusSidebarInstance as SidebarMenuInstance | undefined
-        sidebarMenu?.updateActiveIndex(route.path)
-      }
-    },
-  }
-})
 
 /**
  * 生成侧边栏菜单数据
@@ -383,81 +325,138 @@ async function unlockScreen() {
 </script>
 
 <template>
-  <plus-layout
-    ref="plusLayoutRef"
-    :header-props="headerProps"
-    :sidebar-props="sidebarProps"
-    :has-sidebar="hasSidebar"
-    :has-breadcrumb="false"
-  >
-    <template v-if="layout !== 'side'" #header-left>
-      <div class="header-left">
-        <h2 class="header-left__title">
-          {{ appTitle }}
-        </h2>
-        <HeaderMenu
-          class="header-left__menu"
-          :routes="filteredRoutes"
-          :active-path="headerActivePath"
-          :flat="layout === 'mixed'"
-          @select="handleHeaderMenuSelect"
-        />
-      </div>
-    </template>
-    <template #header-right>
-      <div class="header-actions">
-        <div v-if="roleText || deptText" class="header-actions__identity">
-          <span v-if="roleText">{{ roleText }}</span>
-          <span v-if="deptText" class="header-actions__dept">{{ deptText }}</span>
+  <el-container class="layout" direction="vertical">
+    <el-header class="layout-header" :class="{ 'is-fixed': fixedHeader }">
+      <div class="layout-header__left">
+        <div class="header-left">
+          <h2 class="header-left__title">
+            {{ appTitle }}
+          </h2>
+          <HeaderMenu
+            v-if="layout !== 'side'"
+            class="header-left__menu"
+            :routes="filteredRoutes"
+            :active-path="headerActivePath"
+            :flat="layout === 'mixed'"
+            @select="handleHeaderMenuSelect"
+          />
         </div>
-        <button class="header-search" type="button" @click="menuSearchRef?.open()">
-          <Icon icon="ep:search" class="header-search__icon" />
-          <span class="header-search__text">搜索菜单</span>
-          <kbd class="header-search__kbd">{{ shortcutKey }} K</kbd>
-        </button>
-        <el-dropdown trigger="click" @command="handleQuickCommand">
-          <el-button text circle>
-            <Icon icon="ep:refresh" />
-          </el-button>
+      </div>
+      <div class="layout-header__right">
+        <div class="header-actions">
+          <div v-if="roleText || deptText" class="header-actions__identity">
+            <span v-if="roleText">{{ roleText }}</span>
+            <span v-if="deptText" class="header-actions__dept">{{ deptText }}</span>
+          </div>
+          <button class="header-search" type="button" @click="menuSearchRef?.open()">
+            <Icon icon="ep:search" class="header-search__icon" />
+            <span class="header-search__text">搜索菜单</span>
+            <kbd class="header-search__kbd">{{ shortcutKey }} K</kbd>
+          </button>
+          <el-dropdown trigger="click" @command="handleQuickCommand">
+            <el-button text circle>
+              <Icon icon="ep:refresh" />
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="refresh">
+                  刷新当前页
+                </el-dropdown-item>
+                <el-dropdown-item command="clear">
+                  清除缓存并刷新
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+          <el-tooltip :content="isFullscreen ? '退出全屏' : '全屏'" placement="bottom">
+            <el-button text circle @click="toggleFullscreen">
+              <Icon :icon="isFullscreen ? 'ep:aim' : 'ep:full-screen'" />
+            </el-button>
+          </el-tooltip>
+          <DarkToggle />
+          <ApprovalTodoBell />
+          <NotificationBell />
+          <el-tooltip content="偏好设置" placement="bottom">
+            <el-button text circle @click="settingDrawerRef?.open()">
+              <Icon icon="ep:setting" />
+            </el-button>
+          </el-tooltip>
+          <UpdatePassword ref="updatePasswordRef" />
+        </div>
+        <el-dropdown placement="bottom-end" trigger="click" @command="handleUserCommand">
+          <span class="header-user">
+            <el-avatar :size="24" :src="userStore.user?.avatar || undefined">
+              <Icon icon="ep:user" />
+            </el-avatar>
+            <span class="header-user__name">
+              {{ userStore.user?.nickName ?? userStore.user?.userName ?? '' }}
+            </span>
+            <Icon icon="ep:arrow-down" class="header-user__arrow" />
+          </span>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="refresh">
-                刷新当前页
+              <el-dropdown-item command="logout">
+                退出登录
               </el-dropdown-item>
-              <el-dropdown-item command="clear">
-                清除缓存并刷新
+              <el-dropdown-item command="password">
+                修改密码
+              </el-dropdown-item>
+              <el-dropdown-item command="profile">
+                个人中心
+              </el-dropdown-item>
+              <el-dropdown-item command="lock">
+                锁屏
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
-        <el-tooltip :content="isFullscreen ? '退出全屏' : '全屏'" placement="bottom">
-          <el-button text circle @click="toggleFullscreen">
-            <Icon :icon="isFullscreen ? 'ep:aim' : 'ep:full-screen'" />
-          </el-button>
-        </el-tooltip>
-        <DarkToggle />
-        <ApprovalTodoBell />
-        <NotificationBell />
-        <el-tooltip content="偏好设置" placement="bottom">
-          <el-button text circle @click="settingDrawerRef?.open()">
-            <Icon icon="ep:setting" />
-          </el-button>
-        </el-tooltip>
-        <UpdatePassword ref="updatePasswordRef" />
       </div>
-    </template>
-    <template #layout-extra>
-      <AppBreadcrumb v-if="showBreadcrumb" />
-      <AppTabs v-if="showTabs" />
-    </template>
-    <router-view v-slot="{ Component, route: routeItem }">
-      <transition name="fade-slide" mode="out-in" appear>
-        <keep-alive :include="cachedViews">
-          <component :is="Component" :key="routeItem.path" />
-        </keep-alive>
-      </transition>
-    </router-view>
-  </plus-layout>
+    </el-header>
+    <div v-if="fixedHeader" class="layout-header-placeholder" />
+    <el-container class="layout-body">
+      <el-aside v-if="hasSidebar" class="layout-sidebar" :width="sidebarCollapsed ? '64px' : '200px'">
+        <el-scrollbar class="layout-sidebar__scrollbar">
+          <SidebarMenu
+            :routes="sidebarRoutes"
+            :active-path="route.path"
+            :collapse="sidebarCollapsed"
+            @select="handleSidebarSelect"
+          />
+        </el-scrollbar>
+        <div
+          class="layout-sidebar__collapse"
+          role="button"
+          tabindex="0"
+          :aria-label="sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'"
+          @click="sidebarCollapsed = !sidebarCollapsed"
+          @keydown.enter="sidebarCollapsed = !sidebarCollapsed"
+        >
+          <Icon
+            :icon="sidebarCollapsed ? 'ep:expand' : 'ep:fold'"
+            class="layout-sidebar__collapse-icon"
+          />
+        </div>
+      </el-aside>
+      <div class="layout-main">
+        <div v-if="showBreadcrumb || showTabs" class="layout-extra">
+          <AppBreadcrumb v-if="showBreadcrumb" />
+          <AppTabs v-if="showTabs" />
+        </div>
+        <el-scrollbar class="layout-main__scrollbar" :always="true">
+          <el-main>
+            <router-view v-slot="{ Component, route: routeItem }">
+              <transition name="fade-slide" mode="out-in" appear>
+                <keep-alive :include="cachedViews">
+                  <component :is="Component" :key="routeItem.path" />
+                </keep-alive>
+              </transition>
+            </router-view>
+          </el-main>
+        </el-scrollbar>
+        <el-backtop target=".layout-main__scrollbar .el-scrollbar__wrap" />
+      </div>
+    </el-container>
+  </el-container>
 
   <SettingDrawer ref="settingDrawerRef" />
 
@@ -509,6 +508,123 @@ async function unlockScreen() {
 </template>
 
 <style scoped>
+.layout {
+  overflow: hidden;
+  height: 100vh;
+  background-color: var(--el-bg-color);
+}
+
+.layout-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+
+  border-bottom: 1px solid var(--el-border-color);
+
+  background-color: var(--el-bg-color);
+}
+
+.layout-header.is-fixed {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  left: 0;
+
+  width: 100%;
+}
+
+.layout-header-placeholder {
+  flex-shrink: 0;
+  height: 60px;
+}
+
+.layout-header__left {
+  display: flex;
+  flex: 1;
+  align-items: center;
+
+  min-width: 0;
+  height: 100%;
+}
+
+.layout-header__right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.layout-body {
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+.layout-sidebar {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  height: 100%;
+  border-right: 1px solid var(--el-border-color);
+
+  background-color: var(--el-menu-bg-color);
+
+  transition: width var(--el-transition-duration) ease-in-out;
+}
+
+.layout-sidebar__scrollbar {
+  flex: 1;
+  min-height: 0;
+}
+
+.layout-sidebar__collapse {
+  cursor: pointer;
+
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+
+  height: 60px;
+  border-top: 1px solid var(--el-border-color-lighter);
+
+  color: var(--el-text-color-regular);
+
+  background-color: var(--el-menu-bg-color);
+}
+
+.layout-sidebar__collapse:hover {
+  color: var(--el-color-primary);
+}
+
+.layout-sidebar__collapse:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -2px;
+}
+
+.layout-sidebar__collapse-icon {
+  font-size: 20px;
+}
+
+.layout-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  min-width: 0;
+  height: 100%;
+}
+
+.layout-extra {
+  flex-shrink: 0;
+}
+
+.layout-main__scrollbar {
+  flex: 1;
+  min-height: 0;
+}
+
 .header-left {
   display: flex;
   gap: 16px;
@@ -553,6 +669,31 @@ async function unlockScreen() {
 .header-actions__dept {
   padding-left: 8px;
   border-left: 1px solid var(--el-border-color);
+}
+
+.header-user {
+  cursor: pointer;
+  user-select: none;
+
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.header-user__name {
+  overflow: hidden;
+
+  max-width: 120px;
+
+  font-size: 14px;
+  color: var(--el-text-color-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-user__arrow {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 /* 搜索入口：形态参考 VitePress 顶栏搜索框，窄屏只保留图标 */

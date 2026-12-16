@@ -10,7 +10,7 @@ import { ApprovalInstanceService } from './instance/instance.service'
 /**
  * 审批实例工作流：读状态 → 等人工决策（或超时提醒）→ 推进，循环到实例结束。
  *
- * 约束（见 docs/approval.md §4.2）：
+ * 约束：
  * - `run()` 会被重放，不能用 `Date.now()` / `Math.random()`，需要时用 `ctx.now()` / `ctx.uuid()`；
  * - 副作用全部放在 `ctx.step()` 内；
  * - 一次 run 内步骤 / 等待名唯一，循环里用轮次拼名。

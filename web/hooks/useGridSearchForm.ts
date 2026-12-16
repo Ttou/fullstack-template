@@ -18,6 +18,25 @@ function normalizeWidth(width: string | number) {
     : width
 }
 
+/** 日期范围选择器内容较长，默认占两个网格列宽，避免时间文案被裁切 */
+function resolveItemSpan(item: VxeFormItemProps, defaultSpan: number | string) {
+  if (item.span !== undefined) {
+    return item.span
+  }
+
+  const itemRender = item.itemRender as { name?: string, props?: { type?: string } } | undefined
+  const isRangePicker = itemRender?.name === 'ElDatePicker'
+    && typeof itemRender.props?.type === 'string'
+    && itemRender.props.type.includes('range')
+  const numericSpan = Number(defaultSpan)
+
+  if (!isRangePicker || Number.isNaN(numericSpan)) {
+    return defaultSpan
+  }
+
+  return Math.min(numericSpan * 2, 24)
+}
+
 /**
  * 生成 vxe-grid 原生搜索表单配置
  *
@@ -47,7 +66,7 @@ export function useGridSearchForm(
         : undefined
       const next: VxeFormItemProps = {
         ...item,
-        span: item.span ?? span,
+        span: resolveItemSpan(item, span),
       }
 
       if (collapsable && index >= showNumber) {

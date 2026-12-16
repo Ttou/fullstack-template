@@ -4,7 +4,6 @@
  * 同时提供找回密码、重发激活邮件的辅助弹窗。
  */
 import type { FormInstance } from 'element-plus'
-import type { PlusColumn } from 'plus-pro-components'
 
 import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
@@ -26,7 +25,7 @@ const userStore = useUserStore()
 const loading = ref(false)
 const captchaEnabled = ref(true)
 const registerEnabled = ref(false)
-const formRef = useTemplateRef('formRef')
+const formRef = useTemplateRef<FormInstance>('formRef')
 const formModel = ref<LoginReqDto>({
   userName: '',
   password: '',
@@ -67,36 +66,6 @@ const formRules = computed(() => validatorFormRules(LoginReqDto, {
       }
     : {},
 }))
-
-const formColumns = computed<PlusColumn[]>(() => [
-  {
-    label: '账号',
-    hasLabel: false,
-    prop: 'userName',
-    fieldProps: {
-      placeholder: '请输入账号',
-    },
-  },
-  {
-    label: '密码',
-    hasLabel: false,
-    prop: 'password',
-    fieldProps: {
-      placeholder: '请输入密码',
-      type: 'password',
-      showPassword: true,
-    },
-  },
-  ...(captchaEnabled.value
-    ? [
-        {
-          label: '验证码',
-          hasLabel: false,
-          prop: 'captchaValue',
-        },
-      ]
-    : []),
-])
 
 // 找回密码
 const forgotVisible = ref(false)
@@ -201,7 +170,7 @@ async function handleLogin() {
 }
 
 async function handleEnter() {
-  const valid = await formRef.value?.handleSubmit()
+  const valid = await formRef.value?.validate().catch(() => false)
 
   if (valid) {
     handleLogin()
@@ -215,42 +184,51 @@ async function handleEnter() {
       <div class="form-header">
         <Icon icon="ep:monitor" />
       </div>
-      <plus-form
+      <el-form
         ref="formRef"
-        v-model="formModel"
-        :columns="formColumns"
+        :model="formModel"
         :rules="formRules"
         size="large"
-        @submit="handleLogin"
+        @submit.prevent
       >
-        <template v-if="captchaEnabled" #plus-field-captchaValue>
+        <el-form-item prop="userName">
+          <el-input v-model="formModel.userName" placeholder="请输入账号" />
+        </el-form-item>
+        <el-form-item prop="password">
+          <el-input
+            v-model="formModel.password"
+            type="password"
+            show-password
+            placeholder="请输入密码"
+            @keyup.enter="handleEnter"
+          />
+        </el-form-item>
+        <el-form-item v-if="captchaEnabled" prop="captchaValue">
           <ImageCaptcha
             v-model:captcha-id="formModel.captchaId"
             v-model:captcha-value="formModel.captchaValue"
             @enter="handleEnter"
           />
-        </template>
-        <template #footer="{ handleSubmit }">
-          <div class="form-footer">
-            <el-button class="login-btn" type="primary" :loading="loading" @click="handleSubmit">
-              {{ '登录' }}
-            </el-button>
-            <div class="form-links">
-              <div class="form-links__left">
-                <el-link v-if="registerEnabled" type="primary" underline="never" @click="router.push('/register')">
-                  注册账号
-                </el-link>
-                <el-link v-if="registerEnabled" type="primary" underline="never" @click="showResend">
-                  重发激活邮件
-                </el-link>
-              </div>
-              <el-link type="primary" underline="never" @click="showForgot">
-                忘记密码？
+        </el-form-item>
+        <div class="form-footer">
+          <el-button class="login-btn" type="primary" :loading="loading" @click="handleEnter">
+            {{ '登录' }}
+          </el-button>
+          <div class="form-links">
+            <div class="form-links__left">
+              <el-link v-if="registerEnabled" type="primary" underline="never" @click="router.push('/register')">
+                注册账号
+              </el-link>
+              <el-link v-if="registerEnabled" type="primary" underline="never" @click="showResend">
+                重发激活邮件
               </el-link>
             </div>
+            <el-link type="primary" underline="never" @click="showForgot">
+              忘记密码？
+            </el-link>
           </div>
-        </template>
-      </plus-form>
+        </div>
+      </el-form>
     </div>
 
     <el-dialog v-model="forgotVisible" title="找回密码" width="420px" append-to-body>
