@@ -1,7 +1,7 @@
 import type { SysApprovalTemplateNodeEntity } from '~db/entities/sys-approval-template-node.entity'
 import type { SysApprovalTemplateEntity } from '~db/entities/sys-approval-template.entity'
 import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum, IYesOrNoEnum } from '~shared/enums'
-import type { IApprovalFlowGraph, IApprovalFormRule, IApprovalNodeCondition } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeCondition } from '~shared/types'
 import type { EntityDtoInstance } from './entity-constraint'
 import { ApiProperty } from '@nestjs/swagger'
 import { ApprovalApproverTypeEnumValues, ApprovalMultiModeEnumValues, YesOrNoEnumMap } from '~shared/enums'
@@ -24,11 +24,10 @@ export class SysApprovalTemplateEntityDto extends BaseEntityDto implements Entit
   icon!: string | null
 
   @ApiProperty({
-    description: '表单规则（form-create 设计器产出）',
-    type: 'array',
-    items: { type: 'object' },
+    description: '表单配置（vxe-design 设计器产出）',
+    type: Object,
   })
-  formSchema!: IApprovalFormRule[]
+  formSchema!: IApprovalFormSchema
 
   @ApiProperty({
     description: '流程图（Vue Flow 设计器产出），为空时使用节点表',

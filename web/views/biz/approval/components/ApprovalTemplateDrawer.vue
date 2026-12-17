@@ -3,15 +3,15 @@
  * 审批模板编辑抽屉：基本信息 + 周期性发起 + 表单设计 + 流程设计。
  *
  * 审批流程只通过流程图配置：保存时提交 `flowGraph`，审批节点表由服务端按图派生。
- * 表单规则由 `@form-create/designer` 产出并原样存入 `form_schema`，发起时由
- * form-create 渲染；服务端只读取规则里的 field / title / type / validate 做二次校验。
+ * 表单配置由 vxe-design 设计器产出并原样存入 `form_schema`，发起时由 vxe-form-view 渲染；
+ * 服务端只读取控件里的 field / title / name / required / options 做二次校验。
  */
-import type { IApprovalFlowGraph, IApprovalFormRule } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormSchema } from '~shared/types'
 import type { BasicForm, ConditionFieldOption, PeriodicForm, SelectOption } from './template/approval-template.shared'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, nextTick, reactive, ref } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
-import { collectApprovalNodes, flattenApprovalRules } from '~shared/utils'
+import { collectApprovalNodes, createEmptyApprovalFormSchema, flattenApprovalWidgets } from '~shared/utils'
 import { useDict } from '~web/hooks'
 import { normalizeCronExpression } from './template/approval-template.shared'
 import ApprovalTemplateBasicPane from './template/ApprovalTemplateBasicPane.vue'
@@ -56,8 +56,8 @@ const roleOptions = ref<SelectOption[]>([])
 const optionsLoaded = ref(false)
 const flowPaneRef = ref<{ flush: () => IApprovalFlowGraph }>()
 const designerRef = ref<{
-  getRules: () => IApprovalFormRule[]
-  setRules: (rules: IApprovalFormRule[]) => Promise<void>
+  getSchema: () => IApprovalFormSchema
+  setSchema: (schema?: IApprovalFormSchema | null) => Promise<void>
 }>()
 
 /** 模板分类走字典 approval_category，保留手工输入以兼容历史分类 */
@@ -110,13 +110,13 @@ async function loadApproverOptions() {
   optionsLoaded.value = true
 }
 
-/** 设计器在抽屉内容挂载后才可写，等一拍再 setRule，最多重试 1 秒 */
-async function applyRules(rules: IApprovalFormRule[]) {
-  for (let attempt = 0; attempt < 10; attempt += 1) {
+/** 设计器在抽屉内容挂载后才可写，等一拍再 setSchema，最多重试 10 秒 */
+async function applySchema(schema?: IApprovalFormSchema | null) {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
     await nextTick()
 
-    if (designerRef.value?.setRules) {
-      await designerRef.value.setRules(rules)
+    if (designerRef.value?.setSchema) {
+      await designerRef.value.setSchema(schema)
       return
     }
 
@@ -124,16 +124,16 @@ async function applyRules(rules: IApprovalFormRule[]) {
   }
 }
 
-function readDesignerRules(): IApprovalFormRule[] {
-  return designerRef.value?.getRules() ?? []
+function readDesignerSchema(): IApprovalFormSchema {
+  return designerRef.value?.getSchema() ?? createEmptyApprovalFormSchema()
 }
 
 function refreshConditionFields() {
-  conditionFieldOptions.value = flattenApprovalRules(readDesignerRules()).map(rule => ({
-    label: rule.title ?? rule.field!,
-    value: rule.field!,
-    options: (rule.options ?? []).map(option => ({
-      label: option.label,
+  conditionFieldOptions.value = flattenApprovalWidgets(readDesignerSchema()).map(widget => ({
+    label: widget.title || widget.field,
+    value: widget.field,
+    options: (widget.options?.options ?? []).map(option => ({
+      label: option.label ?? String(option.value),
       value: String(option.value),
     })),
   }))
@@ -166,7 +166,7 @@ async function loadDetail(templateId: string) {
 
     flowGraph.value = storedGraph ?? createEmptyFlowGraph()
 
-    await applyRules((detail.formSchema ?? []) as unknown as IApprovalFormRule[])
+    await applySchema((detail.formSchema ?? null) as unknown as IApprovalFormSchema | null)
     refreshConditionFields()
     markInitial()
   }
@@ -185,8 +185,8 @@ async function open(templateId?: string) {
   isEdit.value = Boolean(templateId)
   editId.value = templateId ?? ''
   resetForm()
-  // 新建时先清空设计器，避免残留上一次的规则
-  await applyRules([])
+  // 新建时先清空设计器，避免残留上一次的配置
+  await applySchema(null)
   refreshConditionFields()
   await loadApproverOptions()
 
@@ -207,7 +207,7 @@ function currentSignature() {
     periodic,
     ccUserIds: ccUserIds.value,
     flowGraph: flowGraphSignature(flowGraph.value),
-    formSchema: readDesignerRules(),
+    formSchema: readDesignerSchema(),
   })
 }
 
@@ -272,7 +272,7 @@ function validateForm(): string | null {
     return '请填写分类'
   }
 
-  const fields = flattenApprovalRules(readDesignerRules())
+  const fields = flattenApprovalWidgets(readDesignerSchema())
 
   if (fields.length === 0) {
     return '请在表单设计器中至少拖入一个带字段名的组件'
@@ -319,7 +319,7 @@ function buildPayload() {
       ? periodic.applicantId
       : undefined,
     ccUserIds: ccUserIds.value,
-    formSchema: readDesignerRules(),
+    formSchema: readDesignerSchema(),
     flowGraph: flowPaneRef.value?.flush() ?? flowGraph.value,
   }
 }
@@ -336,8 +336,8 @@ async function confirm() {
   }
 
   // 结构校验：连线、分支默认边、可达性与条件字段
-  const formFields = new Set(flattenApprovalRules(readDesignerRules())
-    .map(rule => rule.field)
+  const formFields = new Set(flattenApprovalWidgets(readDesignerSchema())
+    .map(widget => widget.field)
     .filter((field): field is string => Boolean(field)))
   const graphError = validateFlowGraph(flowGraph.value, formFields)
 

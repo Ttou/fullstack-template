@@ -1,4 +1,4 @@
-import type { IApprovalFlowGraph, IApprovalFormRule } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormSchema } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   ArrayMaxSize,
@@ -107,13 +107,11 @@ export class CreateApprovalTemplateReqDto {
   icon?: string
 
   @ApiProperty({
-    description: '表单规则（form-create 设计器产出）',
-    type: 'array',
-    items: { type: 'object' },
+    description: '表单配置（vxe-design 设计器产出）',
+    type: Object,
   })
-  @IsArray({ message: '表单规则必须是数组' })
-  @ArrayMaxSize(200, { message: '表单规则不能超过 200 项' })
-  formSchema!: IApprovalFormRule[]
+  @IsObject({ message: '表单配置必须是对象' })
+  formSchema!: IApprovalFormSchema
 
   @ApiPropertyOptional({
     description: '流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据',

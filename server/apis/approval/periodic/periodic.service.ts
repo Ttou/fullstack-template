@@ -18,7 +18,7 @@ import {
   ApprovalTaskStatusEnum,
   YesOrNoEnum,
 } from '~shared/enums'
-import { advanceApprovalFlow, collectApprovalNodes, collectApprovalPath, flattenApprovalRules, getApprovalDefaultFormData, isApprovalRuleRequired, isApprovalValueEmpty } from '~shared/utils'
+import { advanceApprovalFlow, collectApprovalNodes, collectApprovalPath, flattenApprovalWidgets, getApprovalDefaultFormData, isApprovalValueEmpty, isApprovalWidgetRequired } from '~shared/utils'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_PERIODIC_WORKFLOW_NAME, APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
@@ -187,9 +187,9 @@ export class ApprovalPeriodicService {
 
     // 周期发起使用设计器默认值；条件按默认值求值
     const formData = getApprovalDefaultFormData(template.formSchema)
-    const missingFields = flattenApprovalRules(template.formSchema)
-      .filter(rule => isApprovalRuleRequired(rule) && isApprovalValueEmpty(formData[rule.field!]))
-      .map(rule => rule.title ?? rule.field)
+    const missingFields = flattenApprovalWidgets(template.formSchema)
+      .filter(widget => isApprovalWidgetRequired(widget) && isApprovalValueEmpty(formData[widget.field]))
+      .map(widget => widget.title || widget.field)
 
     if (missingFields.length > 0) {
       return await this.skipOccurrence(

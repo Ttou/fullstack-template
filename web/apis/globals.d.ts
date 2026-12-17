@@ -107,9 +107,9 @@ export interface CreateApprovalTemplateReqDto {
    */
   icon?: string;
   /**
-   * 表单规则（form-create 设计器产出）
+   * 表单配置（vxe-design 设计器产出）
    */
-  formSchema: object[];
+  formSchema: object;
   /**
    * 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
    */
@@ -185,9 +185,9 @@ export interface UpdateApprovalTemplateReqDto {
    */
   icon?: string;
   /**
-   * 表单规则（form-create 设计器产出）
+   * 表单配置（vxe-design 设计器产出）
    */
-  formSchema: object[];
+  formSchema: object;
   /**
    * 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
    */
@@ -1957,9 +1957,9 @@ export interface SysApprovalTemplateEntityDto {
    */
   icon: string | null;
   /**
-   * 表单规则（form-create 设计器产出）
+   * 表单配置（vxe-design 设计器产出）
    */
-  formSchema: object[];
+  formSchema: object;
   /**
    * 流程图（Vue Flow 设计器产出），为空时使用节点表
    */
@@ -2049,9 +2049,9 @@ export interface ApprovalAvailableTemplateDto {
    */
   icon: string | null;
   /**
-   * 表单规则（form-create 设计器产出）
+   * 表单配置（vxe-design 设计器产出）
    */
-  formSchema: object[];
+  formSchema: object;
   /**
    * 流程图（Vue Flow 设计器产出），为空时使用节点表
    */
@@ -2995,9 +2995,9 @@ export interface ApprovalTemplateDetailResDto {
    */
   icon: string | null;
   /**
-   * 表单规则（form-create 设计器产出）
+   * 表单配置（vxe-design 设计器产出）
    */
-  formSchema: object[];
+  formSchema: object;
   /**
    * 流程图（Vue Flow 设计器产出），为空时使用节点表
    */
@@ -5544,10 +5544,8 @@ declare global {
        *   category: string
        *   // 图标
        *   icon?: string
-       *   // 表单规则（form-create 设计器产出）
-       *   // [items] start
-       *   // [items] end
-       *   formSchema: object[]
+       *   // 表单配置（vxe-design 设计器产出）
+       *   formSchema: object
        *   // 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
        *   flowGraph?: object
        *   // 备注
@@ -5682,10 +5680,8 @@ declare global {
        *   category: string
        *   // 图标
        *   icon: string | null
-       *   // 表单规则（form-create 设计器产出）
-       *   // [items] start
-       *   // [items] end
-       *   formSchema: object[]
+       *   // 表单配置（vxe-design 设计器产出）
+       *   formSchema: object
        *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
        *   flowGraph: object | null
        *   // 抄送人用户 ID
@@ -5754,10 +5750,8 @@ declare global {
        *   category: string
        *   // 图标
        *   icon: string | null
-       *   // 表单规则（form-create 设计器产出）
-       *   // [items] start
-       *   // [items] end
-       *   formSchema: object[]
+       *   // 表单配置（vxe-design 设计器产出）
+       *   formSchema: object
        *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
        *   flowGraph: object | null
        *   // 抄送人用户 ID
@@ -5881,10 +5875,8 @@ declare global {
        *   category: string
        *   // 图标
        *   icon?: string
-       *   // 表单规则（form-create 设计器产出）
-       *   // [items] start
-       *   // [items] end
-       *   formSchema: object[]
+       *   // 表单配置（vxe-design 设计器产出）
+       *   formSchema: object
        *   // 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
        *   flowGraph?: object
        *   // 备注
@@ -5988,10 +5980,8 @@ declare global {
        *   category: string
        *   // 图标
        *   icon: string | null
-       *   // 表单规则（form-create 设计器产出）
-       *   // [items] start
-       *   // [items] end
-       *   formSchema: object[]
+       *   // 表单配置（vxe-design 设计器产出）
+       *   formSchema: object
        *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
        *   flowGraph: object | null
        *   // 抄送人用户 ID

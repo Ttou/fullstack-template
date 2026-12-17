@@ -2,7 +2,7 @@ import type { CreateApprovalTemplateReqDto } from '~shared/dtos'
 import type { IApprovalFlowGraph, IApprovalNodeSnapshot } from '~shared/types'
 import { BadRequestException } from '@nestjs/common'
 import { ApprovalApproverTypeEnum, ApprovalMultiModeEnum } from '~shared/enums'
-import { collectApprovalNodes, flattenApprovalRules, validateApprovalFlowGraph } from '~shared/utils'
+import { collectApprovalNodes, flattenApprovalWidgets, validateApprovalFlowGraph } from '~shared/utils'
 
 /**
  * 校验流程图并归一化成节点表数据。
@@ -14,8 +14,8 @@ export function normalizeFlowGraphToNodeInputs(
   graph: IApprovalFlowGraph,
   formSchema: CreateApprovalTemplateReqDto['formSchema'],
 ): IApprovalNodeSnapshot[] {
-  const formFields = new Set(flattenApprovalRules(formSchema)
-    .map(rule => rule.field)
+  const formFields = new Set(flattenApprovalWidgets(formSchema)
+    .map(widget => widget.field)
     .filter((field): field is string => Boolean(field)))
   const error = validateApprovalFlowGraph(graph, { formFields })
 

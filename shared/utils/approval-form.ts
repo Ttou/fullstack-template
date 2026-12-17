@@ -1,30 +1,71 @@
 /**
- * 审批表单规则的通用处理：展开规则树、判断必填、把表单值格式化成可读文本。
+ * 审批表单配置的通用处理：展开控件树、取默认值、把表单值格式化成可读文本。
  *
- * 服务端校验与前端详情展示共用，避免两处各自实现一遍 form-create 规则解析。
+ * 服务端校验与前端详情展示共用，避免两处各自实现一遍 vxe-design 控件解析。
  */
-import type { IApprovalFormRule, IApprovalFormValue } from '../types/approval.ts'
+import type { IApprovalFormSchema, IApprovalFormValue, IApprovalFormWidget } from '../types/approval.ts'
 
-/** 递归展开规则树，只返回带 `field` 的录入组件（布局容器本身不参与提交） */
-export function flattenApprovalRules(rules: IApprovalFormRule[]): IApprovalFormRule[] {
-  const result: IApprovalFormRule[] = []
+/** 审批控件类型：与前端注册到 vxe-design 的自定义控件名称保持一致 */
+export const APPROVAL_WIDGET_NAMES = {
+  INPUT: 'ApprovalInput',
+  TEXTAREA: 'ApprovalTextarea',
+  NUMBER: 'ApprovalNumber',
+  SELECT: 'ApprovalSelect',
+  RADIO: 'ApprovalRadio',
+  CHECKBOX: 'ApprovalCheckbox',
+  DATE: 'ApprovalDate',
+  SWITCH: 'ApprovalSwitch',
+  UPLOAD: 'ApprovalUpload',
+} as const
 
-  for (const rule of rules) {
-    if (rule.field) {
-      result.push(rule)
-    }
+/** 布局控件：只负责排版或展示文字，不参与提交与校验 */
+const LAYOUT_WIDGET_NAMES = new Set(['text', 'row', 'subtable'])
 
-    if (Array.isArray(rule.children) && rule.children.length > 0) {
-      result.push(...flattenApprovalRules(rule.children))
+/** 空表单配置：新建模板或未保存过表单时使用 */
+export function createEmptyApprovalFormSchema(): IApprovalFormSchema {
+  return {
+    formConfig: {},
+    widgetData: [],
+  }
+}
+
+/** 递归展开控件树，返回参与提交的录入控件（布局容器只递归其子控件） */
+export function flattenApprovalWidgets(schema?: IApprovalFormSchema | null): IApprovalFormWidget[] {
+  const result: IApprovalFormWidget[] = []
+
+  const walk = (widgets?: IApprovalFormWidget[]) => {
+    for (const widget of widgets ?? []) {
+      if (!widget) {
+        continue
+      }
+
+      if (widget.name === 'row') {
+        walk(widget.children)
+        continue
+      }
+
+      if (!widget.name || LAYOUT_WIDGET_NAMES.has(widget.name)) {
+        continue
+      }
+
+      if (widget.field) {
+        result.push(widget)
+      }
+
+      if (widget.children?.length) {
+        walk(widget.children)
+      }
     }
   }
+
+  walk(schema?.widgetData)
 
   return result
 }
 
-/** 规则是否必填：form-create 把必填放在 `validate` 的任意一项里 */
-export function isApprovalRuleRequired(rule: IApprovalFormRule): boolean {
-  return (rule.validate ?? []).some(item => item.required === true)
+/** 控件是否必填 */
+export function isApprovalWidgetRequired(widget: IApprovalFormWidget): boolean {
+  return widget.required === true
 }
 
 /** 表单值是否为空：空串、空数组、null / undefined 都算未填 */
@@ -35,9 +76,9 @@ export function isApprovalValueEmpty(value: unknown): boolean {
     || (Array.isArray(value) && value.length === 0)
 }
 
-/** 根据规则的 options 把取值映射成文案 */
-function readOptionLabel(rule: IApprovalFormRule, value: unknown): string | undefined {
-  const option = (rule.options ?? []).find(item => String(item.value) === String(value))
+/** 根据控件选项把取值映射成文案 */
+function readOptionLabel(widget: IApprovalFormWidget, value: unknown): string | undefined {
+  const option = (widget.options?.options ?? []).find(item => String(item.value) === String(value))
 
   return option?.label
 }
@@ -64,14 +105,14 @@ function readAttachmentName(value: unknown): string | undefined {
  *
  * 附件列出文件名，下拉 / 单选 / 多选映射选项文案，开关显示是 / 否，其余转字符串。
  */
-export function formatApprovalRuleValue(rule: IApprovalFormRule, value?: unknown): string {
+export function formatApprovalWidgetValue(widget: IApprovalFormWidget, value?: unknown): string {
   if (isApprovalValueEmpty(value)) {
     return '-'
   }
 
-  const type = rule.type ?? 'input'
+  const type = widget.name || APPROVAL_WIDGET_NAMES.INPUT
 
-  if (type === 'upload') {
+  if (type === APPROVAL_WIDGET_NAMES.UPLOAD) {
     const files = Array.isArray(value)
       ? value
       : [value]
@@ -84,41 +125,43 @@ export function formatApprovalRuleValue(rule: IApprovalFormRule, value?: unknown
       : `${files.length} 个附件`
   }
 
-  if (type === 'switch') {
+  if (type === APPROVAL_WIDGET_NAMES.SWITCH) {
     return value ? '是' : '否'
   }
 
   if (Array.isArray(value)) {
     return value
-      .map(item => readOptionLabel(rule, item) ?? String(item))
+      .map(item => readOptionLabel(widget, item) ?? String(item))
       .join('、')
   }
 
-  return readOptionLabel(rule, value) ?? String(value)
+  return readOptionLabel(widget, value) ?? String(value)
 }
 
 /**
- * 取表单规则里的默认值：周期发起没有申请人填写，使用设计器配置的初始值。
+ * 取表单配置里的默认值：周期发起没有申请人填写，使用设计器配置的默认值。
  */
-export function getApprovalDefaultFormData(rules: IApprovalFormRule[]): IApprovalFormValue {
+export function getApprovalDefaultFormData(schema?: IApprovalFormSchema | null): IApprovalFormValue {
   const values: IApprovalFormValue = {}
 
-  for (const rule of flattenApprovalRules(rules)) {
-    if (rule.field && rule.value !== undefined && rule.value !== null) {
-      values[rule.field] = rule.value as IApprovalFormValue[string]
+  for (const widget of flattenApprovalWidgets(schema)) {
+    const defaultValue = widget.options?.defaultValue
+
+    if (widget.field && defaultValue !== undefined && defaultValue !== null) {
+      values[widget.field] = defaultValue as IApprovalFormValue[string]
     }
   }
 
   return values
 }
 
-/** 把整份表单值按规则顺序整理为展示条目 */
+/** 把整份表单值按控件顺序整理为展示条目 */
 export function formatApprovalFormValues(
-  rules: IApprovalFormRule[],
+  schema: IApprovalFormSchema,
   values: IApprovalFormValue,
 ): Array<{ title: string, text: string }> {
-  return flattenApprovalRules(rules).map(rule => ({
-    title: rule.title ?? rule.field ?? '-',
-    text: formatApprovalRuleValue(rule, values[rule.field!]),
+  return flattenApprovalWidgets(schema).map(widget => ({
+    title: widget.title || widget.field || '-',
+    text: formatApprovalWidgetValue(widget, values[widget.field]),
   }))
 }

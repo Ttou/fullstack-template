@@ -2,15 +2,15 @@
 /**
  * 审批详情抽屉：实例信息、表单内容、节点进度与流转日志。
  *
- * 数据一次拉全（`/approval/instance/:id`），模板快照里的表单定义用于把 formData 还原成可读文本；
+ * 数据一次拉全（`/approval/instance/:id`），模板快照里的表单配置用于把 formData 还原成可读文本；
  * 审批动作不在这里做，由列表页的审批弹窗负责。
  */
 import type { IApprovalMultiModeEnum } from '~shared/enums'
-import type { IApprovalFormFile, IApprovalFormRule, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
+import type { IApprovalFormFile, IApprovalFormSchema, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
 import type { ApprovalInstanceDetailResDto } from '~web/apis/globals'
 import { computed, ref } from 'vue'
 import { ApprovalMultiModeEnum } from '~shared/enums'
-import { flattenApprovalRules, formatApprovalRuleValue } from '~shared/utils'
+import { APPROVAL_WIDGET_NAMES, createEmptyApprovalFormSchema, flattenApprovalWidgets, formatApprovalWidgetValue } from '~shared/utils'
 import {
   formatTime,
   instanceStatusLabel,
@@ -35,7 +35,7 @@ const detail = ref<ApprovalInstanceDetailResDto>()
 
 /** 实例上的模板快照与表单值在接口类型里是 object，这里收口成共享类型 */
 const snapshot = computed(() => detail.value?.instance.templateSnapshot as unknown as IApprovalTemplateSnapshot | undefined)
-const formSchema = computed<IApprovalFormRule[]>(() => snapshot.value?.formSchema ?? [])
+const formSchema = computed<IApprovalFormSchema>(() => snapshot.value?.formSchema ?? createEmptyApprovalFormSchema())
 const formData = computed(() => (detail.value?.instance.formData ?? {}) as IApprovalFormValue)
 
 /** 附件控件的文件记录，供详情页生成可下载链接 */
@@ -52,11 +52,11 @@ function readFiles(value: unknown): IApprovalFormFile[] {
     && typeof (item as IApprovalFormFile).id === 'string')
 }
 
-const formEntries = computed(() => flattenApprovalRules(formSchema.value).map(rule => ({
-  title: rule.title ?? rule.field ?? '-',
-  text: formatApprovalRuleValue(rule, formData.value[rule.field!]),
-  files: rule.type === 'upload'
-    ? readFiles(formData.value[rule.field!])
+const formEntries = computed(() => flattenApprovalWidgets(formSchema.value).map(widget => ({
+  title: widget.title || widget.field || '-',
+  text: formatApprovalWidgetValue(widget, formData.value[widget.field]),
+  files: widget.name === APPROVAL_WIDGET_NAMES.UPLOAD
+    ? readFiles(formData.value[widget.field])
     : [],
 })))
 

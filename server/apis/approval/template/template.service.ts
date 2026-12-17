@@ -1,6 +1,6 @@
 import type { FilterQuery } from '@mikro-orm/mysql'
 import type { CreateApprovalTemplateReqDto, FindApprovalTemplatePageReqDto, RemoveReqDto, UpdateApprovalTemplateReqDto } from '~shared/dtos'
-import type { IApprovalFlowGraph, IApprovalFormRule, IApprovalNodeSnapshot } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeSnapshot } from '~shared/types'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
@@ -313,7 +313,7 @@ export class ApprovalTemplateService {
   }
 
   /** 表单规则序列化体积校验，避免超大 JSON 写入数据库 */
-  private assertFormSchemaSize(schema: IApprovalFormRule[]) {
+  private assertFormSchemaSize(schema: IApprovalFormSchema) {
     if (JSON.stringify(schema).length > MAX_FORM_SCHEMA_BYTES) {
       throw new BadRequestException('表单规则过大，请精简后再保存')
     }

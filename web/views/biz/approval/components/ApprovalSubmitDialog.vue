@@ -1,16 +1,18 @@
 <script setup lang="ts">
 /**
- * 发起审批弹窗：选择启用中的模板，用 form-create 渲染模板设计出的表单。
+ * 发起审批弹窗：选择启用中的模板，用 vxe-form-view 渲染模板设计出的表单。
  *
- * 表单规则由模板保存（设计器产出），这里只负责渲染、前端校验与取值；
- * 服务端会按同一份规则再做一次兜底校验。
+ * 控件由 vxe-form-view + plugin-render-element 的 El* 渲染器输出；
+ * 表单配置由模板保存（设计器产出），这里只负责渲染、前端校验与取值；
+ * 服务端会按同一份配置再做一次兜底校验。
  */
-import type { IApprovalFormRule, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
+import type { IApprovalFormSchema, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
 import type { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, SysApprovalInstanceEntityDto } from '~web/apis/globals'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, ref } from 'vue'
-import { generateId } from '~shared/utils'
-import { withApprovalUploadRules } from '../upload'
+import VxeFormView from 'vxe-design/es/form-view'
+import { APPROVAL_WIDGET_NAMES, createEmptyApprovalFormSchema, flattenApprovalWidgets, generateId } from '~shared/utils'
+import { normalizeApprovalUploadValue } from '../upload'
 
 defineOptions({
   name: 'ApprovalSubmitDialog',
@@ -28,7 +30,8 @@ const approverCandidates = ref<ApprovalApproverCandidateDto[]>([])
 const candidateLoading = ref(false)
 const selectedTemplateId = ref('')
 const title = ref('')
-const rules = ref<IApprovalFormRule[]>([])
+const formSchema = ref<IApprovalFormSchema | null>(null)
+const formData = ref<IApprovalFormValue>({})
 /** 自选节点 -> 申请人选择的审批人 */
 const nodeApproverMap = ref<Record<number, string[]>>({})
 /** 驳回后重新提交时的来源实例 */
@@ -37,22 +40,25 @@ const resubmitFromId = ref('')
 const requestId = ref('')
 /** 原模板已更新时，用户确认后才允许重新提交 */
 const confirmResubmitVersionChange = ref(false)
-const fapi = ref<{ validate: () => Promise<unknown>, formData: () => Record<string, unknown> }>()
+const formViewRef = ref<{ validate: () => Promise<Record<string, unknown> | void> }>()
 
-/** 只保留表单控件，隐藏 form-create 自带的提交 / 重置按钮 */
-const formOption = {
-  form: {
-    labelWidth: '110px',
-    labelPosition: 'right',
-  },
-  submitBtn: false,
-  resetBtn: false,
+/** 表单渲染选项：沿用横向紧凑布局，表单自己控制标题宽度 */
+const formOptions = {
+  vertical: false,
+  titleWidth: '110px',
+  titleAlign: 'right',
 }
 
 const template = computed(() => templates.value.find(item => item.id === selectedTemplateId.value))
 
 /** 当前模板里需要申请人自选审批人的节点 */
 const selfSelectNodes = computed(() => template.value?.selfSelectNodes ?? [])
+
+const hasFormFields = computed(() => flattenApprovalWidgets(formSchema.value).length > 0)
+
+function cloneSchema(schema: IApprovalFormSchema): IApprovalFormSchema {
+  return JSON.parse(JSON.stringify(schema)) as IApprovalFormSchema
+}
 
 async function loadTemplates() {
   try {
@@ -101,28 +107,14 @@ async function loadApproverCandidates(keyword = '') {
   }
 }
 
-/** 把历史表单值写进规则初始值：重新提交时回填表单内容 */
-function withFormValues(rules: IApprovalFormRule[], formData: IApprovalFormValue): IApprovalFormRule[] {
-  for (const rule of rules) {
-    if (rule.field && Object.hasOwn(formData, rule.field)) {
-      rule.value = formData[rule.field]
-    }
+/** 切换模板后替换整份配置；上传控件已直接绑定私有附件直传，这里只处理历史值回填 */
+function applyTemplateRules(formDataOverride?: IApprovalFormValue) {
+  const schema = template.value?.formSchema ?? createEmptyApprovalFormSchema()
 
-    if (rule.children?.length) {
-      withFormValues(rule.children, formData)
-    }
-  }
-
-  return rules
-}
-
-/** 切换模板后替换整份规则，form-create 会按新规则重建表单；上传规则在这里接上存储直传 */
-function applyTemplateRules(formData?: IApprovalFormValue) {
-  const baseRules = withApprovalUploadRules(template.value?.formSchema ?? [])
-
-  rules.value = formData
-    ? withFormValues(baseRules, formData)
-    : baseRules
+  formSchema.value = cloneSchema(schema)
+  formData.value = formDataOverride
+    ? { ...formDataOverride }
+    : {}
   nodeApproverMap.value = {}
 
   for (const node of selfSelectNodes.value) {
@@ -144,7 +136,8 @@ async function open() {
   templates.value = []
   approverCandidates.value = []
   selectedTemplateId.value = ''
-  rules.value = []
+  formSchema.value = null
+  formData.value = {}
   nodeApproverMap.value = {}
   await Promise.all([
     loadTemplates(),
@@ -162,7 +155,8 @@ async function openResubmit(instance: SysApprovalInstanceEntityDto) {
   templates.value = []
   approverCandidates.value = []
   selectedTemplateId.value = ''
-  rules.value = []
+  formSchema.value = null
+  formData.value = {}
   nodeApproverMap.value = {}
   await Promise.all([
     loadTemplates(),
@@ -204,13 +198,28 @@ async function openResubmit(instance: SysApprovalInstanceEntityDto) {
   }
 }
 
+/** 只收集参与提交的控件值，并归一化附件记录，过滤布局容器的临时字段 */
+function collectFormValues(): IApprovalFormValue {
+  const values: IApprovalFormValue = {}
+
+  for (const widget of flattenApprovalWidgets(formSchema.value)) {
+    const raw = formData.value[widget.field]
+
+    values[widget.field] = widget.name === APPROVAL_WIDGET_NAMES.UPLOAD
+      ? normalizeApprovalUploadValue(raw)
+      : (raw ?? null) as IApprovalFormValue[string]
+  }
+
+  return values
+}
+
 async function confirm() {
   if (!selectedTemplateId.value) {
     ElMessage.warning('请选择审批模板')
     return
   }
 
-  if (rules.value.length === 0) {
+  if (!hasFormFields.value) {
     ElMessage.warning('该模板还没有配置表单，请联系管理员')
     return
   }
@@ -222,12 +231,9 @@ async function confirm() {
     }
   }
 
-  const valid = await fapi.value
-    ?.validate()
-    .then(() => true)
-    .catch(() => false)
+  const errMap = await formViewRef.value?.validate()
 
-  if (!valid) {
+  if (errMap && Object.keys(errMap).length > 0) {
     return
   }
 
@@ -238,7 +244,7 @@ async function confirm() {
       data: {
         templateId: selectedTemplateId.value,
         title: title.value.trim() || undefined,
-        formData: (fapi.value?.formData() ?? {}) as IApprovalFormValue,
+        formData: collectFormValues() as IApprovalFormValue,
         nodeApprovers: selfSelectNodes.value.map(node => ({
           nodeOrder: node.nodeOrder,
           approverIds: nodeApproverMap.value[node.nodeOrder] ?? [],
@@ -294,11 +300,13 @@ defineExpose({
 
       <el-empty v-if="!templateLoading && templates.length === 0" description="没有可用的审批模板，请联系管理员" :image-size="60" />
 
-      <form-create
-        v-if="rules.length > 0"
-        v-model:api="fapi"
-        :rule="rules"
-        :option="formOption"
+      <VxeFormView
+        v-if="hasFormFields"
+        :key="selectedTemplateId"
+        ref="formViewRef"
+        v-model="formData"
+        :config="formSchema"
+        :form-options="formOptions"
       />
 
       <template v-if="selfSelectNodes.length > 0">

@@ -1,39 +1,69 @@
 /**
- * 审批表单规则、节点快照与表单值的类型，前后端共用。
+ * 审批表单配置、节点快照与表单值的类型，前后端共用。
  *
- * 表单由 `@form-create/designer` 设计，存储的是 form-create 规则数组；
- * 服务端只依赖规则里的 `field` / `title` / `type` / `validate` / `props` / `options`，
- * 其余字段（样式、事件、扩展属性）原样保存与透传。
+ * 表单由 vxe-design 设计器设计，存储的是 `{ formConfig, widgetData }` 配置；
+ * 服务端只依赖控件里的 `field` / `title` / `name` / `required` / `options`，
+ * 前端渲染与设计器交互逻辑由 vxe-design + plugin-render-element 负责。
  */
 import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum, IApprovalMultiModeEnum } from '../enums/approval.ts'
 import type { IApprovalFlowGraph } from './approval-flow.ts'
 
-/** form-create 规则中的校验项 */
-export interface IApprovalFormRuleValidate {
-  required?: boolean
-  message?: string
+/** vxe-design 表单布局配置（设计器样式面板产出的布局设置） */
+export interface IApprovalFormConfig {
   [key: string]: unknown
 }
 
-/** form-create 规则（设计器产出，字段结构见 form-create 文档） */
-export interface IApprovalFormRule {
-  /** 控件类型，如 input / inputNumber / select / datePicker / upload */
-  type?: string
-  /** 提交数据的键，未设置 field 的规则不参与提交与校验 */
-  field?: string
+/** 选项控件的一项配置：label 展示，value 提交 */
+export interface IApprovalFormWidgetOption {
+  label: string
+  value: string | number | boolean
+}
+
+/** 控件专属配置，按控件类型取用其中字段 */
+export interface IApprovalFormWidgetOptions {
+  placeholder?: string
+  /** 单行 / 多行文本最大长度 */
+  maxlength?: number
+  /** 数字控件范围与步长 */
+  min?: number
+  max?: number
+  step?: number
+  precision?: number
+  /** 下拉框多选 */
+  multiple?: boolean
+  /** 下拉 / 单选框 / 多选框的选项 */
+  options?: IApprovalFormWidgetOption[]
+  /** 附件最多上传数量 */
+  limit?: number
+  /** 日期控件类型：日期 / 日期时间 / 时间 */
+  dateType?: 'date' | 'datetime' | 'time'
+  /** 默认值：周期发起与条件求值使用 */
+  defaultValue?: unknown
+}
+
+/** vxe-design 控件配置（设计器产出） */
+export interface IApprovalFormWidget {
+  id: number
+  /** 提交数据的键，布局控件为空或不参与提交 */
+  field: string
   /** 控件标题 */
-  title?: string
-  name?: string
-  props?: Record<string, any>
-  validate?: IApprovalFormRuleValidate[]
-  options?: Array<{
-    label: string
-    value: string | number | boolean
-    [key: string]: unknown
-  }>
-  /** 子规则（如分组、栅格布局） */
-  children?: IApprovalFormRule[]
-  [key: string]: unknown
+  title: string
+  /** 控件类型，对应前端注册的审批控件渲染器名称 */
+  name: string
+  required: boolean
+  hidden?: boolean
+  options: IApprovalFormWidgetOptions
+  model?: {
+    update?: boolean
+    value?: unknown
+  }
+  children: IApprovalFormWidget[]
+}
+
+/** 审批表单配置：vxe-design 的 FormDesignConfig 结构 */
+export interface IApprovalFormSchema {
+  formConfig: IApprovalFormConfig
+  widgetData: IApprovalFormWidget[]
 }
 
 /** 附件控件的取值：只留文件记录 id 与展示名，附件统一存为私有文件 */
@@ -48,12 +78,12 @@ export interface IApprovalFormFile {
   uid?: number
 }
 
-/** 表单值：键为规则的 field；附件为文件记录数组（`limit` 为 1 时可能是单个记录） */
+/** 表单值：键为控件的 field；附件为文件记录数组（`limit` 为 1 时可能是单个记录） */
 export type IApprovalFormValue = Record<string, string | number | boolean | string[] | IApprovalFormFile | IApprovalFormFile[] | null>
 
 /** 节点条件：按表单值决定该节点是否参与审批，条件不满足的节点在提交时被剔除 */
 export interface IApprovalNodeCondition {
-  /** 表单字段（规则的 field） */
+  /** 表单字段（控件的 field） */
   field: string
   operator: IApprovalConditionOperatorEnum
   /** 单值比较存字符串；in / notIn 存多值；empty / notEmpty 不需要值 */
@@ -83,7 +113,7 @@ export interface IApprovalTemplateSnapshot {
   templateKey: string
   templateName: string
   version: number
-  formSchema: IApprovalFormRule[]
+  formSchema: IApprovalFormSchema
   /** 抄送人用户 ID，只知会不参与审批；早期快照可能没有该字段 */
   ccUserIds?: string[]
   nodes: IApprovalNodeSnapshot[]

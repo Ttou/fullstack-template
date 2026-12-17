@@ -9,6 +9,7 @@ import 'element-plus/theme-chalk/dark/css-vars.css'
 import 'vxe-pc-ui/lib/style.css'
 import 'vxe-table/lib/style.css'
 import '@vxe-ui/plugin-render-element/dist/style.css'
+import 'vxe-design/es/vxe-form-view/style.css'
 import './assets/styles/main.css'
 import './assets/styles/vxe-table.css'
 import './assets/styles/reset.css'
@@ -23,13 +24,13 @@ import VxeUITable from 'vxe-table'
 import VxeUIPluginRenderElement from '@vxe-ui/plugin-render-element'
 import { createApp } from 'vue'
 
-import formCreate from '@form-create/element-ui'
 import App from './App.vue'
 import { setupDirectives } from './directives'
 import { useIcons } from './hooks/useIcons'
 import { router } from './router'
 import { store } from './store'
 import { setupTelemetry } from './telemetry'
+import { registerApprovalFormWidgets } from './views/biz/approval/form-widgets'
 
 // 等待补丁就绪后再挂载，确保首个表单校验已命中缓存
 patchClassValidator()
@@ -44,8 +45,8 @@ app.use(ElementPlus)
 VxeUI.use(VxeUIPluginRenderElement)
 app.use(VxeUIBase)
 app.use(VxeUITable)
-// 审批表单由设计器产出 form-create 规则，运行时统一用 form-create 渲染
-app.use(formCreate)
+// 审批表单控件：设计器与发起页统一用 plugin-render-element 渲染 Element Plus 控件
+registerApprovalFormWidgets()
 
 app.use(store)
 app.use(router)

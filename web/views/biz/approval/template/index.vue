@@ -12,8 +12,8 @@ import { ElMessage, ElMessageBox, ElNotification, ElSwitch } from 'element-plus'
 import { computed, h, ref, useTemplateRef } from 'vue'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
-import { useGridPage, useGridSearchForm } from '~web/hooks'
-import { createActionColumn, createGridPagerConfig, createGridProxyConfig, gridCheckboxColumn, gridSeqColumn, toPayload } from '~web/utils'
+import { useDict, useGridPage, useGridSearchForm } from '~web/hooks'
+import { createActionColumn, createGridPagerConfig, createGridProxyConfig, dictToOptions, gridCheckboxColumn, gridSeqColumn, toPayload } from '~web/utils'
 import { ApprovalTemplateDrawer } from '../components'
 import { normalizeApprovalListQuery } from '../query'
 import { formatTime } from '../utils'
@@ -21,6 +21,8 @@ import { formatTime } from '../utils'
 const selectedIds = ref<string[]>([])
 const togglingId = ref('')
 const templateDrawerRef = useTemplateRef<{ open: (id?: string) => void }>('templateDrawerRef')
+const dict = useDict(['approval_category'])
+const categoryOptions = computed(() => dictToOptions(dict.value.get('approval_category')))
 
 const defaultPageInfo = {
   page: 1,
@@ -48,8 +50,12 @@ const searchItems = computed<VxeFormItemProps[]>(() => [
     field: 'category',
     title: '分类',
     itemRender: {
-      name: 'ElInput',
-      props: { placeholder: '请输入分类' },
+      name: 'ElSelect',
+      options: categoryOptions.value,
+      props: {
+        placeholder: '请选择分类',
+        clearable: true,
+      },
     },
   },
   {
@@ -84,6 +90,8 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
     field: 'category',
     title: '分类',
     align: 'center',
+    formatter: ({ cellValue }: any) =>
+      categoryOptions.value.find(item => item.value === String(cellValue))?.label ?? cellValue,
   },
   {
     field: 'version',

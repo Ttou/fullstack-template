@@ -32,8 +32,6 @@
     "@file-viewer/preset-lite": "3.4.0",
     "@file-viewer/preset-office": "3.4.0",
     "@file-viewer/vue3": "3.4.0",
-    "@form-create/designer": "3.6.0",
-    "@form-create/element-ui": "3.3.6",
     "@iconify-json/ep": "1.2.4",
     "@iconify/vue": "5.0.6",
     "@mikro-orm/core": "7.2.14",
@@ -112,6 +110,7 @@
     "vue-advanced-cropper": "2.8.9",
     "vue-router": "5.7.1",
     "vue-types": "7.1.0",
+    "vxe-design": "4.1.15",
     "vxe-pc-ui": "4.21.29",
     "vxe-table": "4.24.16",
     "yaml": "2.9.1"

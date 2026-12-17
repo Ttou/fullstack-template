@@ -1,9 +1,10 @@
-import type { IApprovalFlowGraph, IApprovalFlowNode, IApprovalFormRule, IApprovalNodeCondition } from '../../shared/types/index.ts'
+import type { IApprovalFlowGraph, IApprovalFlowNode, IApprovalFormSchema, IApprovalFormWidget, IApprovalFormWidgetOptions, IApprovalNodeCondition } from '../../shared/types/index.ts'
 import {
   ApprovalApproverTypeEnum,
   ApprovalConditionOperatorEnum,
   ApprovalMultiModeEnum,
 } from '../../shared/enums/index.ts'
+import { APPROVAL_WIDGET_NAMES } from '../../shared/utils/index.ts'
 
 /** 画布节点卡片尺寸与横向间距：与流程设计器保持一致，预置模板打开即可看到整齐布局 */
 const NODE_WIDTH = 220
@@ -23,7 +24,7 @@ export interface IApprovalTemplatePreset {
   category: string
   icon: string
   remark: string
-  formSchema: IApprovalFormRule[]
+  formSchema: IApprovalFormSchema
   flowGraph: IApprovalFlowGraph
 }
 
@@ -146,153 +147,134 @@ function buildBranchFlowGraph(options: {
   }
 }
 
-/** 单行文本 / 多行文本规则 */
+/** 预置控件：id 由 createFormSchema 统一补齐 */
+type PresetWidget = Omit<IApprovalFormWidget, 'id'>
+
+/** 包装成 vxe-design 表单配置，并给每个控件分配递增且唯一的 id */
+function createFormSchema(widgets: PresetWidget[]): IApprovalFormSchema {
+  let nextId = 1
+
+  const withId = (items: PresetWidget[]): IApprovalFormWidget[] => items.map(item => ({
+    ...item,
+    id: nextId++,
+    options: { ...item.options },
+    model: { update: false, value: null },
+    children: item.children
+      ? withId(item.children as PresetWidget[])
+      : [],
+  }))
+
+  return {
+    formConfig: {},
+    widgetData: withId(widgets),
+  }
+}
+
+/** 构造单个预置控件 */
+function createWidget(
+  field: string,
+  title: string,
+  name: string,
+  options: IApprovalFormWidgetOptions,
+  required = true,
+): PresetWidget {
+  return {
+    field,
+    title,
+    name,
+    required,
+    hidden: false,
+    options,
+    children: [],
+  }
+}
+
+/** 单行文本 / 多行文本控件 */
 function textRule(
   field: string,
   title: string,
   options: { required?: boolean, maxlength?: number, textarea?: boolean } = {},
-): IApprovalFormRule {
+): PresetWidget {
   const { required = true, maxlength = 200, textarea = false } = options
 
-  return {
-    type: 'input',
+  return createWidget(
     field,
-    name: field,
     title,
-    props: {
-      type: textarea
-        ? 'textarea'
-        : 'text',
-      maxlength,
-      showWordLimit: true,
+    textarea
+      ? APPROVAL_WIDGET_NAMES.TEXTAREA
+      : APPROVAL_WIDGET_NAMES.INPUT,
+    {
       placeholder: `请输入${title}`,
+      maxlength,
     },
-    validate: required
-      ? [
-          {
-            required: true,
-            message: `请填写${title}`,
-            trigger: 'blur',
-          },
-        ]
-      : [],
-  }
+    required,
+  )
 }
 
-/** 数值规则：服务端按 props.min / props.max 兜底校验 */
+/** 数字控件：服务端按 options.min / options.max 兜底校验 */
 function numberRule(
   field: string,
   title: string,
   options: { min?: number, max?: number, step?: number, precision?: number, required?: boolean } = {},
-): IApprovalFormRule {
+): PresetWidget {
   const { min = 0, max = 1_000_000, step = 1, precision = 0, required = true } = options
 
-  return {
-    type: 'inputNumber',
+  return createWidget(
     field,
-    name: field,
     title,
-    props: {
+    APPROVAL_WIDGET_NAMES.NUMBER,
+    {
+      placeholder: `请输入${title}`,
       min,
       max,
       step,
       precision,
-      placeholder: `请输入${title}`,
     },
-    validate: required
-      ? [
-          {
-            required: true,
-            message: `请填写${title}`,
-            trigger: 'blur',
-          },
-        ]
-      : [],
-  }
+    required,
+  )
 }
 
-/** 下拉规则：options 同时用于前端渲染与服务端取值合法性校验 */
+/** 下拉控件：options 同时用于前端渲染与服务端取值合法性校验 */
 function selectRule(
   field: string,
   title: string,
   options: Array<{ label: string, value: string }>,
   required = true,
-): IApprovalFormRule {
-  return {
-    type: 'select',
+): PresetWidget {
+  return createWidget(
     field,
-    name: field,
     title,
-    props: {
+    APPROVAL_WIDGET_NAMES.SELECT,
+    {
       placeholder: `请选择${title}`,
+      multiple: false,
+      options,
     },
-    options,
-    validate: required
-      ? [
-          {
-            required: true,
-            message: `请选择${title}`,
-            trigger: 'change',
-          },
-        ]
-      : [],
-  }
+    required,
+  )
 }
 
-/** 日期规则 */
-function dateRule(field: string, title: string): IApprovalFormRule {
-  return {
-    type: 'datePicker',
-    field,
-    name: field,
-    title,
-    props: {
-      type: 'date',
-      valueFormat: 'YYYY-MM-DD',
-      placeholder: `请选择${title}`,
-    },
-    validate: [
-      {
-        required: true,
-        message: `请选择${title}`,
-        trigger: 'change',
-      },
-    ],
-  }
+/** 日期控件 */
+function dateRule(field: string, title: string): PresetWidget {
+  return createWidget(field, title, APPROVAL_WIDGET_NAMES.DATE, {
+    dateType: 'date',
+    placeholder: `请选择${title}`,
+  })
 }
 
-/** 时间规则 */
-function timeRule(field: string, title: string): IApprovalFormRule {
-  return {
-    type: 'timePicker',
-    field,
-    name: field,
-    title,
-    props: {
-      valueFormat: 'HH:mm',
-      placeholder: `请选择${title}`,
-    },
-    validate: [
-      {
-        required: true,
-        message: `请选择${title}`,
-        trigger: 'change',
-      },
-    ],
-  }
+/** 时间控件 */
+function timeRule(field: string, title: string): PresetWidget {
+  return createWidget(field, title, APPROVAL_WIDGET_NAMES.DATE, {
+    dateType: 'time',
+    placeholder: `请选择${title}`,
+  })
 }
 
-/** 附件规则：上传实现由发起页统一注入，这里只限制数量 */
-function uploadRule(field: string, title: string, limit = 5): IApprovalFormRule {
-  return {
-    type: 'upload',
-    field,
-    name: field,
-    title,
-    props: {
-      limit,
-    },
-  }
+/** 附件控件：私有附件直传由前端上传控件统一处理，这里只限制数量 */
+function uploadRule(field: string, title: string, limit = 5): PresetWidget {
+  return createWidget(field, title, APPROVAL_WIDGET_NAMES.UPLOAD, {
+    limit,
+  }, false)
 }
 
 /**
@@ -308,7 +290,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
     category: 'hr',
     icon: 'ep:calendar',
     remark: '事假 / 病假 / 年假等请假申请，由直属主管审批',
-    formSchema: [
+    formSchema: createFormSchema([
       selectRule('leaveType', '请假类型', [
         { label: '事假', value: 'personal' },
         { label: '病假', value: 'sick' },
@@ -321,7 +303,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
       dateRule('endDate', '结束日期'),
       numberRule('days', '请假天数', { min: 0.5, max: 365, step: 0.5 }),
       textRule('reason', '请假事由', { textarea: true, maxlength: 500 }),
-    ],
+    ]),
     flowGraph: buildLinearFlowGraph([
       { id: 'leave-leader', name: '直属主管审批' },
     ]),
@@ -332,13 +314,13 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
     category: 'hr',
     icon: 'ep:clock',
     remark: '加班时长与事由登记，由直属主管审批',
-    formSchema: [
+    formSchema: createFormSchema([
       dateRule('overtimeDate', '加班日期'),
       timeRule('startTime', '开始时间'),
       timeRule('endTime', '结束时间'),
       numberRule('hours', '加班时长（小时）', { min: 0.5, max: 24, step: 0.5 }),
       textRule('reason', '加班事由', { textarea: true, maxlength: 500 }),
-    ],
+    ]),
     flowGraph: buildLinearFlowGraph([
       { id: 'overtime-leader', name: '直属主管审批' },
     ]),
@@ -349,7 +331,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
     category: 'hr',
     icon: 'ep:van',
     remark: '出差行程与预算申请，由直属主管审批',
-    formSchema: [
+    formSchema: createFormSchema([
       textRule('destination', '出差地点', { maxlength: 100 }),
       dateRule('startDate', '开始日期'),
       dateRule('endDate', '结束日期'),
@@ -362,7 +344,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
         precision: 2,
       }),
       textRule('reason', '出差事由', { textarea: true, maxlength: 500 }),
-    ],
+    ]),
     flowGraph: buildLinearFlowGraph([
       { id: 'trip-leader', name: '直属主管审批' },
     ]),
@@ -373,7 +355,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
     category: 'finance',
     icon: 'ep:money',
     remark: '报销金额大于等于 5000 元时追加财务复核',
-    formSchema: [
+    formSchema: createFormSchema([
       selectRule('expenseType', '费用类型', [
         { label: '差旅费', value: 'travel' },
         { label: '办公费', value: 'office' },
@@ -389,7 +371,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
       }),
       textRule('reason', '费用说明', { textarea: true, maxlength: 500 }),
       uploadRule('attachments', '发票附件', 5),
-    ],
+    ]),
     flowGraph: buildBranchFlowGraph({
       first: { id: 'expense-leader', name: '部门主管审批' },
       extra: { id: 'expense-finance', name: '财务复核' },
@@ -406,7 +388,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
     category: 'admin',
     icon: 'ep:stamp',
     remark: '公章 / 合同章等用印申请，部门主管审批后由用印管理员复核',
-    formSchema: [
+    formSchema: createFormSchema([
       selectRule('sealType', '印章类型', [
         { label: '公章', value: 'official' },
         { label: '合同章', value: 'contract' },
@@ -418,7 +400,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
       numberRule('copies', '用印份数', { min: 1, max: 100 }),
       textRule('reason', '用印事由', { textarea: true, maxlength: 500 }),
       uploadRule('attachments', '用印文件', 3),
-    ],
+    ]),
     flowGraph: buildLinearFlowGraph([
       { id: 'seal-leader', name: '部门主管审批' },
       { id: 'seal-admin', name: '用印管理员审批' },
@@ -430,7 +412,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
     category: 'admin',
     icon: 'ep:shopping-cart',
     remark: '采购金额大于等于 10000 元时追加采购负责人审批',
-    formSchema: [
+    formSchema: createFormSchema([
       textRule('itemName', '采购物品', { maxlength: 100 }),
       numberRule('quantity', '采购数量', { min: 1, max: 9_999 }),
       numberRule('amount', '采购金额（元）', {
@@ -441,7 +423,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
       }),
       textRule('supplier', '建议供应商', { required: false, maxlength: 100 }),
       textRule('reason', '采购事由', { textarea: true, maxlength: 500 }),
-    ],
+    ]),
     flowGraph: buildBranchFlowGraph({
       first: { id: 'purchase-leader', name: '部门主管审批' },
       extra: { id: 'purchase-owner', name: '采购负责人审批' },
@@ -458,7 +440,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
     category: 'it',
     icon: 'ep:key',
     remark: '账号开通 / 权限变更 / 权限回收，部门主管审批后由 IT 管理员处理',
-    formSchema: [
+    formSchema: createFormSchema([
       textRule('systemName', '系统 / 应用名称', { maxlength: 100 }),
       selectRule('permissionType', '权限类型', [
         { label: '账号开通', value: 'account' },
@@ -467,7 +449,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
       ]),
       numberRule('durationDays', '有效期（天）', { required: false, min: 1, max: 3_650 }),
       textRule('reason', '申请事由', { textarea: true, maxlength: 500 }),
-    ],
+    ]),
     flowGraph: buildLinearFlowGraph([
       { id: 'it-leader', name: '部门主管审批' },
       { id: 'it-admin', name: 'IT 管理员审批' },
