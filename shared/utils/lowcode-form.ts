@@ -7,6 +7,7 @@ import type {
   ILowcodeFormSchema,
   ILowcodeFormValue,
   ILowcodeFormWidget,
+  ILowcodeFormWidgetOption,
   ILowcodeListSchema,
   ILowcodeListSearchItem,
   ILowcodeListSetting,
@@ -15,12 +16,19 @@ import type {
 /** 低代码控件类型：与前端注册到 vxe-design 的渲染器名称保持一致 */
 export const LOWCODE_WIDGET_NAMES = {
   INPUT: 'LowcodeInput',
+  TEXTAREA: 'LowcodeTextarea',
   NUMBER: 'LowcodeNumber',
+  AMOUNT: 'LowcodeAmount',
   SELECT: 'LowcodeSelect',
+  TREE_SELECT: 'LowcodeTreeSelect',
   RADIO: 'LowcodeRadio',
   CHECKBOX: 'LowcodeCheckbox',
   DATE: 'LowcodeDate',
   SWITCH: 'LowcodeSwitch',
+  RATE: 'LowcodeRate',
+  SLIDER: 'LowcodeSlider',
+  UPLOAD: 'LowcodeUpload',
+  IMAGE: 'LowcodeImage',
 } as const
 
 /** 默认列表操作按钮编码，与前端注册的列表设计操作按钮渲染器一致 */
@@ -30,7 +38,7 @@ export const LOWCODE_LIST_ACTION_CODES = {
 } as const
 
 /** 布局控件：只负责排版或展示文字，不参与提交与校验 */
-const LAYOUT_WIDGET_NAMES = new Set(['text', 'row', 'subtable'])
+const LAYOUT_WIDGET_NAMES = new Set(['text', 'title', 'row', 'subtable'])
 
 export function createEmptyLowcodeFormSchema(): ILowcodeFormSchema {
   return {
@@ -122,7 +130,7 @@ export function isLowcodeValueEmpty(value: unknown): boolean {
     || (Array.isArray(value) && value.length === 0)
 }
 
-/** 控件初始值：优先默认值，多选与开关给出类型正确的空值 */
+/** 控件初始值：优先默认值，多选、上传与开关给出类型正确的空值 */
 export function getLowcodeWidgetDefaultValue(widget: ILowcodeFormWidget): unknown {
   const defaultValue = widget.options?.defaultValue
 
@@ -131,6 +139,8 @@ export function getLowcodeWidgetDefaultValue(widget: ILowcodeFormWidget): unknow
   }
 
   if (widget.name === LOWCODE_WIDGET_NAMES.CHECKBOX
+    || widget.name === LOWCODE_WIDGET_NAMES.UPLOAD
+    || widget.name === LOWCODE_WIDGET_NAMES.IMAGE
     || (widget.name === LOWCODE_WIDGET_NAMES.SELECT && widget.options?.multiple === true)) {
     return []
   }
@@ -167,13 +177,43 @@ export function pickLowcodeFormData(schema: ILowcodeFormSchema | null | undefine
   return result
 }
 
-function readOptionLabel(widget: Pick<ILowcodeFormWidget, 'options'>, value: unknown): string | undefined {
-  const option = (widget.options?.options ?? []).find(item => String(item.value) === String(value))
+/** 递归拍平选项树，兼容树形选择的嵌套 children */
+export function flattenLowcodeOptions(options?: ILowcodeFormWidgetOption[] | null): ILowcodeFormWidgetOption[] {
+  const result: ILowcodeFormWidgetOption[] = []
 
-  return option?.label
+  for (const option of options ?? []) {
+    result.push(option)
+
+    if (option.children?.length) {
+      result.push(...flattenLowcodeOptions(option.children))
+    }
+  }
+
+  return result
 }
 
-/** 把控件取值格式化成可读文本：列表单元格与详情展示共用 */
+/** 按取值递归查找选项文案 */
+export function findLowcodeOptionLabel(options: ILowcodeFormWidgetOption[] | undefined, value: unknown): string | undefined {
+  return flattenLowcodeOptions(options).find(item => String(item.value) === String(value))?.label
+}
+
+function readAttachmentName(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    return value || undefined
+  }
+
+  if (value && typeof value === 'object' && 'name' in value) {
+    const name = (value as { name?: unknown }).name
+
+    return typeof name === 'string' && name
+      ? name
+      : undefined
+  }
+
+  return undefined
+}
+
+/** 把表单值格式化成可读文本：列表单元格与详情展示共用 */
 export function formatLowcodeWidgetValue(widget: Pick<ILowcodeFormWidget, 'name' | 'options'>, value?: unknown): string {
   if (isLowcodeValueEmpty(value)) {
     return '-'
@@ -183,13 +223,26 @@ export function formatLowcodeWidgetValue(widget: Pick<ILowcodeFormWidget, 'name'
     return value ? '是' : '否'
   }
 
+  if (widget.name === LOWCODE_WIDGET_NAMES.UPLOAD || widget.name === LOWCODE_WIDGET_NAMES.IMAGE) {
+    const files = Array.isArray(value)
+      ? value
+      : [value]
+    const names = files
+      .map(readAttachmentName)
+      .filter((name): name is string => Boolean(name))
+
+    return names.length > 0
+      ? names.join('、')
+      : `${files.length} 个附件`
+  }
+
   if (Array.isArray(value)) {
     return value
-      .map(item => readOptionLabel(widget, item) ?? String(item))
+      .map(item => findLowcodeOptionLabel(widget.options?.options, item) ?? String(item))
       .join('、')
   }
 
-  return readOptionLabel(widget, value) ?? String(value)
+  return findLowcodeOptionLabel(widget.options?.options, value) ?? String(value)
 }
 
 /** 从表单控件派生列表列配置：字段、标题、隐藏状态，宽度由列表设计器维护 */
@@ -293,7 +346,7 @@ function readNumberOption(widget: ILowcodeFormWidget, key: string): number | und
 }
 
 function assertOptionsValue(widget: ILowcodeFormWidget, values: unknown[], label: string, errors: string[]) {
-  const options = widget.options?.options ?? []
+  const options = flattenLowcodeOptions(widget.options?.options)
 
   if (options.length > 0 && values.some(item => !options.some(option => String(option.value) === String(item)))) {
     errors.push(`${label}取值不正确`)
@@ -322,7 +375,10 @@ export function validateLowcodeFormData(schema: ILowcodeFormSchema, formData: IL
 
     const type = widget.name || LOWCODE_WIDGET_NAMES.INPUT
 
-    if (type === LOWCODE_WIDGET_NAMES.NUMBER) {
+    if (type === LOWCODE_WIDGET_NAMES.NUMBER
+      || type === LOWCODE_WIDGET_NAMES.AMOUNT
+      || type === LOWCODE_WIDGET_NAMES.RATE
+      || type === LOWCODE_WIDGET_NAMES.SLIDER) {
       if (typeof value !== 'number' || !Number.isFinite(value)) {
         errors.push(`${label}必须是数字`)
         continue
@@ -338,6 +394,25 @@ export function validateLowcodeFormData(schema: ILowcodeFormSchema, formData: IL
         errors.push(`${label}不能大于 ${max}`)
       }
     }
+    else if (type === LOWCODE_WIDGET_NAMES.UPLOAD || type === LOWCODE_WIDGET_NAMES.IMAGE) {
+      const files: unknown[] = Array.isArray(value)
+        ? value
+        : [value]
+      const valid = files.every(item => Boolean(item)
+        && typeof item === 'object'
+        && typeof (item as { id?: unknown }).id === 'string')
+
+      if (!valid) {
+        errors.push(`${label}格式不正确`)
+        continue
+      }
+
+      const limit = readNumberOption(widget, 'limit')
+
+      if (limit !== undefined && files.length > limit) {
+        errors.push(`${label}最多上传 ${limit} 个`)
+      }
+    }
     else if (type === LOWCODE_WIDGET_NAMES.CHECKBOX
       || (type === LOWCODE_WIDGET_NAMES.SELECT && widget.options?.multiple === true)) {
       if (!Array.isArray(value)) {
@@ -347,7 +422,9 @@ export function validateLowcodeFormData(schema: ILowcodeFormSchema, formData: IL
 
       assertOptionsValue(widget, value, label, errors)
     }
-    else if (type === LOWCODE_WIDGET_NAMES.SELECT || type === LOWCODE_WIDGET_NAMES.RADIO) {
+    else if (type === LOWCODE_WIDGET_NAMES.SELECT
+      || type === LOWCODE_WIDGET_NAMES.TREE_SELECT
+      || type === LOWCODE_WIDGET_NAMES.RADIO) {
       assertOptionsValue(widget, [value], label, errors)
     }
     else if (type === LOWCODE_WIDGET_NAMES.SWITCH) {
@@ -360,7 +437,7 @@ export function validateLowcodeFormData(schema: ILowcodeFormSchema, formData: IL
         errors.push(`${label}格式不正确`)
       }
     }
-    else if (type === LOWCODE_WIDGET_NAMES.INPUT) {
+    else if (type === LOWCODE_WIDGET_NAMES.INPUT || type === LOWCODE_WIDGET_NAMES.TEXTAREA) {
       if (typeof value !== 'string') {
         errors.push(`${label}格式不正确`)
         continue

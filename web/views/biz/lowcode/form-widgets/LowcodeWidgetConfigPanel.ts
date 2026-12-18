@@ -1,7 +1,7 @@
 import type { PropType, VNode } from 'vue'
 import type { ILowcodeFormWidget, ILowcodeFormWidgetOption } from '~shared/types'
 import { ElButton, ElInput } from 'element-plus'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref, watch } from 'vue'
 import { VxeUI } from 'vxe-pc-ui/es/ui'
 import { LOWCODE_WIDGET_NAMES } from '~shared/utils'
 
@@ -15,6 +15,11 @@ const OPTION_WIDGET_NAMES = new Set<string>([
   LOWCODE_WIDGET_NAMES.SELECT,
   LOWCODE_WIDGET_NAMES.RADIO,
   LOWCODE_WIDGET_NAMES.CHECKBOX,
+])
+
+const NUMBER_WIDGET_NAMES = new Set<string>([
+  LOWCODE_WIDGET_NAMES.NUMBER,
+  LOWCODE_WIDGET_NAMES.AMOUNT,
 ])
 
 function normalizeOptions(options: ILowcodeFormWidgetOption[] | undefined): ILowcodeFormWidgetOption[] {
@@ -31,6 +36,54 @@ function buildFieldItem(field: string, title: string, itemRender: Record<string,
     title,
     field,
     itemRender,
+  })
+}
+
+const TreeOptionsField = defineComponent({
+  name: 'LowcodeTreeOptionsField',
+  props: {
+    widget: {
+      type: Object as PropType<ILowcodeFormWidget>,
+      required: true,
+    },
+  },
+  setup(props) {
+    const text = ref(JSON.stringify(props.widget.options?.options ?? [], null, 2))
+
+    watch(() => props.widget, (widget, oldWidget) => {
+      if (widget !== oldWidget) {
+        text.value = JSON.stringify(widget.options?.options ?? [], null, 2)
+      }
+    })
+
+    function handleInput(value: string) {
+      text.value = value
+
+      try {
+        const parsed = JSON.parse(value) as unknown
+
+        if (Array.isArray(parsed)) {
+          props.widget.options.options = parsed as ILowcodeFormWidgetOption[]
+        }
+      }
+      catch {}
+    }
+
+    return () => h(ElInput, {
+      'modelValue': text.value,
+      'onUpdate:modelValue': handleInput,
+      'type': 'textarea',
+      'rows': 5,
+      'placeholder': 'JSON 树形选项，例如 [{"label":"节点1","value":"node1","children":[...]}]',
+    })
+  },
+})
+
+function buildTreeOptionsEditor(widget: ILowcodeFormWidget): VNode {
+  const FormItem = VxeUI.getComponent('VxeFormItem')
+
+  return h(FormItem, { title: '树形选项' }, {
+    default: () => h(TreeOptionsField, { widget }),
   })
 }
 
@@ -94,7 +147,16 @@ function buildDefaultValueItem(widget: ILowcodeFormWidget): VNode | null {
   const type = widget.name
   const options = widget.options ?? {}
 
-  if (type === LOWCODE_WIDGET_NAMES.NUMBER) {
+  if (type === LOWCODE_WIDGET_NAMES.UPLOAD
+    || type === LOWCODE_WIDGET_NAMES.IMAGE
+    || type === LOWCODE_WIDGET_NAMES.TREE_SELECT) {
+    return null
+  }
+
+  if (type === LOWCODE_WIDGET_NAMES.NUMBER
+    || type === LOWCODE_WIDGET_NAMES.AMOUNT
+    || type === LOWCODE_WIDGET_NAMES.RATE
+    || type === LOWCODE_WIDGET_NAMES.SLIDER) {
     return buildFieldItem('options.defaultValue', '默认值', {
       name: 'ElInputNumber',
       props: { controlsPosition: 'right', placeholder: '请输入默认值' },
@@ -170,6 +232,10 @@ export const LowcodeWidgetConfigPanel = defineComponent({
         widget.options.defaultValue = false
       }
 
+      if (type === LOWCODE_WIDGET_NAMES.RATE && widget.options.allowHalf === undefined) {
+        widget.options.allowHalf = false
+      }
+
       const items: VNode[] = [
         buildFieldItem('title', '标题', {
           name: 'ElInput',
@@ -183,8 +249,11 @@ export const LowcodeWidgetConfigPanel = defineComponent({
       ]
 
       if (type === LOWCODE_WIDGET_NAMES.INPUT
+        || type === LOWCODE_WIDGET_NAMES.TEXTAREA
         || type === LOWCODE_WIDGET_NAMES.NUMBER
+        || type === LOWCODE_WIDGET_NAMES.AMOUNT
         || type === LOWCODE_WIDGET_NAMES.SELECT
+        || type === LOWCODE_WIDGET_NAMES.TREE_SELECT
         || type === LOWCODE_WIDGET_NAMES.DATE) {
         items.push(buildFieldItem('options.placeholder', '占位提示', {
           name: 'ElInput',
@@ -192,14 +261,14 @@ export const LowcodeWidgetConfigPanel = defineComponent({
         }))
       }
 
-      if (type === LOWCODE_WIDGET_NAMES.INPUT) {
+      if (type === LOWCODE_WIDGET_NAMES.INPUT || type === LOWCODE_WIDGET_NAMES.TEXTAREA) {
         items.push(buildFieldItem('options.maxlength', '最大长度', {
           name: 'ElInputNumber',
           props: { min: 1, max: 5000, controlsPosition: 'right' },
         }))
       }
 
-      if (type === LOWCODE_WIDGET_NAMES.NUMBER) {
+      if (NUMBER_WIDGET_NAMES.has(type)) {
         items.push(
           buildFieldItem('options.min', '最小值', {
             name: 'ElInputNumber',
@@ -220,8 +289,42 @@ export const LowcodeWidgetConfigPanel = defineComponent({
         )
       }
 
+      if (type === LOWCODE_WIDGET_NAMES.SLIDER) {
+        items.push(
+          buildFieldItem('options.min', '最小值', {
+            name: 'ElInputNumber',
+            props: { controlsPosition: 'right' },
+          }),
+          buildFieldItem('options.max', '最大值', {
+            name: 'ElInputNumber',
+            props: { controlsPosition: 'right' },
+          }),
+          buildFieldItem('options.step', '步长', {
+            name: 'ElInputNumber',
+            props: { min: 0.1, controlsPosition: 'right' },
+          }),
+        )
+      }
+
+      if (type === LOWCODE_WIDGET_NAMES.RATE) {
+        items.push(
+          buildFieldItem('options.max', '最高分', {
+            name: 'ElInputNumber',
+            props: { min: 1, max: 10, controlsPosition: 'right' },
+          }),
+          buildFieldItem('options.allowHalf', '允许半星', { name: 'ElSwitch' }),
+        )
+      }
+
       if (type === LOWCODE_WIDGET_NAMES.SELECT) {
         items.push(buildFieldItem('options.multiple', '多选', { name: 'ElSwitch' }))
+      }
+
+      if (type === LOWCODE_WIDGET_NAMES.UPLOAD || type === LOWCODE_WIDGET_NAMES.IMAGE) {
+        items.push(buildFieldItem('options.limit', '最多上传', {
+          name: 'ElInputNumber',
+          props: { min: 1, max: 20, controlsPosition: 'right' },
+        }))
       }
 
       if (type === LOWCODE_WIDGET_NAMES.DATE) {
@@ -234,6 +337,10 @@ export const LowcodeWidgetConfigPanel = defineComponent({
 
       if (OPTION_WIDGET_NAMES.has(type)) {
         items.push(buildOptionsEditor(widget))
+      }
+
+      if (type === LOWCODE_WIDGET_NAMES.TREE_SELECT) {
+        items.push(buildTreeOptionsEditor(widget))
       }
 
       const defaultValueItem = buildDefaultValueItem(widget)

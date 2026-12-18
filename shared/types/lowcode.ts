@@ -13,6 +13,7 @@ export interface ILowcodeFormConfig {
 export interface ILowcodeFormWidgetOption {
   label: string
   value: string | number | boolean
+  children?: ILowcodeFormWidgetOption[]
 }
 
 export interface ILowcodeFormWidgetOptions {
@@ -25,6 +26,10 @@ export interface ILowcodeFormWidgetOptions {
   multiple?: boolean
   options?: ILowcodeFormWidgetOption[]
   dateType?: 'date' | 'datetime' | 'time'
+  /** 评分是否允许半星 */
+  allowHalf?: boolean
+  /** 上传数量上限 */
+  limit?: number
   defaultValue?: unknown
 }
 
@@ -52,7 +57,14 @@ export interface ILowcodeFormSchema {
   widgetData: ILowcodeFormWidget[]
 }
 
-export type ILowcodeFormValue = Record<string, string | number | boolean | string[] | null>
+export interface ILowcodeFormFile {
+  id: string
+  key?: string
+  name?: string
+  uid?: number
+}
+
+export type ILowcodeFormValue = Record<string, string | number | boolean | string[] | ILowcodeFormFile | ILowcodeFormFile[] | null>
 
 export interface ILowcodeListActionButton {
   name: string

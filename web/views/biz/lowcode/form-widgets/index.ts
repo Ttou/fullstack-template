@@ -9,32 +9,43 @@ import {
   ElOption,
   ElRadio,
   ElRadioGroup,
+  ElRate,
   ElSelect,
+  ElSlider,
   ElSwitch,
+  ElTreeSelect,
 } from 'element-plus'
 import { h } from 'vue'
 import { VxeUI } from 'vxe-pc-ui/es/ui'
 import { formatLowcodeWidgetValue, getLowcodeWidgetDefaultValue, LOWCODE_LIST_ACTION_CODES, LOWCODE_WIDGET_NAMES } from '~shared/utils'
+import { LowcodeUploadField } from './LowcodeUploadField'
 import { LowcodeWidgetConfigPanel } from './LowcodeWidgetConfigPanel'
 import { LowcodeWidgetView } from './LowcodeWidgetView'
 
-/** 设计器左侧控件分组：表单控件 + 基础布局 */
+/** 设计器左侧控件分组：基础控件 + 布局控件 */
 export const LOWCODE_DESIGNER_WIDGETS = [
   {
-    customGroup: '表单控件',
+    customGroup: '基础控件',
     children: [
       LOWCODE_WIDGET_NAMES.INPUT,
+      LOWCODE_WIDGET_NAMES.TEXTAREA,
       LOWCODE_WIDGET_NAMES.NUMBER,
+      LOWCODE_WIDGET_NAMES.AMOUNT,
       LOWCODE_WIDGET_NAMES.SELECT,
+      LOWCODE_WIDGET_NAMES.TREE_SELECT,
       LOWCODE_WIDGET_NAMES.RADIO,
       LOWCODE_WIDGET_NAMES.CHECKBOX,
       LOWCODE_WIDGET_NAMES.DATE,
       LOWCODE_WIDGET_NAMES.SWITCH,
+      LOWCODE_WIDGET_NAMES.RATE,
+      LOWCODE_WIDGET_NAMES.SLIDER,
+      LOWCODE_WIDGET_NAMES.UPLOAD,
+      LOWCODE_WIDGET_NAMES.IMAGE,
     ],
   },
   {
-    customGroup: '布局',
-    children: ['row', 'text'],
+    customGroup: '布局控件',
+    children: ['row', 'text', 'title'],
   },
 ]
 
@@ -46,9 +57,27 @@ function createDefaultOptions() {
   ]
 }
 
+function createDefaultTreeOptions() {
+  return [
+    {
+      label: '节点1',
+      value: 'node1',
+      children: [
+        { label: '子节点1', value: 'node1-1' },
+        { label: '子节点2', value: 'node1-2' },
+      ],
+    },
+    {
+      label: '节点2',
+      value: 'node2',
+    },
+  ]
+}
+
 interface IWidgetDefinition {
   title: string
   icon: string
+  query?: boolean
   options: () => ILowcodeFormWidgetOptions
 }
 
@@ -58,10 +87,25 @@ const WIDGET_DEFINITIONS: Record<string, IWidgetDefinition> = {
     icon: 'vxe-icon-input',
     options: () => ({ placeholder: '请输入', maxlength: 200 }),
   },
+  [LOWCODE_WIDGET_NAMES.TEXTAREA]: {
+    title: '多行文本',
+    icon: 'vxe-icon-textarea',
+    options: () => ({ placeholder: '请输入', maxlength: 500 }),
+  },
   [LOWCODE_WIDGET_NAMES.NUMBER]: {
     title: '数字',
     icon: 'vxe-icon-number',
     options: () => ({ placeholder: '请输入', step: 1 }),
+  },
+  [LOWCODE_WIDGET_NAMES.AMOUNT]: {
+    title: '金额',
+    icon: 'vxe-icon-number',
+    options: () => ({
+      placeholder: '请输入金额',
+      min: 0,
+      step: 0.01,
+      precision: 2,
+    }),
   },
   [LOWCODE_WIDGET_NAMES.SELECT]: {
     title: '下拉选择',
@@ -70,6 +114,14 @@ const WIDGET_DEFINITIONS: Record<string, IWidgetDefinition> = {
       placeholder: '请选择',
       multiple: false,
       options: createDefaultOptions(),
+    }),
+  },
+  [LOWCODE_WIDGET_NAMES.TREE_SELECT]: {
+    title: '树形选择',
+    icon: 'vxe-icon-tree-select',
+    options: () => ({
+      placeholder: '请选择',
+      options: createDefaultTreeOptions(),
     }),
   },
   [LOWCODE_WIDGET_NAMES.RADIO]: {
@@ -95,6 +147,35 @@ const WIDGET_DEFINITIONS: Record<string, IWidgetDefinition> = {
     title: '开关',
     icon: 'vxe-icon-switch',
     options: () => ({ defaultValue: false }),
+  },
+  [LOWCODE_WIDGET_NAMES.RATE]: {
+    title: '评分',
+    icon: 'vxe-icon-star',
+    query: false,
+    options: () => ({ max: 5, allowHalf: false }),
+  },
+  [LOWCODE_WIDGET_NAMES.SLIDER]: {
+    title: '滑块',
+    icon: 'vxe-icon-slider',
+    query: false,
+    options: () => ({
+      min: 0,
+      max: 100,
+      step: 1,
+      defaultValue: 0,
+    }),
+  },
+  [LOWCODE_WIDGET_NAMES.UPLOAD]: {
+    title: '上传附件',
+    icon: 'vxe-icon-file',
+    query: false,
+    options: () => ({ limit: 5 }),
+  },
+  [LOWCODE_WIDGET_NAMES.IMAGE]: {
+    title: '上传图片',
+    icon: 'vxe-icon-file-image',
+    query: false,
+    options: () => ({ limit: 5 }),
   },
 }
 
@@ -162,7 +243,18 @@ function createFormItemRender(widgetName: string) {
     }
 
     switch (widgetName) {
+      case LOWCODE_WIDGET_NAMES.TEXTAREA:
+        return [
+          h(ElInput as any, {
+            ...common,
+            type: 'textarea',
+            placeholder: options.placeholder || '请输入',
+            maxlength: readNumber(options.maxlength),
+            autosize: { minRows: 3, maxRows: 8 },
+          }),
+        ]
       case LOWCODE_WIDGET_NAMES.NUMBER:
+      case LOWCODE_WIDGET_NAMES.AMOUNT:
         return [
           h(ElInputNumber as any, {
             ...common,
@@ -187,6 +279,17 @@ function createFormItemRender(widgetName: string) {
               label: option.label,
               value: option.value,
             })),
+          }),
+        ]
+      case LOWCODE_WIDGET_NAMES.TREE_SELECT:
+        return [
+          h(ElTreeSelect as any, {
+            ...common,
+            placeholder: options.placeholder || '请选择',
+            data: options.options ?? [],
+            nodeKey: 'value',
+            props: { label: 'label', children: 'children' },
+            clearable: true,
           }),
         ]
       case LOWCODE_WIDGET_NAMES.RADIO:
@@ -217,6 +320,33 @@ function createFormItemRender(widgetName: string) {
       case LOWCODE_WIDGET_NAMES.SWITCH:
         return [
           h(ElSwitch as any, common),
+        ]
+      case LOWCODE_WIDGET_NAMES.RATE:
+        return [
+          h(ElRate as any, {
+            ...common,
+            max: readNumber(options.max) ?? 5,
+            allowHalf: options.allowHalf === true,
+          }),
+        ]
+      case LOWCODE_WIDGET_NAMES.SLIDER:
+        return [
+          h(ElSlider as any, {
+            ...common,
+            min: readNumber(options.min) ?? 0,
+            max: readNumber(options.max) ?? 100,
+            step: readNumber(options.step) ?? 1,
+          }),
+        ]
+      case LOWCODE_WIDGET_NAMES.UPLOAD:
+      case LOWCODE_WIDGET_NAMES.IMAGE:
+        return [
+          h(LowcodeUploadField as any, {
+            'modelValue': value,
+            'onUpdate:modelValue': updateValue,
+            options,
+            'image': widgetName === LOWCODE_WIDGET_NAMES.IMAGE,
+          }),
         ]
       default:
         return [
@@ -260,7 +390,7 @@ export function registerLowcodeFormWidgets() {
       createFormDesignWidgetConfig: () => ({
         title: definition.title,
         icon: definition.icon,
-        query: true,
+        query: definition.query !== false,
         options: definition.options(),
       }),
       createFormDesignWidgetFieldValue: ({ widget }: { widget: Parameters<typeof getLowcodeWidgetDefaultValue>[0] }) =>

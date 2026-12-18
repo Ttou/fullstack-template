@@ -11,7 +11,7 @@ import type { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, SysApp
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, ref } from 'vue'
 import VxeFormView from 'vxe-design/es/form-view'
-import { APPROVAL_WIDGET_NAMES, createEmptyApprovalFormSchema, flattenApprovalWidgets, generateId } from '~shared/utils'
+import { APPROVAL_WIDGET_NAMES, createEmptyApprovalFormSchema, flattenApprovalWidgets, generateId, LOWCODE_WIDGET_NAMES } from '~shared/utils'
 import { normalizeApprovalUploadValue } from '../upload'
 
 defineOptions({
@@ -205,7 +205,11 @@ function collectFormValues(): IApprovalFormValue {
   for (const widget of flattenApprovalWidgets(formSchema.value)) {
     const raw = formData.value[widget.field]
 
-    values[widget.field] = widget.name === APPROVAL_WIDGET_NAMES.UPLOAD
+    const isUpload = widget.name === APPROVAL_WIDGET_NAMES.UPLOAD
+      || widget.name === LOWCODE_WIDGET_NAMES.UPLOAD
+      || widget.name === LOWCODE_WIDGET_NAMES.IMAGE
+
+    values[widget.field] = isUpload
       ? normalizeApprovalUploadValue(raw)
       : (raw ?? null) as IApprovalFormValue[string]
   }

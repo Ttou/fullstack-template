@@ -10,7 +10,7 @@ import type { IApprovalFormFile, IApprovalFormSchema, IApprovalFormValue, IAppro
 import type { ApprovalInstanceDetailResDto } from '~web/apis/globals'
 import { computed, ref } from 'vue'
 import { ApprovalMultiModeEnum } from '~shared/enums'
-import { APPROVAL_WIDGET_NAMES, createEmptyApprovalFormSchema, flattenApprovalWidgets, formatApprovalWidgetValue } from '~shared/utils'
+import { APPROVAL_WIDGET_NAMES, createEmptyApprovalFormSchema, flattenApprovalWidgets, formatApprovalWidgetValue, LOWCODE_WIDGET_NAMES } from '~shared/utils'
 import {
   formatTime,
   instanceStatusLabel,
@@ -56,6 +56,8 @@ const formEntries = computed(() => flattenApprovalWidgets(formSchema.value).map(
   title: widget.title || widget.field || '-',
   text: formatApprovalWidgetValue(widget, formData.value[widget.field]),
   files: widget.name === APPROVAL_WIDGET_NAMES.UPLOAD
+    || widget.name === LOWCODE_WIDGET_NAMES.UPLOAD
+    || widget.name === LOWCODE_WIDGET_NAMES.IMAGE
     ? readFiles(formData.value[widget.field])
     : [],
 })))

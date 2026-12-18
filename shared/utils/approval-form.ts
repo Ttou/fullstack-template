@@ -4,7 +4,7 @@
  * 服务端校验与前端详情展示共用，避免两处各自实现一遍 vxe-design 控件解析。
  */
 import type { IApprovalFormSchema, IApprovalFormValue, IApprovalFormWidget } from '../types/approval.ts'
-import { LOWCODE_WIDGET_NAMES } from './lowcode-form.ts'
+import { findLowcodeOptionLabel, LOWCODE_WIDGET_NAMES } from './lowcode-form.ts'
 
 /** 审批控件类型：与前端注册到 vxe-design 的自定义控件名称保持一致 */
 export const APPROVAL_WIDGET_NAMES = {
@@ -79,9 +79,7 @@ export function isApprovalValueEmpty(value: unknown): boolean {
 
 /** 根据控件选项把取值映射成文案 */
 function readOptionLabel(widget: IApprovalFormWidget, value: unknown): string | undefined {
-  const option = (widget.options?.options ?? []).find(item => String(item.value) === String(value))
-
-  return option?.label
+  return findLowcodeOptionLabel(widget.options?.options, value)
 }
 
 /** 附件记录的文件名，兼容历史上直接存地址的字符串值 */
@@ -113,7 +111,9 @@ export function formatApprovalWidgetValue(widget: IApprovalFormWidget, value?: u
 
   const type = widget.name || APPROVAL_WIDGET_NAMES.INPUT
 
-  if (type === APPROVAL_WIDGET_NAMES.UPLOAD) {
+  if (type === APPROVAL_WIDGET_NAMES.UPLOAD
+    || type === LOWCODE_WIDGET_NAMES.UPLOAD
+    || type === LOWCODE_WIDGET_NAMES.IMAGE) {
     const files = Array.isArray(value)
       ? value
       : [value]

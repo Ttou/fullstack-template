@@ -1,13 +1,25 @@
 import type { IApprovalFormSchema, IApprovalFormValue, IApprovalFormWidget } from '~shared/types'
 import { BadRequestException } from '@nestjs/common'
-import { APPROVAL_WIDGET_NAMES, flattenApprovalWidgets, isApprovalValueEmpty, isApprovalWidgetRequired, LOWCODE_WIDGET_NAMES } from '~shared/utils'
+import { APPROVAL_WIDGET_NAMES, flattenApprovalWidgets, flattenLowcodeOptions, isApprovalValueEmpty, isApprovalWidgetRequired, LOWCODE_WIDGET_NAMES } from '~shared/utils'
 
-const NUMBER_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.NUMBER, LOWCODE_WIDGET_NAMES.NUMBER])
-const SELECT_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.SELECT, LOWCODE_WIDGET_NAMES.SELECT])
+const NUMBER_TYPES = new Set<string>([
+  APPROVAL_WIDGET_NAMES.NUMBER,
+  LOWCODE_WIDGET_NAMES.NUMBER,
+  LOWCODE_WIDGET_NAMES.AMOUNT,
+  LOWCODE_WIDGET_NAMES.RATE,
+  LOWCODE_WIDGET_NAMES.SLIDER,
+])
+const SELECT_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.SELECT, LOWCODE_WIDGET_NAMES.SELECT, LOWCODE_WIDGET_NAMES.TREE_SELECT])
 const CHECKBOX_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.CHECKBOX, LOWCODE_WIDGET_NAMES.CHECKBOX])
 const RADIO_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.RADIO, LOWCODE_WIDGET_NAMES.RADIO])
 const SWITCH_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.SWITCH, LOWCODE_WIDGET_NAMES.SWITCH])
-const INPUT_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.INPUT, APPROVAL_WIDGET_NAMES.TEXTAREA, LOWCODE_WIDGET_NAMES.INPUT])
+const UPLOAD_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.UPLOAD, LOWCODE_WIDGET_NAMES.UPLOAD, LOWCODE_WIDGET_NAMES.IMAGE])
+const INPUT_TYPES = new Set<string>([
+  APPROVAL_WIDGET_NAMES.INPUT,
+  APPROVAL_WIDGET_NAMES.TEXTAREA,
+  LOWCODE_WIDGET_NAMES.INPUT,
+  LOWCODE_WIDGET_NAMES.TEXTAREA,
+])
 const DATE_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.DATE, LOWCODE_WIDGET_NAMES.DATE])
 
 /** 读取控件配置里的数值参数（如 maxlength / limit / min / max） */
@@ -19,9 +31,9 @@ function readNumberOption(widget: IApprovalFormWidget, key: string): number | un
     : undefined
 }
 
-/** 校验数组取值是否都在控件选项内 */
+/** 校验数组取值是否都在控件选项内（兼容树形选择的嵌套选项） */
 function assertOptionsValue(widget: IApprovalFormWidget, values: unknown[], label: string, errors: string[]) {
-  const options = widget.options?.options ?? []
+  const options = flattenLowcodeOptions(widget.options?.options)
 
   if (options.length > 0 && values.some(item => !options.some(option => String(option.value) === String(item)))) {
     errors.push(`${label}取值不正确`)
@@ -67,7 +79,7 @@ export function validateApprovalFormData(schema: IApprovalFormSchema, formData: 
         errors.push(`${label}不能大于 ${max}`)
       }
     }
-    else if (type === APPROVAL_WIDGET_NAMES.UPLOAD) {
+    else if (UPLOAD_TYPES.has(type)) {
       // 附件值是文件记录数组；`limit` 为 1 时也可能退回单个记录，统一成数组再校验
       const files: unknown[] = Array.isArray(value)
         ? value
