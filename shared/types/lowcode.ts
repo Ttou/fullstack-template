@@ -1,0 +1,108 @@
+/**
+ * 低代码页面配置类型：表单设计（form-schema）与列表设计（list-schema），前后端共用。
+ *
+ * 结构沿用 vxe-design 的产出，原样存库；服务端只读取表单控件的
+ * `field` / `title` / `name` / `required` / `options` 做校验与清洗。
+ */
+
+/** vxe-design 表单布局配置 */
+export interface ILowcodeFormConfig {
+  [key: string]: unknown
+}
+
+export interface ILowcodeFormWidgetOption {
+  label: string
+  value: string | number | boolean
+}
+
+export interface ILowcodeFormWidgetOptions {
+  placeholder?: string
+  maxlength?: number
+  min?: number
+  max?: number
+  step?: number
+  precision?: number
+  multiple?: boolean
+  options?: ILowcodeFormWidgetOption[]
+  dateType?: 'date' | 'datetime' | 'time'
+  defaultValue?: unknown
+}
+
+/** vxe-design 表单控件配置 */
+export interface ILowcodeFormWidget {
+  id: number
+  /** 数据键，布局控件为空 */
+  field: string
+  title: string
+  /** 控件类型，对应前端注册到 vxe-design 的渲染器名称 */
+  name: string
+  required: boolean
+  hidden?: boolean
+  options: ILowcodeFormWidgetOptions
+  model?: {
+    update?: boolean
+    value?: unknown
+  }
+  children: ILowcodeFormWidget[]
+}
+
+/** 表单配置：vxe-design FormDesignConfig */
+export interface ILowcodeFormSchema {
+  formConfig: ILowcodeFormConfig
+  widgetData: ILowcodeFormWidget[]
+}
+
+export type ILowcodeFormValue = Record<string, string | number | boolean | string[] | null>
+
+export interface ILowcodeListActionButton {
+  name: string
+  icon: string
+  type: 'custom' | ''
+  classify: '' | 'cellButton' | 'toolbarButton' | 'toolbarTool'
+  status: string
+  code: string
+  permissionCode: string
+}
+
+/** 列表设置（vxe-design 列表设计的 formConfig） */
+export interface ILowcodeListSetting {
+  listView: { enabled: boolean }
+  ganttView: { enabled: boolean }
+  chartView: { enabled: boolean }
+  autoFoldFilter: boolean
+  showCheckbox: boolean | 'auto'
+  showSeq: boolean
+  showStatistics: boolean
+  mobileDefaultView: 'list' | 'gantt' | 'chart'
+  pcDefaultView: 'list' | 'gantt' | 'chart'
+  actionButtonList: ILowcodeListActionButton[]
+}
+
+export interface ILowcodeListCellRender {
+  name: string
+  props?: Record<string, unknown>
+  [key: string]: unknown
+}
+
+export interface ILowcodeListColumn {
+  field: string
+  title: string
+  visible: boolean
+  width: string | number
+  cellRender: ILowcodeListCellRender
+}
+
+export interface ILowcodeListSearchItem {
+  field: string
+  title: string
+  folding?: boolean
+  collapseNode?: boolean
+  itemRender: ILowcodeListCellRender
+}
+
+/** 列表配置：vxe-design ListDesignConfig */
+export interface ILowcodeListSchema {
+  formConfig: ILowcodeListSetting
+  searchItems: ILowcodeListSearchItem[]
+  listColumns: ILowcodeListColumn[]
+}

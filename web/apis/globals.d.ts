@@ -607,6 +607,122 @@ export interface VerifyCurrentUserPasswordReqDto {
    */
   password: string;
 }
+export interface CreateLowcodeDesignReqDto {
+  /**
+   * 页面标识
+   */
+  designKey: string;
+  /**
+   * 页面名称
+   */
+  designName: string;
+  /**
+   * 表单配置（vxe-design 表单设计器产出）
+   */
+  formSchema: object;
+  /**
+   * 列表配置（vxe-design 列表设计器产出）
+   */
+  listSchema: object;
+  /**
+   * 备注
+   */
+  remark?: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: boolean;
+}
+export interface FindLowcodeDesignPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 页面名称
+   */
+  designName?: string;
+  /**
+   * 页面标识
+   */
+  designKey?: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+}
+export interface UpdateLowcodeDesignReqDto {
+  /**
+   * 页面标识
+   */
+  designKey: string;
+  /**
+   * 页面名称
+   */
+  designName: string;
+  /**
+   * 表单配置（vxe-design 表单设计器产出）
+   */
+  formSchema: object;
+  /**
+   * 列表配置（vxe-design 列表设计器产出）
+   */
+  listSchema: object;
+  /**
+   * 备注
+   */
+  remark?: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: boolean;
+  /**
+   * ID
+   */
+  id: string;
+}
+export interface FindLowcodeRecordPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 所属页面设计 ID
+   */
+  designId: string;
+  /**
+   * 查询条件：键为表单字段，值为查询关键字
+   */
+  filters?: object;
+}
+export interface CreateLowcodeRecordReqDto {
+  /**
+   * 所属页面设计 ID
+   */
+  designId: string;
+  /**
+   * 业务数据，键为表单字段
+   */
+  data: object;
+}
+export interface UpdateLowcodeRecordReqDto {
+  /**
+   * 记录 ID
+   */
+  id: string;
+  /**
+   * 业务数据，键为表单字段
+   */
+  data: object;
+}
 export interface FindMonitorCachePageReqDto {
   /**
    * 页码
@@ -4010,6 +4126,152 @@ export interface ReadCurrentUserNoticesResDto {
    * 未读公告数
    */
   unreadTotal: number;
+}
+export interface LowcodeDesignSummaryDto {
+  /**
+   * ID
+   */
+  id: string;
+  /**
+   * 页面标识
+   */
+  designKey: string;
+  /**
+   * 页面名称
+   */
+  designName: string;
+  /**
+   * 版本号
+   */
+  version: number;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+}
+export interface FindLowcodeDesignPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: LowcodeDesignSummaryDto[];
+}
+export interface LowcodeDesignDetailResDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 页面标识
+   */
+  designKey: string;
+  /**
+   * 页面名称
+   */
+  designName: string;
+  /**
+   * 表单配置（vxe-design 表单设计器产出）
+   */
+  formSchema: object;
+  /**
+   * 列表配置（vxe-design 列表设计器产出）
+   */
+  listSchema: object;
+  /**
+   * 版本号
+   */
+  version: number;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+}
+export interface LowcodeRecordItemDto {
+  /**
+   * 记录 ID
+   */
+  id: string;
+  /**
+   * 所属页面设计 ID
+   */
+  designId: string;
+  /**
+   * 业务数据
+   */
+  data: object;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+}
+export interface FindLowcodeRecordPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: LowcodeRecordItemDto[];
 }
 export interface FindMonitorCachePageItemResDto {
   /**
@@ -8645,6 +8907,451 @@ declare global {
         'Health.ready',
         Config
       >;
+    };
+    LowcodeDesign: {
+      /**
+       * ---
+       *
+       * [POST] 新建页面设计
+       *
+       * **path:** /api/lowcode/design/create
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页面标识
+       *   designKey: string
+       *   // 页面名称
+       *   designName: string
+       *   // 表单配置（vxe-design 表单设计器产出）
+       *   formSchema: object
+       *   // 列表配置（vxe-design 列表设计器产出）
+       *   listSchema: object
+       *   // 备注
+       *   remark?: string
+       *   // 是否启用
+       *   isAvailable?: boolean
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      create<
+        Config extends Alova2MethodConfig<null> & {
+          data: CreateLowcodeDesignReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeDesign.create', Config>;
+      /**
+       * ---
+       *
+       * [POST] 查询页面设计分页列表
+       *
+       * **path:** /api/lowcode/design/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 页面名称
+       *   designName?: string
+       *   // 页面标识
+       *   designKey?: string
+       *   // 是否启用
+       *   isAvailable?: '0' | '1'
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // ID
+       *     id: string
+       *     // 页面标识
+       *     designKey: string
+       *     // 页面名称
+       *     designName: string
+       *     // 版本号
+       *     version: number
+       *     // 是否启用
+       *     isAvailable: '0' | '1'
+       *     // 备注
+       *     remark: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindLowcodeDesignPageResDto> & {
+          data: FindLowcodeDesignPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindLowcodeDesignPageResDto, 'LowcodeDesign.findPage', Config>;
+      /**
+       * ---
+       *
+       * [GET] 查询页面设计详情（含表单与列表配置）
+       *
+       * **path:** /api/lowcode/design/{id}
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 页面标识
+       *   designKey: string
+       *   // 页面名称
+       *   designName: string
+       *   // 表单配置（vxe-design 表单设计器产出）
+       *   formSchema: object
+       *   // 列表配置（vxe-design 列表设计器产出）
+       *   listSchema: object
+       *   // 版本号
+       *   version: number
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark: string | null
+       * }
+       * ```
+       */
+      findDetail<
+        Config extends Alova2MethodConfig<LowcodeDesignDetailResDto> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<LowcodeDesignDetailResDto, 'LowcodeDesign.findDetail', Config>;
+      /**
+       * ---
+       *
+       * [POST] 更新页面设计
+       *
+       * **path:** /api/lowcode/design/update
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页面标识
+       *   designKey: string
+       *   // 页面名称
+       *   designName: string
+       *   // 表单配置（vxe-design 表单设计器产出）
+       *   formSchema: object
+       *   // 列表配置（vxe-design 列表设计器产出）
+       *   listSchema: object
+       *   // 备注
+       *   remark?: string
+       *   // 是否启用
+       *   isAvailable?: boolean
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      update<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateLowcodeDesignReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeDesign.update', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除页面设计
+       *
+       * **path:** /api/lowcode/design/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeDesign.remove', Config>;
+      /**
+       * ---
+       *
+       * [PATCH] 启用 / 停用页面设计
+       *
+       * **path:** /api/lowcode/design/{id}/toggleAvailable
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      toggleAvailable<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeDesign.toggleAvailable', Config>;
+    };
+    LowcodeRecord: {
+      /**
+       * ---
+       *
+       * [POST] 查询低代码业务数据分页列表
+       *
+       * **path:** /api/lowcode/record/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 所属页面设计 ID
+       *   designId: string
+       *   // 查询条件：键为表单字段，值为查询关键字
+       *   filters?: object
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 记录 ID
+       *     id: string
+       *     // 所属页面设计 ID
+       *     designId: string
+       *     // 业务数据
+       *     data: object
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindLowcodeRecordPageResDto> & {
+          data: FindLowcodeRecordPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindLowcodeRecordPageResDto, 'LowcodeRecord.findPage', Config>;
+      /**
+       * ---
+       *
+       * [POST] 新增低代码业务数据
+       *
+       * **path:** /api/lowcode/record/create
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 所属页面设计 ID
+       *   designId: string
+       *   // 业务数据，键为表单字段
+       *   data: object
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      create<
+        Config extends Alova2MethodConfig<null> & {
+          data: CreateLowcodeRecordReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeRecord.create', Config>;
+      /**
+       * ---
+       *
+       * [POST] 更新低代码业务数据
+       *
+       * **path:** /api/lowcode/record/update
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 记录 ID
+       *   id: string
+       *   // 业务数据，键为表单字段
+       *   data: object
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      update<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateLowcodeRecordReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeRecord.update', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除低代码业务数据
+       *
+       * **path:** /api/lowcode/record/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeRecord.remove', Config>;
     };
     MonitorCache: {
       /**

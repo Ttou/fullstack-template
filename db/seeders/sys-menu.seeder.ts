@@ -1277,6 +1277,58 @@ class ApprovalLevelSeeder extends Seeder {
   }
 }
 
+/** 低代码模块：页面设计入口 + 设计/数据操作按钮 */
+class LowcodeLevelSeeder extends Seeder {
+  async run(em: EntityManager, context: Dictionary) {
+    const button = (menuKey: IPermissionEnum, orderNum: number, parentId: string) => createMenu(em, context, {
+      menuName: PermissionEnum.label(menuKey),
+      menuKey,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum,
+      isAvailable: YesOrNoEnum.YES,
+      parentId,
+    })
+
+    const lowcodeFolder = createMenu(em, context, {
+      menuName: PermissionEnum.label(PermissionEnum.LOWCODE),
+      menuKey: PermissionEnum.LOWCODE,
+      menuType: MenuTypeEnum.FOLDER,
+      orderNum: 3,
+      path: '/lowcode',
+      redirect: '/lowcode/design',
+      icon: 'ep:magic-stick',
+      isAvailable: YesOrNoEnum.YES,
+      isVisible: YesOrNoEnum.YES,
+    })
+    const designMenu = createMenu(em, context, {
+      menuName: PermissionEnum.label(PermissionEnum.LOWCODE_DESIGN),
+      menuKey: PermissionEnum.LOWCODE_DESIGN,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 1,
+      path: 'design',
+      component: 'lowcode/design',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: lowcodeFolder.id,
+    })
+
+    context.menus.push(
+      lowcodeFolder,
+      designMenu,
+      button(PermissionEnum.LOWCODE_DESIGN_FIND_PAGE, 1, designMenu.id),
+      button(PermissionEnum.LOWCODE_DESIGN_CREATE, 2, designMenu.id),
+      button(PermissionEnum.LOWCODE_DESIGN_UPDATE, 3, designMenu.id),
+      button(PermissionEnum.LOWCODE_DESIGN_REMOVE, 4, designMenu.id),
+      button(PermissionEnum.LOWCODE_RECORD_FIND_PAGE, 5, designMenu.id),
+      button(PermissionEnum.LOWCODE_RECORD_CREATE, 6, designMenu.id),
+      button(PermissionEnum.LOWCODE_RECORD_UPDATE, 7, designMenu.id),
+      button(PermissionEnum.LOWCODE_RECORD_REMOVE, 8, designMenu.id),
+    )
+  }
+}
+
 /** 菜单种子入口：先加载已有菜单，再按层级补齐缺失部分 */
 export class SysMenuSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
@@ -1293,6 +1345,7 @@ export class SysMenuSeeder extends Seeder {
       SecondLevelSeeder,
       ThirdLevelSeeder,
       ApprovalLevelSeeder,
+      LowcodeLevelSeeder,
     ], context)
   }
 }

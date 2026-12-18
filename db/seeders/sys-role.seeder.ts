@@ -4,12 +4,13 @@ import { Seeder } from '@mikro-orm/seeder'
 import { DataScopeEnum, YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysRoleEntity } from '../entities/index.ts'
 
-/** 管理端能力，普通用户角色不授予：审批模板维护、失败工作流重试、管理员改派、全部审批 */
+/** 管理端能力，普通用户角色不授予：审批模板维护、失败工作流重试、管理员改派、全部审批、低代码设计 */
 const ADMIN_ONLY_MENU_KEYS = [
   'sys.menu.approval.template',
   'sys.menu.approval.instance.retry',
   'sys.menu.approval.instance.findAll',
   'sys.menu.approval.task.reassign',
+  'sys.menu.lowcode',
 ]
 
 /**
