@@ -30,8 +30,7 @@ import { useIcons } from './hooks/useIcons'
 import { router } from './router'
 import { store } from './store'
 import { setupTelemetry } from './telemetry'
-import { registerApprovalFormWidgets } from './views/biz/approval/form-widgets'
-import { registerLowcodeFormWidgets } from './views/biz/lowcode/form-widgets'
+import { registerLowcodeRuntimeWidgets } from './views/biz/lowcode/form-widgets/runtime'
 
 // 等待补丁就绪后再挂载，确保首个表单校验已命中缓存
 patchClassValidator()
@@ -46,10 +45,8 @@ app.use(ElementPlus)
 VxeUI.use(VxeUIPluginRenderElement)
 app.use(VxeUIBase)
 app.use(VxeUITable)
-// 审批表单控件：设计器与发起页统一用 plugin-render-element 渲染 Element Plus 控件
-registerApprovalFormWidgets()
-// 低代码表单控件：低代码表单/页面与审批模板所选表单共用
-registerLowcodeFormWidgets()
+// 低代码表单控件：只注册运行时轻量渲染器，设计器配置面板在打开设计器时按需加载
+registerLowcodeRuntimeWidgets()
 
 app.use(store)
 app.use(router)

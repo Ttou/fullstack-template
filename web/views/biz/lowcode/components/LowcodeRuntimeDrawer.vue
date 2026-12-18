@@ -1,30 +1,63 @@
 <script setup lang="ts">
+import type { VxeFormItemProps } from 'vxe-pc-ui'
+import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 /**
- * 低代码数据运行态：用 VxeListView 渲染列表设计，用 VxeFormView 渲染表单设计。
+ * 低代码数据运行态：按表单 / 列表设计渲染查询、表格与新增编辑表单。
  *
  * 列表查询 / 新增 / 编辑 / 删除全部走通用低代码数据接口，字段校验由表单配置与服务端共同完成。
  */
-import type { Component } from 'vue'
-import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
-import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema } from '~shared/types'
-import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
-import { markRaw, ref, shallowRef } from 'vue'
+import type { IPermissionEnum } from '~shared/enums'
+import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodeListToolbarButton } from '~shared/types'
+import { Icon } from '@iconify/vue'
+import { ElButton, ElMessage, ElMessageBox, ElNotification } from 'element-plus'
+import { computed, h, ref, watch } from 'vue'
 import VxeFormView from 'vxe-design/es/form-view'
 import { PermissionEnum } from '~shared/enums'
-import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, createLowcodeFormDefaultData, LOWCODE_LIST_ACTION_CODES, pickLowcodeFormData, syncLowcodeListSchemaWithForm } from '~shared/utils'
+import {
+  createDefaultLowcodeListToolbarButtons,
+  createEmptyLowcodeFormSchema,
+  createEmptyLowcodeListSchema,
+  createLowcodeFormDefaultData,
+  flattenLowcodeWidgets,
+  LOWCODE_LIST_ACTION_CODES,
+  LOWCODE_LIST_TOOLBAR_ACTION_CODES,
+  normalizeLowcodeFormData,
+  pickLowcodeFormData,
+  syncLowcodeListSchemaWithForm,
+} from '~shared/utils'
+import { hasPermission } from '~web/directives'
 import { createGridPagerConfig } from '~web/utils'
-import { loadLowcodeListView } from '../form-widgets'
 
 defineOptions({
   name: 'LowcodeRuntimeDrawer',
 })
 
-interface IListViewInstance {
+interface IGridInstance {
   commitProxy: (code: string, ...args: unknown[]) => Promise<unknown>
 }
 
 interface IFormViewInstance {
   validate: () => Promise<Record<string, unknown> | void>
+}
+
+interface IRowActionMeta {
+  code: string
+  label: string
+  status: 'primary' | 'danger' | 'default'
+  permissionCode: string
+}
+
+const ROW_ACTION_META: Record<string, Omit<IRowActionMeta, 'code'>> = {
+  [LOWCODE_LIST_ACTION_CODES.EDIT]: {
+    label: '编辑',
+    status: 'primary',
+    permissionCode: PermissionEnum.LOWCODE_RECORD_UPDATE,
+  },
+  [LOWCODE_LIST_ACTION_CODES.DELETE]: {
+    label: '删除',
+    status: 'danger',
+    permissionCode: PermissionEnum.LOWCODE_RECORD_REMOVE,
+  },
 }
 
 const visible = ref(false)
@@ -33,14 +66,21 @@ const activeDesignId = ref('')
 const designName = ref('')
 const listSchema = ref<ILowcodeListSchema>(createEmptyLowcodeListSchema())
 const formSchema = ref<ILowcodeFormSchema>(createEmptyLowcodeFormSchema())
-const listViewComp = shallowRef<Component>()
-const listViewRef = ref<IListViewInstance>()
+const gridRef = ref<IGridInstance>()
 const formViewRef = ref<IFormViewInstance>()
+const gridKey = ref(0)
 
 const recordDialogVisible = ref(false)
 const recordSaving = ref(false)
 const editingId = ref('')
 const formData = ref<ILowcodeFormValue>({})
+
+const selectedRows = ref<Record<string, unknown>[]>([])
+const removingId = ref('')
+const deletingSelected = ref(false)
+const toolbarBusyCode = ref('')
+
+const searchFormData = ref<Record<string, unknown>>({})
 
 const formOptions = {
   vertical: false,
@@ -53,19 +93,194 @@ const defaultPageInfo = {
   pageSize: 20,
 }
 
+function canUsePermission(permissionCode?: string): boolean {
+  return !permissionCode || hasPermission(permissionCode as IPermissionEnum)
+}
+
 function cleanFilters(form: Record<string, unknown> | undefined) {
   return Object.fromEntries(
     Object.entries(form ?? {}).filter(([, value]) => value !== undefined && value !== null && value !== ''),
   )
 }
 
-const gridOptions: VxeGridProps = {
+const toolbarButtons = computed<ILowcodeListToolbarButton[]>(() => {
+  const configured = listSchema.value.toolbarButtons ?? createDefaultLowcodeListToolbarButtons()
+
+  return configured.filter(button => canUsePermission(button.permissionCode))
+})
+
+const selectedIds = computed(() => selectedRows.value
+  .map(row => row.id)
+  .filter((id): id is string => typeof id === 'string' && Boolean(id)))
+
+const hasBatchDelete = computed(() => toolbarButtons.value
+  .some(button => button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED))
+
+const showSelection = computed(() => {
+  const setting = listSchema.value.formConfig?.showCheckbox
+
+  if (setting === true) {
+    return true
+  }
+
+  return setting !== false && hasBatchDelete.value
+})
+
+watch(() => listSchema.value.searchItems, (items) => {
+  const next: Record<string, unknown> = {}
+
+  for (const item of items ?? []) {
+    next[item.field] = null
+  }
+
+  searchFormData.value = next
+}, { immediate: true })
+
+const searchFormConfig = computed(() => {
+  const searchItems = listSchema.value.searchItems ?? []
+
+  if (searchItems.length === 0) {
+    return undefined
+  }
+
+  const items: VxeFormItemProps[] = searchItems.map(item => ({
+    field: item.field,
+    title: item.title,
+    folding: item.folding,
+    collapseNode: item.collapseNode,
+    itemRender: item.itemRender,
+  }))
+
+  items.push({
+    field: 'active',
+    title: '',
+    folding: false,
+    collapseNode: searchItems.some(item => item.folding),
+    itemRender: {
+      name: 'VxeButtonGroup',
+      options: [
+        {
+          content: '查询',
+          icon: 'vxe-icon-search',
+          status: 'primary',
+          type: 'submit',
+        },
+        { content: '重置', icon: 'vxe-icon-repeat', type: 'reset' },
+      ],
+    },
+  })
+
+  return {
+    data: searchFormData.value,
+    items,
+  }
+})
+
+const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
+  const schema = listSchema.value
+  const columns: VxeGridPropTypes.Columns = []
+  const rowBusyId = removingId.value
+  const batchBusy = deletingSelected.value
+
+  if (schema.formConfig?.showSeq) {
+    columns.push({
+      type: 'seq',
+      field: '_seq',
+      title: '序号',
+      fixed: 'left',
+      width: 70,
+    })
+  }
+
+  if (showSelection.value) {
+    columns.push({
+      type: 'checkbox',
+      width: 48,
+      align: 'center',
+    })
+  }
+
+  for (const column of schema.listColumns ?? []) {
+    columns.push({
+      field: column.field,
+      title: column.title,
+      visible: column.visible !== false,
+      width: column.width || undefined,
+      cellRender: column.cellRender,
+    })
+  }
+
+  const actionButtons = (schema.formConfig?.actionButtonList ?? [])
+    .filter(button => !button.classify || button.classify === 'cellButton')
+    .map((button) => {
+      const meta = ROW_ACTION_META[button.code]
+
+      return meta
+        ? {
+            ...meta,
+            code: button.code,
+          }
+        : null
+    })
+    .filter((button): button is IRowActionMeta => Boolean(button))
+
+  if (actionButtons.length > 0) {
+    columns.push({
+      field: '_active',
+      title: '操作',
+      fixed: 'right',
+      minWidth: Math.max(120, actionButtons.length * 64 + 32),
+      slots: {
+        default: ({ row }) => {
+          const actionRow = row as Record<string, unknown>
+          const rowId = typeof actionRow.id === 'string'
+            ? actionRow.id
+            : ''
+          const buttons = actionButtons
+            .filter(button => canUsePermission(button.permissionCode))
+            .map(button => h(ElButton, {
+              link: true,
+              type: button.status === 'default'
+                ? undefined
+                : button.status,
+              size: 'small',
+              disabled: batchBusy || (Boolean(rowBusyId) && rowBusyId === rowId),
+              loading: button.code === LOWCODE_LIST_ACTION_CODES.DELETE && rowBusyId === rowId,
+              onClick: () => handleRowAction(actionRow, button.code),
+            }, () => button.label))
+
+          return h('div', {
+            style: {
+              display: 'flex',
+              gap: '4px',
+              alignItems: 'center',
+            },
+          }, buttons)
+        },
+      },
+    })
+  }
+
+  return columns
+})
+
+const gridProps = computed<VxeGridProps>(() => ({
   pagerConfig: createGridPagerConfig(defaultPageInfo),
-  rowConfig: { keyField: 'id', isHover: true },
-  columnConfig: { resizable: true },
+  rowConfig: {
+    keyField: 'id',
+    isHover: true,
+  },
+  columnConfig: {
+    resizable: true,
+  },
+  checkboxConfig: {
+    highlight: true,
+  },
+  columns: gridColumns.value,
+  formConfig: searchFormConfig.value,
   proxyConfig: {
     enabled: true,
-    autoLoad: false,
+    autoLoad: true,
     showLoading: true,
     showResponseMsg: false,
     form: true,
@@ -89,6 +304,8 @@ const gridOptions: VxeGridProps = {
           },
         })
 
+        selectedRows.value = []
+
         return {
           data: result.data.map(record => ({
             ...(record.data as Record<string, unknown>),
@@ -101,10 +318,14 @@ const gridOptions: VxeGridProps = {
       },
     },
   } as VxeGridPropTypes.ProxyConfig,
+}))
+
+function handleSelectionChange(params: { records?: Record<string, unknown>[] }) {
+  selectedRows.value = params.records ?? []
 }
 
 function refreshList() {
-  return listViewRef.value?.commitProxy('reload')
+  return gridRef.value?.commitProxy('reload')
 }
 
 function openRecordDialog(row?: Record<string, unknown>) {
@@ -127,7 +348,10 @@ async function submitRecord() {
 
   try {
     recordSaving.value = true
-    const data = pickLowcodeFormData(formSchema.value, formData.value)
+    const data = normalizeLowcodeFormData(
+      formSchema.value,
+      pickLowcodeFormData(formSchema.value, formData.value),
+    )
 
     if (editingId.value) {
       await Apis.LowcodeRecord.update({
@@ -154,6 +378,14 @@ async function submitRecord() {
 }
 
 async function removeRecord(row: Record<string, unknown>) {
+  const recordId = typeof row.id === 'string'
+    ? row.id
+    : ''
+
+  if (!recordId || removingId.value) {
+    return
+  }
+
   try {
     await ElMessageBox.confirm('确定删除这条数据吗？', '提示', {
       type: 'warning',
@@ -163,26 +395,68 @@ async function removeRecord(row: Record<string, unknown>) {
     return
   }
 
-  await Apis.LowcodeRecord.remove({
-    data: {
-      ids: [
-        String(row.id),
-      ],
-    },
-  })
-  ElNotification.success({
-    title: '通知',
-    message: '删除成功',
-  })
-  await refreshList()
+  try {
+    removingId.value = recordId
+    await Apis.LowcodeRecord.remove({
+      data: {
+        ids: [recordId],
+      },
+    })
+    ElNotification.success({
+      title: '通知',
+      message: '删除成功',
+    })
+    await refreshList()
+  }
+  catch {}
+  finally {
+    removingId.value = ''
+  }
 }
 
-function handleCellAction(params: Record<string, unknown>) {
-  const row = params.row as Record<string, unknown> | undefined
-  const button = params.button as { name?: string, code?: string, content?: string } | undefined
-  const code = String(button?.name ?? button?.code ?? '')
+async function removeSelectedRecords(button: ILowcodeListToolbarButton) {
+  const ids = [...selectedIds.value]
 
-  if (!row) {
+  if (ids.length === 0 || deletingSelected.value) {
+    if (ids.length === 0) {
+      ElMessage.warning('请先勾选要删除的数据')
+    }
+
+    return
+  }
+
+  const confirmText = (button.confirmText || '确定删除选中的 {count} 条数据吗？')
+    .replaceAll('{count}', String(ids.length))
+
+  try {
+    await ElMessageBox.confirm(confirmText, '提示', {
+      type: 'warning',
+    })
+  }
+  catch {
+    return
+  }
+
+  try {
+    deletingSelected.value = true
+    await Apis.LowcodeRecord.remove({
+      data: { ids },
+    })
+    selectedRows.value = []
+    ElNotification.success({
+      title: '通知',
+      message: `已删除 ${ids.length} 条数据`,
+    })
+    await refreshList()
+  }
+  catch {}
+  finally {
+    deletingSelected.value = false
+  }
+}
+
+function handleRowAction(row: Record<string, unknown>, code: string) {
+  if (deletingSelected.value || removingId.value) {
     return
   }
 
@@ -196,28 +470,57 @@ function handleCellAction(params: Record<string, unknown>) {
   }
 }
 
+async function handleToolbarButton(button: ILowcodeListToolbarButton) {
+  if (toolbarBusyCode.value) {
+    return
+  }
+
+  if (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.CREATE) {
+    openRecordDialog()
+    return
+  }
+
+  if (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED) {
+    await removeSelectedRecords(button)
+    return
+  }
+
+  if (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.REFRESH) {
+    try {
+      toolbarBusyCode.value = button.code
+      await refreshList()
+    }
+    catch {}
+    finally {
+      toolbarBusyCode.value = ''
+    }
+  }
+}
+
+let openRequestId = 0
+
 /** 打开指定设计的数据管理：加载详情并按表单字段同步一次列表配置 */
 async function open(designId: string) {
+  const requestId = ++openRequestId
+
   visible.value = true
   loading.value = true
   activeDesignId.value = designId
   designName.value = ''
   listSchema.value = createEmptyLowcodeListSchema()
   formSchema.value = createEmptyLowcodeFormSchema()
-  listViewRef.value = undefined
+  selectedRows.value = []
+  removingId.value = ''
+  deletingSelected.value = false
+  toolbarBusyCode.value = ''
 
   try {
-    const [comp, detail] = await Promise.all([
-      listViewComp.value
-        ? Promise.resolve(listViewComp.value)
-        : loadLowcodeListView(),
-      Apis.LowcodeDesign.findDetail({
-        pathParams: { id: designId },
-      }),
-    ])
+    const detail = await Apis.LowcodeDesign.findDetail({
+      pathParams: { id: designId },
+    })
 
-    if (!listViewComp.value) {
-      listViewComp.value = markRaw(comp)
+    if (requestId !== openRequestId) {
+      return
     }
 
     const nextFormSchema = (detail.formSchema ?? createEmptyLowcodeFormSchema()) as unknown as ILowcodeFormSchema
@@ -226,13 +529,18 @@ async function open(designId: string) {
     designName.value = detail.designName
     formSchema.value = nextFormSchema
     listSchema.value = syncLowcodeListSchemaWithForm(nextListSchema, nextFormSchema)
+    gridKey.value += 1
   }
   catch {
-    ElMessage.error('加载低代码页面失败')
-    visible.value = false
+    if (requestId === openRequestId) {
+      ElMessage.error('加载低代码页面失败')
+      visible.value = false
+    }
   }
   finally {
-    loading.value = false
+    if (requestId === openRequestId) {
+      loading.value = false
+    }
   }
 }
 
@@ -250,18 +558,33 @@ defineExpose({
   >
     <div v-loading="loading" class="lowcode-runtime">
       <div class="lowcode-runtime__toolbar">
-        <el-button v-permission="PermissionEnum.LOWCODE_RECORD_CREATE" type="primary" @click="openRecordDialog()">
-          新增数据
-        </el-button>
+        <el-space>
+          <ElButton
+            v-for="button in toolbarButtons"
+            :key="button.code"
+            :type="button.type || undefined"
+            :loading="toolbarBusyCode === button.code || (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED && deletingSelected)"
+            :disabled="button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED && selectedIds.length === 0"
+            @click="handleToolbarButton(button)"
+          >
+            <template v-if="button.icon" #icon>
+              <Icon :icon="button.icon" />
+            </template>
+            {{ button.name }}
+          </ElButton>
+          <span v-if="showSelection" class="lowcode-runtime__selection">
+            已选 {{ selectedIds.length }} 条
+          </span>
+        </el-space>
       </div>
       <div class="lowcode-runtime__list">
-        <component
-          :is="listViewComp"
-          v-if="listViewComp"
-          ref="listViewRef"
-          :config="listSchema"
-          :grid-options="gridOptions"
-          @cell-action="handleCellAction"
+        <vxe-grid
+          v-if="!loading"
+          :key="gridKey"
+          ref="gridRef"
+          v-bind="gridProps"
+          @checkbox-change="handleSelectionChange"
+          @checkbox-all="handleSelectionChange"
         />
       </div>
     </div>
@@ -283,12 +606,12 @@ defineExpose({
       />
       <el-empty v-else description="当前页面尚未设计表单字段" :image-size="60" />
       <template #footer>
-        <el-button @click="recordDialogVisible = false">
+        <ElButton @click="recordDialogVisible = false">
           取消
-        </el-button>
-        <el-button type="primary" :loading="recordSaving" :disabled="formSchema.widgetData.length === 0" @click="submitRecord">
+        </ElButton>
+        <ElButton type="primary" :loading="recordSaving" :disabled="flattenLowcodeWidgets(formSchema).length === 0" @click="submitRecord">
           保存
-        </el-button>
+        </ElButton>
       </template>
     </el-dialog>
   </el-drawer>
@@ -305,6 +628,11 @@ defineExpose({
 .lowcode-runtime__toolbar {
   display: flex;
   justify-content: flex-start;
+}
+
+.lowcode-runtime__selection {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 .lowcode-runtime__list {

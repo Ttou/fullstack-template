@@ -2,55 +2,33 @@
 /**
  * 低代码表单设计区：按需加载 vxe-design 表单设计器，并向父组件暴露配置读写。
  */
-import type { Component } from 'vue'
 import type { ILowcodeFormSchema } from '~shared/types'
-import { markRaw, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { ref } from 'vue'
 import { createEmptyLowcodeFormSchema } from '~shared/utils'
 import { loadLowcodeFormDesigner, LOWCODE_DESIGNER_WIDGETS } from '../form-widgets'
+import { useDesignerLoader, waitForDesigner } from './designer-loader'
 
 interface IDesignerInstance {
   getConfig: () => ILowcodeFormSchema
   reloadConfig: (config: Partial<ILowcodeFormSchema>) => Promise<unknown>
 }
 
-const designerComp = shallowRef<Component>()
 const designerRef = ref<IDesignerInstance>()
+const { designerComp } = useDesignerLoader(loadLowcodeFormDesigner)
 
 function cloneSchema(schema: ILowcodeFormSchema): ILowcodeFormSchema {
   return JSON.parse(JSON.stringify(schema)) as ILowcodeFormSchema
 }
 
-onMounted(async () => {
-  if (designerComp.value) {
-    return
-  }
-
-  const comp = await loadLowcodeFormDesigner()
-  designerComp.value = markRaw(comp)
-})
-
 function getSchema(): ILowcodeFormSchema {
   return cloneSchema(designerRef.value?.getConfig() ?? createEmptyLowcodeFormSchema())
 }
 
-/** 等待设计器实例就绪，最多等待 10 秒 */
-async function waitDesigner() {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    await nextTick()
-
-    if (designerComp.value && designerRef.value) {
-      return designerRef.value
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 100))
-  }
-
-  return undefined
-}
-
 /** 写入配置；传空时清空设计器 */
 async function setSchema(schema?: ILowcodeFormSchema | null) {
-  const editor = await waitDesigner()
+  const editor = await waitForDesigner(() => designerComp.value
+    ? designerRef.value
+    : undefined)
 
   if (!editor) {
     return

@@ -60,6 +60,9 @@ const flowPaneRef = ref<{ flush: () => IApprovalFlowGraph }>()
 const forms = ref<LowcodeFormDetailResDto[]>([])
 const formsLoading = ref(false)
 const selectedFormId = ref('')
+/** 编辑态来源表单 ID 与模板保存时记录的表单版本，用于提示表单已更新 */
+const originFormId = ref('')
+const savedFormVersion = ref<number | null>(null)
 const selectedForm = computed(() => forms.value.find(form => form.id === selectedFormId.value))
 
 /** 模板分类走字典 approval_category，保留手工输入以兼容历史分类 */
@@ -92,6 +95,8 @@ function resetForm() {
   ccUserIds.value = []
   flowGraph.value = createEmptyFlowGraph()
   selectedFormId.value = ''
+  originFormId.value = ''
+  savedFormVersion.value = null
 }
 
 async function loadForms() {
@@ -172,6 +177,8 @@ async function loadDetail(templateId: string) {
     const storedGraph = detail.flowGraph as unknown as IApprovalFlowGraph | null
 
     flowGraph.value = storedGraph ?? createEmptyFlowGraph()
+    originFormId.value = detail.formId ?? ''
+    savedFormVersion.value = detail.formVersion ?? null
     selectedFormId.value = detail.formId ?? ''
 
     if (selectedFormId.value && !forms.value.some(form => form.id === selectedFormId.value)) {
@@ -434,6 +441,9 @@ defineExpose({
             v-model:selected-form-id="selectedFormId"
             :forms="forms"
             :loading="formsLoading"
+            :origin-form-id="originFormId"
+            :saved-form-version="savedFormVersion"
+            @sync="confirm"
           />
         </el-tab-pane>
 

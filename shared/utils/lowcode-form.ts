@@ -4,6 +4,7 @@
  * 前后端共用一套控件解析逻辑；服务端校验只信任控件配置，不信任前端提交。
  */
 import type {
+  ILowcodeFormFile,
   ILowcodeFormSchema,
   ILowcodeFormValue,
   ILowcodeFormWidget,
@@ -11,25 +12,10 @@ import type {
   ILowcodeListSchema,
   ILowcodeListSearchItem,
   ILowcodeListSetting,
+  ILowcodeListToolbarButton,
 } from '../types/lowcode.ts'
-
-/** 低代码控件类型：与前端注册到 vxe-design 的渲染器名称保持一致 */
-export const LOWCODE_WIDGET_NAMES = {
-  INPUT: 'LowcodeInput',
-  TEXTAREA: 'LowcodeTextarea',
-  NUMBER: 'LowcodeNumber',
-  AMOUNT: 'LowcodeAmount',
-  SELECT: 'LowcodeSelect',
-  TREE_SELECT: 'LowcodeTreeSelect',
-  RADIO: 'LowcodeRadio',
-  CHECKBOX: 'LowcodeCheckbox',
-  DATE: 'LowcodeDate',
-  SWITCH: 'LowcodeSwitch',
-  RATE: 'LowcodeRate',
-  SLIDER: 'LowcodeSlider',
-  UPLOAD: 'LowcodeUpload',
-  IMAGE: 'LowcodeImage',
-} as const
+import { PermissionEnum } from '../enums/permission.ts'
+import { LOWCODE_WIDGET_NAMES, normalizeFormWidgetName } from './form-widget-names.ts'
 
 /** 默认列表操作按钮编码，与前端注册的列表设计操作按钮渲染器一致 */
 export const LOWCODE_LIST_ACTION_CODES = {
@@ -37,8 +23,74 @@ export const LOWCODE_LIST_ACTION_CODES = {
   DELETE: 'LowcodeDeleteAction',
 } as const
 
+/** 顶部工具栏内置动作码白名单 */
+export const LOWCODE_LIST_TOOLBAR_ACTION_CODES = {
+  CREATE: 'create',
+  DELETE_SELECTED: 'deleteSelected',
+  REFRESH: 'refresh',
+} as const
+
+export const LOWCODE_LIST_TOOLBAR_BUTTON_TYPES = [
+  '',
+  'primary',
+  'success',
+  'warning',
+  'danger',
+  'info',
+] as const
+
+/** 系统保留字段：不能作为表单字段名，避免覆盖运行态行主键与时间字段 */
+export const LOWCODE_RESERVED_FIELD_NAMES = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  '_seq',
+  '_meta',
+] as const
+
+const LOWCODE_RESERVED_FIELD_SET = new Set<string>(LOWCODE_RESERVED_FIELD_NAMES)
+
+/** 是否系统保留字段（__ 开头字段同样保留） */
+export function isLowcodeReservedField(field: string): boolean {
+  return LOWCODE_RESERVED_FIELD_SET.has(field) || field.startsWith('__')
+}
+
 /** 布局控件：只负责排版或展示文字，不参与提交与校验 */
 const LAYOUT_WIDGET_NAMES = new Set(['text', 'title', 'row', 'subtable'])
+
+/** 低代码表单设计器允许使用的控件集合（统一控件集，不含历史 Approval* 控件） */
+export const LOWCODE_ALLOWED_WIDGET_NAMES = [
+  ...Object.values(LOWCODE_WIDGET_NAMES),
+  'row',
+  'text',
+  'title',
+] as const
+
+export function createDefaultLowcodeListToolbarButtons(): ILowcodeListToolbarButton[] {
+  return [
+    {
+      code: LOWCODE_LIST_TOOLBAR_ACTION_CODES.CREATE,
+      name: '新增数据',
+      icon: 'ep:plus',
+      type: 'primary',
+      permissionCode: PermissionEnum.LOWCODE_RECORD_CREATE,
+    },
+    {
+      code: LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED,
+      name: '批量删除',
+      icon: 'ep:delete',
+      type: 'danger',
+      permissionCode: PermissionEnum.LOWCODE_RECORD_REMOVE,
+      confirmText: '确定删除选中的 {count} 条数据吗？',
+    },
+    {
+      code: LOWCODE_LIST_TOOLBAR_ACTION_CODES.REFRESH,
+      name: '刷新',
+      icon: 'ep:refresh',
+      type: '',
+    },
+  ]
+}
 
 export function createEmptyLowcodeFormSchema(): ILowcodeFormSchema {
   return {
@@ -86,6 +138,7 @@ export function createEmptyLowcodeListSchema(): ILowcodeListSchema {
     formConfig: createDefaultLowcodeListFormConfig(),
     searchItems: [],
     listColumns: [],
+    toolbarButtons: createDefaultLowcodeListToolbarButtons(),
   }
 }
 
@@ -133,19 +186,20 @@ export function isLowcodeValueEmpty(value: unknown): boolean {
 /** 控件初始值：优先默认值，多选、上传与开关给出类型正确的空值 */
 export function getLowcodeWidgetDefaultValue(widget: ILowcodeFormWidget): unknown {
   const defaultValue = widget.options?.defaultValue
+  const type = normalizeFormWidgetName(widget.name) || LOWCODE_WIDGET_NAMES.INPUT
 
   if (defaultValue !== undefined && defaultValue !== null && defaultValue !== '') {
     return defaultValue
   }
 
-  if (widget.name === LOWCODE_WIDGET_NAMES.CHECKBOX
-    || widget.name === LOWCODE_WIDGET_NAMES.UPLOAD
-    || widget.name === LOWCODE_WIDGET_NAMES.IMAGE
-    || (widget.name === LOWCODE_WIDGET_NAMES.SELECT && widget.options?.multiple === true)) {
+  if (type === LOWCODE_WIDGET_NAMES.CHECKBOX
+    || type === LOWCODE_WIDGET_NAMES.UPLOAD
+    || type === LOWCODE_WIDGET_NAMES.IMAGE
+    || (type === LOWCODE_WIDGET_NAMES.SELECT && widget.options?.multiple === true)) {
     return []
   }
 
-  if (widget.name === LOWCODE_WIDGET_NAMES.SWITCH) {
+  if (type === LOWCODE_WIDGET_NAMES.SWITCH) {
     return false
   }
 
@@ -169,12 +223,84 @@ export function pickLowcodeFormData(schema: ILowcodeFormSchema | null | undefine
   const source = data ?? {}
 
   for (const widget of flattenLowcodeWidgets(schema)) {
-    if (widget.field && widget.field in source) {
+    if (widget.field && !isLowcodeReservedField(widget.field) && widget.field in source) {
       result[widget.field] = source[widget.field] as ILowcodeFormValue[string]
     }
   }
 
   return result
+}
+
+/** 是否上传类控件（兼容历史 ApprovalUpload 名称） */
+export function isFormUploadWidgetName(name?: string | null): boolean {
+  const type = normalizeFormWidgetName(name) || LOWCODE_WIDGET_NAMES.INPUT
+
+  return type === LOWCODE_WIDGET_NAMES.UPLOAD || type === LOWCODE_WIDGET_NAMES.IMAGE
+}
+
+/** 表单配置结构校验：结构、控件类型、字段保留名与重复字段 */
+export function getLowcodeFormSchemaErrors(
+  schema: ILowcodeFormSchema | null | undefined,
+  options?: { allowedWidgetNames?: Iterable<string> },
+): string[] {
+  if (!schema || !Array.isArray(schema.widgetData)) {
+    return ['表单配置结构不正确']
+  }
+
+  const errors: string[] = []
+  const seen = new Set<string>()
+  const allowed = options?.allowedWidgetNames
+    ? new Set(options.allowedWidgetNames)
+    : null
+
+  const walk = (widgets: ILowcodeFormWidget[]) => {
+    for (const widget of widgets) {
+      if (!widget || typeof widget !== 'object') {
+        errors.push('表单控件配置不正确')
+        continue
+      }
+
+      if (!widget.name) {
+        errors.push('表单控件缺少类型')
+      }
+      else if (allowed && !allowed.has(widget.name)) {
+        errors.push(`不支持的表单控件类型：${widget.name}`)
+      }
+
+      if (typeof widget.field === 'string' && widget.field) {
+        if (isLowcodeReservedField(widget.field)) {
+          errors.push(`表单字段「${widget.field}」为系统保留字段`)
+        }
+        else if (seen.has(widget.field)) {
+          errors.push(`表单字段「${widget.field}」重复`)
+        }
+
+        seen.add(widget.field)
+      }
+
+      if (Array.isArray(widget.children)) {
+        walk(widget.children)
+      }
+    }
+  }
+
+  walk(schema.widgetData)
+
+  return errors
+}
+
+/** 把配置里的历史 Approval* 控件名统一为 Lowcode* 控件名 */
+export function normalizeLowcodeFormSchema(schema: ILowcodeFormSchema): ILowcodeFormSchema {
+  const normalizeWidgets = (widgets: ILowcodeFormWidget[]): ILowcodeFormWidget[] => widgets.map(widget => ({
+    ...widget,
+    name: normalizeFormWidgetName(widget.name) || widget.name,
+    children: normalizeWidgets(widget.children ?? []),
+  }))
+
+  return {
+    ...schema,
+    widgetData: normalizeWidgets(schema.widgetData ?? []),
+  }
 }
 
 /** 递归拍平选项树，兼容树形选择的嵌套 children */
@@ -219,11 +345,13 @@ export function formatLowcodeWidgetValue(widget: Pick<ILowcodeFormWidget, 'name'
     return '-'
   }
 
-  if (widget.name === LOWCODE_WIDGET_NAMES.SWITCH) {
+  const type = normalizeFormWidgetName(widget.name) || LOWCODE_WIDGET_NAMES.INPUT
+
+  if (type === LOWCODE_WIDGET_NAMES.SWITCH) {
     return value ? '是' : '否'
   }
 
-  if (widget.name === LOWCODE_WIDGET_NAMES.UPLOAD || widget.name === LOWCODE_WIDGET_NAMES.IMAGE) {
+  if (type === LOWCODE_WIDGET_NAMES.UPLOAD || type === LOWCODE_WIDGET_NAMES.IMAGE) {
     const files = Array.isArray(value)
       ? value
       : [value]
@@ -334,7 +462,54 @@ export function syncLowcodeListSchemaWithForm(listSchema: ILowcodeListSchema | n
     },
     searchItems: nextSearchItems,
     listColumns: nextColumns,
+    toolbarButtons: base.toolbarButtons ?? createDefaultLowcodeListToolbarButtons(),
   }
+}
+
+/** 归一化附件值：统一成文件记录数组，去掉 uid / url 等临时字段 */
+export function normalizeLowcodeFormData(schema: ILowcodeFormSchema | null | undefined, formData: ILowcodeFormValue): ILowcodeFormValue {
+  const result: ILowcodeFormValue = {
+    ...formData,
+  }
+
+  for (const widget of flattenLowcodeWidgets(schema)) {
+    if (!widget.field || !isFormUploadWidgetName(widget.name)) {
+      continue
+    }
+
+    const value = formData[widget.field]
+
+    if (value === undefined || value === null) {
+      continue
+    }
+
+    const files: unknown[] = Array.isArray(value)
+      ? value
+      : [value]
+
+    result[widget.field] = files
+      .filter((item): item is ILowcodeFormFile =>
+        Boolean(item)
+        && typeof item === 'object'
+        && typeof (item as ILowcodeFormFile).id === 'string')
+      .map((file) => {
+        const record: ILowcodeFormFile = {
+          id: file.id,
+        }
+
+        if (typeof file.key === 'string') {
+          record.key = file.key
+        }
+
+        if (typeof file.name === 'string') {
+          record.name = file.name
+        }
+
+        return record
+      })
+  }
+
+  return result
 }
 
 function readNumberOption(widget: ILowcodeFormWidget, key: string): number | undefined {
@@ -373,7 +548,7 @@ export function validateLowcodeFormData(schema: ILowcodeFormSchema, formData: IL
       continue
     }
 
-    const type = widget.name || LOWCODE_WIDGET_NAMES.INPUT
+    const type = normalizeFormWidgetName(widget.name) || LOWCODE_WIDGET_NAMES.INPUT
 
     if (type === LOWCODE_WIDGET_NAMES.NUMBER
       || type === LOWCODE_WIDGET_NAMES.AMOUNT

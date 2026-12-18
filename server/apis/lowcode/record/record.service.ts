@@ -1,41 +1,132 @@
+import type { QueryBuilder } from '@mikro-orm/mysql'
 import type { CreateLowcodeRecordReqDto, FindLowcodeRecordPageReqDto, RemoveReqDto, UpdateLowcodeRecordReqDto } from '~shared/dtos'
+import type { ILowcodeFormSchema, ILowcodeFormWidget } from '~shared/types'
+import { Buffer } from 'node:buffer'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { SysLowcodeDesignEntity, SysLowcodeRecordEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
-import { pickLowcodeFormData, validateLowcodeFormData } from '~shared/utils'
+import {
+  flattenLowcodeWidgets,
+  getLowcodeFormSchemaErrors,
+  LOWCODE_ALLOWED_WIDGET_NAMES,
+  LOWCODE_WIDGET_NAMES,
+  normalizeFormWidgetName,
+  normalizeLowcodeFormData,
+  pickLowcodeFormData,
+  validateLowcodeFormData,
+} from '~shared/utils'
 
-/** 列表查询条件：忽略空值；字符串按包含匹配，布尔 / 数字按精确匹配 */
-function filterRecords(records: SysLowcodeRecordEntity[], filters?: Record<string, unknown>) {
-  const entries = Object.entries(filters ?? {})
-    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+/** 单条业务数据最大序列化体积：防止超大 JSON 写入数据库 */
+const MAX_RECORD_BYTES = 200_000
+const NUMERIC_WIDGET_NAMES = new Set<string>([
+  LOWCODE_WIDGET_NAMES.NUMBER,
+  LOWCODE_WIDGET_NAMES.AMOUNT,
+  LOWCODE_WIDGET_NAMES.RATE,
+  LOWCODE_WIDGET_NAMES.SLIDER,
+])
 
-  if (entries.length === 0) {
-    return records
+interface ISqlFilter {
+  sql: string
+  params: unknown[]
+}
+
+function buildJsonPath(field: string): string {
+  const escaped = field.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+
+  return `$."${escaped}"`
+}
+
+/** 按控件类型生成字段查询条件：数字 / 布尔精确匹配，其余按文本包含匹配 */
+function buildFieldFilter(field: string, widget: ILowcodeFormWidget, rawValue: unknown): ISqlFilter | null {
+  const items = (Array.isArray(rawValue)
+    ? rawValue
+    : [rawValue])
+    .filter(value => value !== undefined && value !== null && value !== '')
+
+  if (items.length === 0) {
+    return null
   }
 
-  return records.filter((record) => {
-    const data = record.data as Record<string, unknown>
+  const path = buildJsonPath(field)
+  const type = normalizeFormWidgetName(widget.name) || LOWCODE_WIDGET_NAMES.INPUT
+  const numeric = NUMERIC_WIDGET_NAMES.has(type) || items.every(value => typeof value === 'number')
+  const booleanType = type === LOWCODE_WIDGET_NAMES.SWITCH || items.every(value => typeof value === 'boolean')
 
-    return entries.every(([field, filterValue]) => {
-      const actual = data[field]
+  const parts: ISqlFilter[] = items.map((item) => {
+    if (booleanType) {
+      const boolValue = typeof item === 'boolean'
+        ? item
+        : item === 'true' || item === '1' || item === 1
 
-      if (typeof filterValue === 'boolean') {
-        return Boolean(actual) === filterValue
+      return {
+        sql: `JSON_UNQUOTE(JSON_EXTRACT(r.data, ?)) = ?`,
+        params: [
+          path,
+          String(boolValue),
+        ],
+      }
+    }
+
+    if (numeric) {
+      const numValue = typeof item === 'number'
+        ? item
+        : Number(item)
+
+      if (!Number.isFinite(numValue)) {
+        return {
+          sql: '1 = 0',
+          params: [],
+        }
       }
 
-      if (typeof filterValue === 'number') {
-        return Number(actual) === filterValue
+      return {
+        sql: `CAST(JSON_UNQUOTE(JSON_EXTRACT(r.data, ?)) AS DECIMAL(30,10)) = CAST(? AS DECIMAL(30,10))`,
+        params: [path, numValue],
       }
+    }
 
-      if (Array.isArray(filterValue)) {
-        return filterValue.some(item => String(actual ?? '').toLowerCase().includes(String(item).toLowerCase()))
-      }
-
-      return String(actual ?? '').toLowerCase().includes(String(filterValue).toLowerCase())
-    })
+    return {
+      sql: `LOCATE(LOWER(?), LOWER(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(r.data, ?)), ''))) > 0`,
+      params: [
+        String(item),
+        path,
+      ],
+    }
   })
+
+  if (parts.length === 1) {
+    return parts[0]!
+  }
+
+  return {
+    sql: `(${parts.map(part => part.sql).join(' OR ')})`,
+    params: parts.flatMap(part => part.params),
+  }
+}
+
+/** 在数据库层追加过滤条件，字段只允许引用当前表单配置中的字段 */
+function appendRecordFilters(
+  qb: QueryBuilder<SysLowcodeRecordEntity>,
+  schema: ILowcodeFormSchema,
+  filters?: Record<string, unknown>,
+) {
+  const widgetMap = new Map(flattenLowcodeWidgets(schema).map(widget => [widget.field, widget]))
+
+  for (const [field, value] of Object.entries(filters ?? {})) {
+    const widget = widgetMap.get(field)
+
+    if (!widget) {
+      continue
+    }
+
+    const filter = buildFieldFilter(field, widget, value)
+
+    if (filter) {
+      qb.andWhere(filter.sql, filter.params)
+    }
+  }
 }
 
 /**
@@ -64,11 +155,25 @@ export class LowcodeRecordService {
   }
 
   private prepareData(design: SysLowcodeDesignEntity, data: Record<string, unknown>) {
-    const sanitized = pickLowcodeFormData(design.formSchema, data)
-    const errors = validateLowcodeFormData(design.formSchema, sanitized)
+    const schemaErrors = getLowcodeFormSchemaErrors(design.formSchema, {
+      allowedWidgetNames: LOWCODE_ALLOWED_WIDGET_NAMES,
+    })
+
+    if (schemaErrors.length > 0) {
+      throw new BadRequestException(`页面表单配置有误：${schemaErrors.join('；')}`)
+    }
+
+    const picked = pickLowcodeFormData(design.formSchema, data)
+    const errors = validateLowcodeFormData(design.formSchema, picked)
 
     if (errors.length > 0) {
       throw new BadRequestException(errors.join('；'))
+    }
+
+    const sanitized = normalizeLowcodeFormData(design.formSchema, picked)
+
+    if (Buffer.byteLength(JSON.stringify(sanitized), 'utf8') > MAX_RECORD_BYTES) {
+      throw new BadRequestException('单条业务数据过大，请精简后重试')
     }
 
     return sanitized
@@ -76,24 +181,31 @@ export class LowcodeRecordService {
 
   async findPage(dto: FindLowcodeRecordPageReqDto) {
     const em = this.em.fork()
-    await this.findDesign(em, dto.designId)
+    const design = await this.findDesign(em, dto.designId)
+    const qb = em.createQueryBuilder(SysLowcodeRecordEntity, 'r')
+      .select('*')
+      .where({
+        designId: dto.designId,
+        isDelete: YesOrNoEnum.NO,
+      })
 
-    const records = await em.find(SysLowcodeRecordEntity, {
-      designId: dto.designId,
-      isDelete: YesOrNoEnum.NO,
-    }, {
-      orderBy: {
+    appendRecordFilters(qb, design.formSchema, dto.filters)
+
+    const total = await qb.clone().getCount()
+    const records = await qb
+      .orderBy({
         createdAt: 'desc',
-      },
-    })
-    const filtered = filterRecords(records, dto.filters)
-    const start = (dto.page - 1) * dto.pageSize
+        id: 'desc',
+      })
+      .limit(dto.pageSize)
+      .offset((dto.page - 1) * dto.pageSize)
+      .getResultList()
 
     return {
       page: dto.page,
       pageSize: dto.pageSize,
-      total: filtered.length,
-      data: filtered.slice(start, start + dto.pageSize).map(record => ({
+      total,
+      data: records.map(record => ({
         id: record.id,
         designId: record.designId,
         data: record.data,

@@ -33,6 +33,7 @@ export class SysApprovalTemplateSeeder extends Seeder {
         category: preset.category,
         icon: preset.icon,
         formId: form.id,
+        formVersion: form.version,
         formSchema: preset.formSchema,
         flowGraph: preset.flowGraph,
         ccUserIds: [],

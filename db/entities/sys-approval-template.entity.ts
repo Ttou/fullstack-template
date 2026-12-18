@@ -27,6 +27,10 @@ export class SysApprovalTemplateEntity extends BaseEntity {
   @Property({ type: 'string', nullable: true, index: true })
   formId?: string | null
 
+  /** 保存模板时来源表单的版本号，用于提示表单已更新 */
+  @Property({ type: 'integer', nullable: true })
+  formVersion?: number | null
+
   /** 发起页图标（Iconify 名） */
   @Property({ type: 'string', length: 64, nullable: true })
   icon?: string | null

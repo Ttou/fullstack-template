@@ -6,10 +6,13 @@
  * 保留同名字段宽度 / 显隐，保存前再次同步一次，避免表单字段变更后列表配置过期。
  */
 import type { ILowcodeFormSchema, ILowcodeListSchema } from '~shared/types'
+import type { LowcodeFormDetailResDto } from '~web/apis/globals'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
-import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, flattenLowcodeWidgets, syncLowcodeListSchemaWithForm } from '~shared/utils'
+import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES, syncLowcodeListSchemaWithForm } from '~shared/utils'
+import { validateLowcodeWidgetConfigs } from '../form-widgets/config-validation'
+import { waitForDesigner } from './designer-loader'
 import LowcodeFormDesignerPane from './LowcodeFormDesignerPane.vue'
 import LowcodeListDesignerPane from './LowcodeListDesignerPane.vue'
 
@@ -43,6 +46,9 @@ const listPaneRef = ref<{
   syncFormSchema: (formSchema?: ILowcodeFormSchema | null) => Promise<void>
 }>()
 const initialSignature = ref('')
+const reusableForms = ref<LowcodeFormDetailResDto[]>([])
+const reusableFormsLoading = ref(false)
+const selectedReusableFormId = ref('')
 
 const drawerTitle = computed(() => isEdit.value
   ? '编辑低代码页面'
@@ -57,31 +63,74 @@ function resetBasicForm() {
   })
 }
 
-/** 设计器挂载后才可写入，轮询等待就绪，最多 10 秒 */
+/** 设计器挂载后才可写入 */
 async function applyFormSchema(schema?: ILowcodeFormSchema | null) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    await nextTick()
+  const target = await waitForDesigner(() => formPaneRef.value?.setSchema
+    ? formPaneRef.value
+    : undefined)
 
-    if (formPaneRef.value?.setSchema) {
-      await formPaneRef.value.setSchema(schema)
-      return
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 100))
+  if (target) {
+    await target.setSchema(schema)
   }
 }
 
 async function applyListSchema(schema?: ILowcodeListSchema | null, formSchema?: ILowcodeFormSchema | null) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    await nextTick()
+  const target = await waitForDesigner(() => listPaneRef.value?.setSchema
+    ? listPaneRef.value
+    : undefined)
 
-    if (listPaneRef.value?.setSchema) {
-      await listPaneRef.value.setSchema(schema, formSchema)
-      return
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 100))
+  if (target) {
+    await target.setSchema(schema, formSchema)
   }
+}
+
+async function loadReusableForms() {
+  try {
+    reusableFormsLoading.value = true
+    reusableForms.value = await Apis.LowcodeForm.findList()
+  }
+  catch {
+    reusableForms.value = []
+  }
+  finally {
+    reusableFormsLoading.value = false
+  }
+}
+
+/** 从全局表单设计导入配置：导入后作为当前页面的专属配置独立维护 */
+async function importReusableForm(formId: string) {
+  if (!formId) {
+    return
+  }
+
+  const form = reusableForms.value.find(item => item.id === formId)
+
+  if (!form) {
+    return
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `确定导入表单「${form.formName}」的配置吗？导入后会覆盖当前页面表单设计，并作为页面专属配置独立维护。`,
+      '导入已有表单',
+      {
+        type: 'warning',
+      },
+    )
+  }
+  catch {
+    selectedReusableFormId.value = ''
+    return
+  }
+
+  const schema = (form.formSchema ?? createEmptyLowcodeFormSchema()) as unknown as ILowcodeFormSchema
+
+  await applyFormSchema(schema)
+  selectedReusableFormId.value = ''
+  ElNotification.success({
+    title: '通知',
+    message: `已导入表单「${form.formName}」`,
+  })
 }
 
 function readFormSchema(): ILowcodeFormSchema {
@@ -166,16 +215,25 @@ function validateForm(): string | null {
     return '请填写页面名称'
   }
 
-  const fields = flattenLowcodeWidgets(readFormSchema())
+  const schema = readFormSchema()
+  const fields = flattenLowcodeWidgets(schema)
 
   if (fields.length === 0) {
     return '请在表单设计器中至少拖入一个带字段名的组件'
   }
 
-  const duplicated = fields.find((field, index) => fields.findIndex(item => item.field === field.field) !== index)
+  const schemaError = getLowcodeFormSchemaErrors(schema, {
+    allowedWidgetNames: LOWCODE_ALLOWED_WIDGET_NAMES,
+  })[0]
 
-  if (duplicated) {
-    return `表单字段「${duplicated.field}」重复，请修改字段名`
+  if (schemaError) {
+    return schemaError
+  }
+
+  const configError = validateLowcodeWidgetConfigs(schema)
+
+  if (configError) {
+    return configError
   }
 
   return null
@@ -257,8 +315,10 @@ async function open(designId?: string) {
   editId.value = designId ?? ''
   resetBasicForm()
   loadedListSchema.value = null
+  selectedReusableFormId.value = ''
   await applyFormSchema(null)
   await applyListSchema(createEmptyLowcodeListSchema(), null)
+  await loadReusableForms()
 
   try {
     loading.value = true
@@ -324,6 +384,28 @@ defineExpose({
         </el-tab-pane>
 
         <el-tab-pane label="表单设计" name="form">
+          <div class="lowcode-hint lowcode-form-source-hint">
+            页面表单配置为当前页面专属；可导入「表单设计」中的全局表单作为起点，导入后独立维护，不随全局表单更新
+          </div>
+          <div class="lowcode-form-import">
+            <span class="lowcode-hint">导入已有表单：</span>
+            <el-select
+              v-model="selectedReusableFormId"
+              filterable
+              clearable
+              :loading="reusableFormsLoading"
+              placeholder="选择要导入的表单"
+              style="width: 260px"
+              @change="(value: string) => value && importReusableForm(value)"
+            >
+              <el-option
+                v-for="form in reusableForms"
+                :key="form.id"
+                :label="`${form.formName}（${form.formKey}）`"
+                :value="form.id"
+              />
+            </el-select>
+          </div>
           <LowcodeFormDesignerPane ref="formPaneRef" />
         </el-tab-pane>
 
@@ -379,6 +461,17 @@ defineExpose({
 }
 
 .lowcode-pane__hint {
+  margin-bottom: 12px;
+}
+
+.lowcode-form-source-hint {
+  margin-bottom: 8px;
+}
+
+.lowcode-form-import {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   margin-bottom: 12px;
 }
 </style>

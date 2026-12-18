@@ -1,12 +1,13 @@
 import type { FilterQuery } from '@mikro-orm/mysql'
 import type { CreateApprovalTemplateReqDto, FindApprovalTemplatePageReqDto, RemoveReqDto, UpdateApprovalTemplateReqDto } from '~shared/dtos'
-import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeSnapshot } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeSnapshot, ILowcodeFormSchema } from '~shared/types'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { SysApprovalTemplateEntity, SysApprovalTemplateNodeEntity, SysLowcodeFormEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
 import { ApprovalApproverTypeEnum, YesOrNoEnum } from '~shared/enums'
+import { normalizeLowcodeFormSchema } from '~shared/utils'
 import { ApprovalApproverService } from '../approver.service'
 import { ApprovalPeriodicService } from '../periodic/periodic.service'
 import { collectFlowGraphCcUserIds, normalizeFlowGraphToNodeInputs } from './flow-graph.validator'
@@ -64,22 +65,43 @@ export class ApprovalTemplateService {
       },
     })
 
+    const forms = await this.em.fork().find(SysLowcodeFormEntity, {
+      id: {
+        $in: data.map(template => template.formId).filter((id): id is string => Boolean(id)),
+      },
+    }, {
+      fields: ['id', 'formKey', 'formName', 'version'],
+    })
+    const formMap = new Map(forms.map(form => [form.id, form]))
+
     return {
       page,
       pageSize,
       total,
-      data: data.map(template => ({
-        id: template.id,
-        templateKey: template.templateKey,
-        templateName: template.templateName,
-        category: template.category,
-        icon: template.icon ?? null,
-        version: template.version,
-        isAvailable: template.isAvailable,
-        remark: template.remark ?? null,
-        createdAt: template.createdAt,
-        updatedAt: template.updatedAt,
-      })),
+      data: data.map((template) => {
+        const form = template.formId
+          ? formMap.get(template.formId)
+          : undefined
+
+        return {
+          id: template.id,
+          templateKey: template.templateKey,
+          templateName: template.templateName,
+          category: template.category,
+          icon: template.icon ?? null,
+          version: template.version,
+          formId: template.formId ?? null,
+          formName: form?.formName ?? null,
+          formKey: form?.formKey ?? null,
+          formVersion: template.formVersion ?? null,
+          latestFormVersion: form?.version ?? null,
+          formOutdated: Boolean(template.formId && form && template.formVersion !== form.version),
+          isAvailable: template.isAvailable,
+          remark: template.remark ?? null,
+          createdAt: template.createdAt,
+          updatedAt: template.updatedAt,
+        }
+      }),
     }
   }
 
@@ -145,6 +167,7 @@ export class ApprovalTemplateService {
         category: dto.category,
         icon: dto.icon ?? null,
         formId: form.formId,
+        formVersion: form.formVersion,
         formSchema: form.formSchema,
         flowGraph: dto.flowGraph,
         ccUserIds,
@@ -221,6 +244,7 @@ export class ApprovalTemplateService {
         category: dto.category,
         icon: dto.icon ?? null,
         formId: form.formId,
+        formVersion: form.formVersion,
         formSchema: form.formSchema,
         flowGraph: dto.flowGraph,
         ccUserIds,
@@ -352,7 +376,7 @@ export class ApprovalTemplateService {
   /** 解析模板表单：优先按所选表单 ID 读取服务端配置，兼容直接传 formSchema 的旧调用 */
   private async resolveForm(
     dto: CreateApprovalTemplateReqDto | UpdateApprovalTemplateReqDto,
-  ): Promise<{ formId: string | null, formSchema: IApprovalFormSchema }> {
+  ): Promise<{ formId: string | null, formVersion: number | null, formSchema: IApprovalFormSchema }> {
     if (dto.formId) {
       const form = await this.em.fork().findOne(SysLowcodeFormEntity, {
         id: dto.formId,
@@ -365,14 +389,16 @@ export class ApprovalTemplateService {
 
       return {
         formId: form.id,
-        formSchema: form.formSchema as unknown as IApprovalFormSchema,
+        formVersion: form.version,
+        formSchema: normalizeLowcodeFormSchema(form.formSchema) as unknown as IApprovalFormSchema,
       }
     }
 
     if (dto.formSchema) {
       return {
         formId: null,
-        formSchema: dto.formSchema,
+        formVersion: null,
+        formSchema: normalizeLowcodeFormSchema(dto.formSchema as unknown as ILowcodeFormSchema) as unknown as IApprovalFormSchema,
       }
     }
 

@@ -2151,6 +2151,10 @@ export interface SysApprovalTemplateEntityDto {
    */
   formId: string | null;
   /**
+   * 来源表单版本号
+   */
+  formVersion: number | null;
+  /**
    * 图标
    */
   icon: string | null;
@@ -2246,6 +2250,10 @@ export interface ApprovalAvailableTemplateDto {
    * 来源表单设计 ID
    */
   formId: string | null;
+  /**
+   * 来源表单版本号
+   */
+  formVersion: number | null;
   /**
    * 图标
    */
@@ -3121,6 +3129,30 @@ export interface ApprovalTemplateSummaryDto {
    */
   version: number;
   /**
+   * 来源表单 ID
+   */
+  formId: string | null;
+  /**
+   * 来源表单名称
+   */
+  formName: string | null;
+  /**
+   * 来源表单标识
+   */
+  formKey: string | null;
+  /**
+   * 模板使用的表单版本
+   */
+  formVersion: number | null;
+  /**
+   * 来源表单当前最新版本
+   */
+  latestFormVersion: number | null;
+  /**
+   * 所引用表单是否已更新
+   */
+  formOutdated: boolean;
+  /**
    * 是否启用
    */
   isAvailable: '0' | '1';
@@ -3246,6 +3278,10 @@ export interface ApprovalTemplateDetailResDto {
    * 来源表单设计 ID
    */
   formId: string | null;
+  /**
+   * 来源表单版本号
+   */
+  formVersion: number | null;
   /**
    * 图标
    */
@@ -6087,6 +6123,18 @@ declare global {
        *     icon: string | null
        *     // 版本号
        *     version: number
+       *     // 来源表单 ID
+       *     formId: string | null
+       *     // 来源表单名称
+       *     formName: string | null
+       *     // 来源表单标识
+       *     formKey: string | null
+       *     // 模板使用的表单版本
+       *     formVersion: number | null
+       *     // 来源表单当前最新版本
+       *     latestFormVersion: number | null
+       *     // 所引用表单是否已更新
+       *     formOutdated: boolean
        *     // 是否启用
        *     isAvailable: '0' | '1'
        *     // 备注
@@ -6136,6 +6184,8 @@ declare global {
        *   category: string
        *   // 来源表单设计 ID
        *   formId: string | null
+       *   // 来源表单版本号
+       *   formVersion: number | null
        *   // 图标
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）
@@ -6208,6 +6258,8 @@ declare global {
        *   category: string
        *   // 来源表单设计 ID
        *   formId: string | null
+       *   // 来源表单版本号
+       *   formVersion: number | null
        *   // 图标
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）
@@ -6442,6 +6494,8 @@ declare global {
        *   category: string
        *   // 来源表单设计 ID
        *   formId: string | null
+       *   // 来源表单版本号
+       *   formVersion: number | null
        *   // 图标
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）

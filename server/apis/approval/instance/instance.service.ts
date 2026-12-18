@@ -20,7 +20,7 @@ import {
 import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/modules/context'
 import { ApprovalApproverTypeEnum, ApprovalInstanceStatusEnum, ApprovalMultiModeEnum, ApprovalTaskStatusEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
-import { advanceApprovalFlow, collectApprovalNodes, collectApprovalPath } from '~shared/utils'
+import { advanceApprovalFlow, collectApprovalNodes, collectApprovalPath, normalizeApprovalFormData, pickApprovalFormData } from '~shared/utils'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
@@ -151,7 +151,13 @@ export class ApprovalInstanceService {
       }
     }
 
-    validateApprovalFormData(template.formSchema, dto.formData)
+    const rawFormData = pickApprovalFormData(template.formSchema, dto.formData)
+    validateApprovalFormData(template.formSchema, rawFormData)
+    const formData = normalizeApprovalFormData(template.formSchema, rawFormData)
+
+    if (JSON.stringify(formData).length > MAX_FORM_DATA_BYTES) {
+      throw new BadRequestException('表单内容过大，请精简后重试')
+    }
 
     const graph = template.flowGraph
 
@@ -171,7 +177,7 @@ export class ApprovalInstanceService {
     }))
 
     // 条件只依赖冻结的表单值：提交时就能确定整条路径，走不到的分支直接从快照剔除
-    const path = collectApprovalPath(graph, dto.formData)
+    const path = collectApprovalPath(graph, formData)
     const pathNodeIds = new Set(path.approvalNodes.map(node => node.id))
     const activeNodes = snapshotNodes.filter(node => pathNodeIds.has(node.nodeId))
     const skippedNodes = snapshotNodes.filter(node => !pathNodeIds.has(node.nodeId))
@@ -181,7 +187,7 @@ export class ApprovalInstanceService {
     }
 
     // 第一个审批节点之前的抄送节点在发起时直接写入
-    const initial = advanceApprovalFlow(graph, null, dto.formData)
+    const initial = advanceApprovalFlow(graph, null, formData)
     const leadingCcNodes = initial.ccNodes
     const firstNode = activeNodes.find(node => node.nodeId === initial.approvalNode?.id)
 
@@ -246,7 +252,7 @@ export class ApprovalInstanceService {
         templateId: template.id,
         templateSnapshot: snapshot,
         title,
-        formData: dto.formData,
+        formData,
         resubmitFromId: dto.resubmitFromId ?? null,
         applicantId: user.id,
         applicantDeptId: user.deptIds?.[0] ?? null,

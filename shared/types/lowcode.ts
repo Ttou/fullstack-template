@@ -76,6 +76,16 @@ export interface ILowcodeListActionButton {
   permissionCode: string
 }
 
+/** 列表顶部工具栏按钮：内置动作码 + 可选权限码 + 删除确认文案 */
+export interface ILowcodeListToolbarButton {
+  code: string
+  name: string
+  icon?: string
+  type?: '' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
+  permissionCode?: string
+  confirmText?: string
+}
+
 /** 列表设置（vxe-design 列表设计的 formConfig） */
 export interface ILowcodeListSetting {
   listView: { enabled: boolean }
@@ -117,4 +127,6 @@ export interface ILowcodeListSchema {
   formConfig: ILowcodeListSetting
   searchItems: ILowcodeListSearchItem[]
   listColumns: ILowcodeListColumn[]
+  /** 顶部工具栏按钮；未配置时按兼容默认值渲染 */
+  toolbarButtons?: ILowcodeListToolbarButton[]
 }

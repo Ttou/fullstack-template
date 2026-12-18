@@ -12,7 +12,7 @@ export const LowcodeWidgetView = defineComponent({
       default: () => ({}),
     },
     renderParams: {
-      type: Object as PropType<{ widget: ILowcodeFormWidget }>,
+      type: Object as PropType<{ widget: ILowcodeFormWidget, disabled?: boolean, readonly?: boolean }>,
       default: () => ({}) as { widget: ILowcodeFormWidget },
     },
   },
@@ -21,6 +21,7 @@ export const LowcodeWidgetView = defineComponent({
 
     return () => {
       const { widget } = props.renderParams
+      const disabled = Boolean(props.renderParams?.disabled || props.renderParams?.readonly)
 
       return h(FormItem, {
         class: ['vxe-form-design--widget-render-form-item', 'lowcode-form-widget', `widget-${widget.name}`],
@@ -30,6 +31,7 @@ export const LowcodeWidgetView = defineComponent({
           name: widget.name,
           props: {
             ...widget.options,
+            disabled,
           },
         },
       })

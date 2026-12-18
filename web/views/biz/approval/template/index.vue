@@ -8,7 +8,7 @@
 import type { VxeFormItemProps } from 'vxe-pc-ui'
 import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 import { Icon } from '@iconify/vue'
-import { ElMessage, ElMessageBox, ElNotification, ElSwitch } from 'element-plus'
+import { ElMessage, ElMessageBox, ElNotification, ElSwitch, ElTag } from 'element-plus'
 import { computed, h, ref, useTemplateRef } from 'vue'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
@@ -92,6 +92,33 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
     align: 'center',
     formatter: ({ cellValue }: any) =>
       categoryOptions.value.find(item => item.value === String(cellValue))?.label ?? cellValue,
+  },
+  {
+    field: 'formName',
+    title: '使用表单',
+    align: 'center',
+    showOverflow: 'tooltip',
+    slots: {
+      default: ({ row }: any) => {
+        if (!row.formName) {
+          return h('span', '-')
+        }
+
+        return h('div', {
+          style: {
+            display: 'flex',
+            gap: '4px',
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+        }, [
+          h('span', row.formName),
+          row.formOutdated
+            ? h(ElTag, { type: 'warning', size: 'small' }, () => '已更新')
+            : null,
+        ])
+      },
+    },
   },
   {
     field: 'version',

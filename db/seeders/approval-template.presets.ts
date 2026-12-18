@@ -4,7 +4,7 @@ import {
   ApprovalConditionOperatorEnum,
   ApprovalMultiModeEnum,
 } from '../../shared/enums/index.ts'
-import { APPROVAL_WIDGET_NAMES } from '../../shared/utils/index.ts'
+import { LOWCODE_WIDGET_NAMES } from '../../shared/utils/index.ts'
 
 /** 画布节点卡片尺寸与横向间距：与流程设计器保持一致，预置模板打开即可看到整齐布局 */
 const NODE_WIDTH = 220
@@ -201,8 +201,8 @@ function textRule(
     field,
     title,
     textarea
-      ? APPROVAL_WIDGET_NAMES.TEXTAREA
-      : APPROVAL_WIDGET_NAMES.INPUT,
+      ? LOWCODE_WIDGET_NAMES.TEXTAREA
+      : LOWCODE_WIDGET_NAMES.INPUT,
     {
       placeholder: `请输入${title}`,
       maxlength,
@@ -222,7 +222,7 @@ function numberRule(
   return createWidget(
     field,
     title,
-    APPROVAL_WIDGET_NAMES.NUMBER,
+    LOWCODE_WIDGET_NAMES.NUMBER,
     {
       placeholder: `请输入${title}`,
       min,
@@ -244,7 +244,7 @@ function selectRule(
   return createWidget(
     field,
     title,
-    APPROVAL_WIDGET_NAMES.SELECT,
+    LOWCODE_WIDGET_NAMES.SELECT,
     {
       placeholder: `请选择${title}`,
       multiple: false,
@@ -256,7 +256,7 @@ function selectRule(
 
 /** 日期控件 */
 function dateRule(field: string, title: string): PresetWidget {
-  return createWidget(field, title, APPROVAL_WIDGET_NAMES.DATE, {
+  return createWidget(field, title, LOWCODE_WIDGET_NAMES.DATE, {
     dateType: 'date',
     placeholder: `请选择${title}`,
   })
@@ -264,7 +264,7 @@ function dateRule(field: string, title: string): PresetWidget {
 
 /** 时间控件 */
 function timeRule(field: string, title: string): PresetWidget {
-  return createWidget(field, title, APPROVAL_WIDGET_NAMES.DATE, {
+  return createWidget(field, title, LOWCODE_WIDGET_NAMES.DATE, {
     dateType: 'time',
     placeholder: `请选择${title}`,
   })
@@ -272,7 +272,7 @@ function timeRule(field: string, title: string): PresetWidget {
 
 /** 附件控件：私有附件直传由前端上传控件统一处理，这里只限制数量 */
 function uploadRule(field: string, title: string, limit = 5): PresetWidget {
-  return createWidget(field, title, APPROVAL_WIDGET_NAMES.UPLOAD, {
+  return createWidget(field, title, LOWCODE_WIDGET_NAMES.UPLOAD, {
     limit,
   }, false)
 }

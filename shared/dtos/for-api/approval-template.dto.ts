@@ -57,6 +57,24 @@ export class ApprovalTemplateSummaryDto {
   @ApiProperty({ description: '版本号' })
   version!: number
 
+  @ApiProperty({ description: '来源表单 ID', type: String, nullable: true })
+  formId!: string | null
+
+  @ApiProperty({ description: '来源表单名称', type: String, nullable: true })
+  formName!: string | null
+
+  @ApiProperty({ description: '来源表单标识', type: String, nullable: true })
+  formKey!: string | null
+
+  @ApiProperty({ description: '模板使用的表单版本', type: Number, nullable: true })
+  formVersion!: number | null
+
+  @ApiProperty({ description: '来源表单当前最新版本', type: Number, nullable: true })
+  latestFormVersion!: number | null
+
+  @ApiProperty({ description: '所引用表单是否已更新' })
+  formOutdated!: boolean
+
   @ApiProperty({ description: '是否启用', enum: YesOrNoEnumMap })
   isAvailable!: string
 

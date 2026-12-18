@@ -2796,7 +2796,7 @@
       "columns": {
         "action": {
           "name": "action",
-          "type": "enum('submit','approve','reject','cancel','transfer','cc','add_signer')",
+          "type": "enum('SUBMIT','APPROVE','REJECT','CANCEL','TRANSFER','CC','ADD_SIGNER','SKIP_NODE')",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -2815,7 +2815,8 @@
             "CANCEL",
             "TRANSFER",
             "CC",
-            "ADD_SIGNER"
+            "ADD_SIGNER",
+            "SKIP_NODE"
           ],
           "mappedType": "enum"
         },
@@ -3118,7 +3119,7 @@
         },
         "is_added_signer": {
           "name": "is_added_signer",
-          "type": "enum('yes','no')",
+          "type": "enum('0','1')",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -3127,12 +3128,12 @@
           "length": null,
           "precision": null,
           "scale": null,
-          "default": "'NO'",
+          "default": "'0'",
           "comment": null,
           "collation": null,
           "enumItems": [
-            "YES",
-            "NO"
+            "0",
+            "1"
           ],
           "mappedType": "enum"
         },
@@ -3689,6 +3690,23 @@
           "precision": null,
           "scale": null,
           "default": "1",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "form_version": {
+          "name": "form_version",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],

@@ -63,7 +63,6 @@ export const LowcodeUploadField = defineComponent({
             id: record.id,
             key: record.key ?? '',
             name: record.name ?? item.name,
-            uid: item.uid,
           })
         }
       }
@@ -96,9 +95,16 @@ export const LowcodeUploadField = defineComponent({
           id: record.id,
           key: record.key ?? '',
           name: record.name || file.name,
-          uid: file.uid,
         }
         syncModel()
+      },
+      onError(error: unknown, file: UploadFile) {
+        const message = error instanceof Error
+          ? error.message
+          : ''
+        ElMessage.error(`「${file.name || '文件'}」上传失败${message
+          ? `：${message}`
+          : '，请移除后重试'}`)
       },
       onRemove(_file: UploadFile, uploadFiles: UploadUserFile[]) {
         fileList.value = uploadFiles

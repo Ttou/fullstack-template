@@ -4,9 +4,11 @@
  */
 import type { ILowcodeFormSchema } from '~shared/types'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
-import { createEmptyLowcodeFormSchema, flattenLowcodeWidgets } from '~shared/utils'
+import { createEmptyLowcodeFormSchema, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES } from '~shared/utils'
+import { validateLowcodeWidgetConfigs } from '../form-widgets/config-validation'
+import { waitForDesigner } from './designer-loader'
 import LowcodeFormDesignerPane from './LowcodeFormDesignerPane.vue'
 
 defineOptions({
@@ -47,17 +49,14 @@ function resetBasicForm() {
   })
 }
 
-/** 设计器挂载后才可写入，轮询等待就绪，最多 10 秒 */
+/** 设计器挂载后才可写入 */
 async function applySchema(schema?: ILowcodeFormSchema | null) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    await nextTick()
+  const target = await waitForDesigner(() => designerRef.value?.setSchema
+    ? designerRef.value
+    : undefined)
 
-    if (designerRef.value?.setSchema) {
-      await designerRef.value.setSchema(schema)
-      return
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 100))
+  if (target) {
+    await target.setSchema(schema)
   }
 }
 
@@ -128,19 +127,22 @@ function validateForm(): string | null {
     return '请填写表单名称'
   }
 
-  const fields = flattenLowcodeWidgets(readSchema())
+  const schema = readSchema()
+  const fields = flattenLowcodeWidgets(schema)
 
   if (fields.length === 0) {
     return '请在表单设计器中至少拖入一个带字段名的组件'
   }
 
-  const duplicated = fields.find((field, index) => fields.findIndex(item => item.field === field.field) !== index)
+  const schemaError = getLowcodeFormSchemaErrors(schema, {
+    allowedWidgetNames: LOWCODE_ALLOWED_WIDGET_NAMES,
+  })[0]
 
-  if (duplicated) {
-    return `表单字段「${duplicated.field}」重复，请修改字段名`
+  if (schemaError) {
+    return schemaError
   }
 
-  return null
+  return validateLowcodeWidgetConfigs(schema)
 }
 
 async function confirm() {
@@ -246,7 +248,7 @@ defineExpose({
       <el-tabs v-model="activeTab" class="lowcode-tabs" type="border-card">
         <el-tab-pane label="基本信息" name="basic">
           <div class="lowcode-hint lowcode-pane__hint">
-            表单标识创建后不可修改；已建好的表单可在审批模板中下拉选择
+            表单标识创建后不可修改；这是全局表单，可在审批模板中下拉选择，也可在页面设计的「表单设计 → 导入已有表单」中复用为页面专属配置
           </div>
           <el-form :model="basicForm" label-width="90px">
             <el-row :gutter="16">

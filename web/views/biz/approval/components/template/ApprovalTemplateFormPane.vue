@@ -14,6 +14,12 @@ defineOptions({
 const props = defineProps<{
   forms: LowcodeFormDetailResDto[]
   loading: boolean
+  originFormId?: string
+  savedFormVersion?: number | null
+}>()
+
+const emit = defineEmits<{
+  sync: []
 }>()
 
 const selectedFormId = defineModel<string>('selectedFormId', { required: true })
@@ -24,6 +30,12 @@ const fields = computed(() => {
 
   return flattenApprovalWidgets(schema)
 })
+const formOutdated = computed(() => Boolean(
+  props.originFormId
+  && props.originFormId === selectedFormId.value
+  && selectedForm.value
+  && props.savedFormVersion !== selectedForm.value.version,
+))
 </script>
 
 <template>
@@ -48,6 +60,24 @@ const fields = computed(() => {
       </el-select>
     </el-form-item>
   </el-form>
+
+  <el-alert
+    v-if="formOutdated && selectedForm"
+    class="approval-form-outdated"
+    type="warning"
+    :closable="false"
+    show-icon
+  >
+    <template #title>
+      表单已更新：当前模板使用 v{{ savedFormVersion ?? '未记录' }}，表单最新版本为 v{{ selectedForm.version }}
+    </template>
+    <div class="approval-form-outdated__body">
+      保存模板后会同步最新表单配置，也可直接点击同步并保存。
+      <el-button type="warning" size="small" @click="emit('sync')">
+        同步最新表单并保存
+      </el-button>
+    </div>
+  </el-alert>
 
   <template v-if="selectedForm">
     <el-descriptions :column="2" border size="small">
@@ -80,6 +110,17 @@ const fields = computed(() => {
 </template>
 
 <style scoped>
+.approval-form-outdated {
+  margin-bottom: 12px;
+}
+
+.approval-form-outdated__body {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
 .approval-form-preview {
   margin-top: 16px;
 }

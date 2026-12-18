@@ -1,6 +1,7 @@
 import type { PropType, VNode } from 'vue'
 import type { ILowcodeFormWidget, ILowcodeFormWidgetOption } from '~shared/types'
-import { ElButton, ElInput } from 'element-plus'
+import type { ILowcodeFormWidgetOptionsWithError, ILowcodeFormWidgetWithError } from './config-validation'
+import { ElButton, ElInput, ElInputNumber, ElOption, ElSelect } from 'element-plus'
 import { defineComponent, h, ref, watch } from 'vue'
 import { VxeUI } from 'vxe-pc-ui/es/ui'
 import { LOWCODE_WIDGET_NAMES } from '~shared/utils'
@@ -39,6 +40,68 @@ function buildFieldItem(field: string, title: string, itemRender: Record<string,
   })
 }
 
+const OPTION_VALUE_TYPES = [
+  { label: '文本', value: 'string' },
+  { label: '数字', value: 'number' },
+  { label: '布尔', value: 'boolean' },
+] as const
+
+type OptionValueType = typeof OPTION_VALUE_TYPES[number]['value']
+
+function readOptionValueType(option: ILowcodeFormWidgetOption): OptionValueType {
+  if (typeof option.value === 'number') {
+    return 'number'
+  }
+
+  if (typeof option.value === 'boolean') {
+    return 'boolean'
+  }
+
+  return 'string'
+}
+
+function convertOptionValue(value: unknown, type: OptionValueType): string | number | boolean {
+  if (type === 'number') {
+    const next = typeof value === 'number'
+      ? value
+      : Number(value)
+
+    return Number.isFinite(next)
+      ? next
+      : 0
+  }
+
+  if (type === 'boolean') {
+    return typeof value === 'boolean'
+      ? value
+      : value === 'true' || value === '1' || value === 1
+  }
+
+  return value === undefined || value === null
+    ? ''
+    : String(value)
+}
+
+function isValidOptionTree(value: unknown): value is ILowcodeFormWidgetOption[] {
+  if (!Array.isArray(value)) {
+    return false
+  }
+
+  return value.every((item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return false
+    }
+
+    const option = item as Record<string, unknown>
+
+    if (typeof option.label !== 'string' || !['string', 'number', 'boolean'].includes(typeof option.value)) {
+      return false
+    }
+
+    return option.children === undefined || isValidOptionTree(option.children)
+  })
+}
+
 const TreeOptionsField = defineComponent({
   name: 'LowcodeTreeOptionsField',
   props: {
@@ -49,10 +112,30 @@ const TreeOptionsField = defineComponent({
   },
   setup(props) {
     const text = ref(JSON.stringify(props.widget.options?.options ?? [], null, 2))
+    const error = ref('')
+
+    function setError(message: string) {
+      error.value = message
+      const target = props.widget as ILowcodeFormWidgetWithError
+      const optionsTarget = props.widget.options as ILowcodeFormWidgetOptionsWithError | undefined
+
+      if (message) {
+        target.__configError = message
+
+        if (optionsTarget) {
+          optionsTarget.__configError = message
+        }
+      }
+      else {
+        delete target.__configError
+        delete optionsTarget?.__configError
+      }
+    }
 
     watch(() => props.widget, (widget, oldWidget) => {
       if (widget !== oldWidget) {
         text.value = JSON.stringify(widget.options?.options ?? [], null, 2)
+        setError('')
       }
     })
 
@@ -62,20 +145,37 @@ const TreeOptionsField = defineComponent({
       try {
         const parsed = JSON.parse(value) as unknown
 
-        if (Array.isArray(parsed)) {
-          props.widget.options.options = parsed as ILowcodeFormWidgetOption[]
+        if (!isValidOptionTree(parsed)) {
+          setError('树形选项需为 JSON 数组，节点需包含 label 与 value')
+          return
         }
+
+        props.widget.options.options = parsed
+        setError('')
       }
-      catch {}
+      catch {
+        setError('树形选项 JSON 解析失败，请检查格式')
+      }
     }
 
-    return () => h(ElInput, {
-      'modelValue': text.value,
-      'onUpdate:modelValue': handleInput,
-      'type': 'textarea',
-      'rows': 5,
-      'placeholder': 'JSON 树形选项，例如 [{"label":"节点1","value":"node1","children":[...]}]',
-    })
+    return () => h('div', { class: 'lowcode-tree-options-field' }, [
+      h(ElInput, {
+        'modelValue': text.value,
+        'onUpdate:modelValue': handleInput,
+        'type': 'textarea',
+        'rows': 5,
+        'placeholder': 'JSON 树形选项，例如 [{"label":"节点1","value":"node1","children":[...]}]',
+      }),
+      error.value
+        ? h('div', {
+            style: {
+              marginTop: '4px',
+              fontSize: '12px',
+              color: 'var(--el-color-danger)',
+            },
+          }, error.value)
+        : null,
+    ])
   },
 })
 
@@ -84,6 +184,50 @@ function buildTreeOptionsEditor(widget: ILowcodeFormWidget): VNode {
 
   return h(FormItem, { title: '树形选项' }, {
     default: () => h(TreeOptionsField, { widget }),
+  })
+}
+
+function buildOptionValueEditor(option: ILowcodeFormWidgetOption): VNode {
+  const valueType = readOptionValueType(option)
+
+  if (valueType === 'number') {
+    return h(ElInputNumber, {
+      modelValue: option.value as number,
+      controlsPosition: 'right',
+      style: {
+        width: '130px',
+      },
+      onUpdate: (value: number | undefined) => {
+        option.value = typeof value === 'number' && Number.isFinite(value)
+          ? value
+          : 0
+      },
+    })
+  }
+
+  if (valueType === 'boolean') {
+    return h(ElSelect, {
+      'modelValue': option.value,
+      'style': {
+        width: '110px',
+      },
+      'onUpdate:modelValue': (value: boolean) => {
+        option.value = value === true
+      },
+    }, {
+      default: () => [
+        h(ElOption, { label: '是', value: true }),
+        h(ElOption, { label: '否', value: false }),
+      ],
+    })
+  }
+
+  return h(ElInput, {
+    'modelValue': `${option.value ?? ''}`,
+    'placeholder': '提交值',
+    'onUpdate:modelValue': (value: string) => {
+      option.value = value
+    },
   })
 }
 
@@ -121,13 +265,22 @@ function buildOptionsEditor(widget: ILowcodeFormWidget): VNode {
             option.label = value
           },
         }),
-        h(ElInput, {
-          'modelValue': `${option.value ?? ''}`,
-          'placeholder': '提交值',
-          'onUpdate:modelValue': (value: string) => {
-            option.value = value
+        h(ElSelect, {
+          'modelValue': readOptionValueType(option),
+          'style': {
+            width: '92px',
           },
+          'onUpdate:modelValue': (value: OptionValueType) => {
+            option.value = convertOptionValue(option.value, value)
+          },
+        }, {
+          default: () => OPTION_VALUE_TYPES.map(item => h(ElOption, {
+            key: item.value,
+            label: item.label,
+            value: item.value,
+          })),
         }),
+        buildOptionValueEditor(option),
         h(ElButton, {
           link: true,
           type: 'danger',
