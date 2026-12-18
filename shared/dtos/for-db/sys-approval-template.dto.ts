@@ -20,6 +20,9 @@ export class SysApprovalTemplateEntityDto extends BaseEntityDto implements Entit
   @ApiProperty({ description: '分类' })
   category!: string
 
+  @ApiProperty({ description: '来源表单设计 ID', type: String, nullable: true })
+  formId!: string | null
+
   @ApiProperty({ description: '图标', type: String, nullable: true })
   icon!: string | null
 

@@ -23,6 +23,10 @@ export class SysApprovalTemplateEntity extends BaseEntity {
   @Property({ type: 'string', length: 32 })
   category!: string
 
+  /** 来源表单设计 ID（低代码表单），表单配置在保存模板时从该表单复制 */
+  @Property({ type: 'string', nullable: true, index: true })
+  formId?: string | null
+
   /** 发起页图标（Iconify 名） */
   @Property({ type: 'string', length: 64, nullable: true })
   icon?: string | null

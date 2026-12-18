@@ -2,7 +2,7 @@ import type { Dictionary, EntityManager } from '@mikro-orm/core'
 import { Seeder } from '@mikro-orm/seeder'
 import { ApprovalApproverTypeEnum, ApprovalMultiModeEnum, YesOrNoEnum } from '../../shared/enums/index.ts'
 import { collectApprovalNodes, generateId } from '../../shared/utils/index.ts'
-import { SysApprovalTemplateEntity, SysApprovalTemplateNodeEntity } from '../entities/index.ts'
+import { SysApprovalTemplateEntity, SysApprovalTemplateNodeEntity, SysLowcodeFormEntity } from '../entities/index.ts'
 import { APPROVAL_TEMPLATE_PRESETS } from './approval-template.presets.ts'
 
 /**
@@ -14,12 +14,25 @@ import { APPROVAL_TEMPLATE_PRESETS } from './approval-template.presets.ts'
 export class SysApprovalTemplateSeeder extends Seeder {
   async run(em: EntityManager, _context: Dictionary) {
     for (const preset of APPROVAL_TEMPLATE_PRESETS) {
+      const form = em.create(SysLowcodeFormEntity, {
+        id: generateId(),
+        formKey: `approval_${preset.templateKey}`,
+        formName: `${preset.templateName}表单`,
+        formSchema: preset.formSchema,
+        version: 1,
+        isAvailable: YesOrNoEnum.YES,
+        isDelete: YesOrNoEnum.NO,
+        remark: `预置审批模板「${preset.templateName}」表单`,
+      })
+      em.persist(form)
+
       const template = em.create(SysApprovalTemplateEntity, {
         id: generateId(),
         templateKey: preset.templateKey,
         templateName: preset.templateName,
         category: preset.category,
         icon: preset.icon,
+        formId: form.id,
         formSchema: preset.formSchema,
         flowGraph: preset.flowGraph,
         ccUserIds: [],

@@ -1,6 +1,14 @@
 import type { IApprovalFormSchema, IApprovalFormValue, IApprovalFormWidget } from '~shared/types'
 import { BadRequestException } from '@nestjs/common'
-import { APPROVAL_WIDGET_NAMES, flattenApprovalWidgets, isApprovalValueEmpty, isApprovalWidgetRequired } from '~shared/utils'
+import { APPROVAL_WIDGET_NAMES, flattenApprovalWidgets, isApprovalValueEmpty, isApprovalWidgetRequired, LOWCODE_WIDGET_NAMES } from '~shared/utils'
+
+const NUMBER_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.NUMBER, LOWCODE_WIDGET_NAMES.NUMBER])
+const SELECT_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.SELECT, LOWCODE_WIDGET_NAMES.SELECT])
+const CHECKBOX_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.CHECKBOX, LOWCODE_WIDGET_NAMES.CHECKBOX])
+const RADIO_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.RADIO, LOWCODE_WIDGET_NAMES.RADIO])
+const SWITCH_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.SWITCH, LOWCODE_WIDGET_NAMES.SWITCH])
+const INPUT_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.INPUT, APPROVAL_WIDGET_NAMES.TEXTAREA, LOWCODE_WIDGET_NAMES.INPUT])
+const DATE_TYPES = new Set<string>([APPROVAL_WIDGET_NAMES.DATE, LOWCODE_WIDGET_NAMES.DATE])
 
 /** 读取控件配置里的数值参数（如 maxlength / limit / min / max） */
 function readNumberOption(widget: IApprovalFormWidget, key: string): number | undefined {
@@ -43,7 +51,7 @@ export function validateApprovalFormData(schema: IApprovalFormSchema, formData: 
 
     const type = widget.name || APPROVAL_WIDGET_NAMES.INPUT
 
-    if (type === APPROVAL_WIDGET_NAMES.NUMBER) {
+    if (NUMBER_TYPES.has(type)) {
       if (typeof value !== 'number' || !Number.isFinite(value)) {
         errors.push(`${label}必须是数字`)
         continue
@@ -79,8 +87,8 @@ export function validateApprovalFormData(schema: IApprovalFormSchema, formData: 
         errors.push(`${label}最多上传 ${limit} 个`)
       }
     }
-    else if (type === APPROVAL_WIDGET_NAMES.CHECKBOX
-      || (type === APPROVAL_WIDGET_NAMES.SELECT && widget.options?.multiple === true)) {
+    else if (CHECKBOX_TYPES.has(type)
+      || (SELECT_TYPES.has(type) && widget.options?.multiple === true)) {
       if (!Array.isArray(value)) {
         errors.push(`${label}格式不正确`)
         continue
@@ -88,16 +96,15 @@ export function validateApprovalFormData(schema: IApprovalFormSchema, formData: 
 
       assertOptionsValue(widget, value, label, errors)
     }
-    else if (type === APPROVAL_WIDGET_NAMES.SELECT || type === APPROVAL_WIDGET_NAMES.RADIO) {
+    else if (SELECT_TYPES.has(type) || RADIO_TYPES.has(type)) {
       assertOptionsValue(widget, [value], label, errors)
     }
-    else if (type === APPROVAL_WIDGET_NAMES.SWITCH) {
+    else if (SWITCH_TYPES.has(type)) {
       if (typeof value !== 'boolean') {
         errors.push(`${label}格式不正确`)
       }
     }
-    else if (type === APPROVAL_WIDGET_NAMES.INPUT
-      || type === APPROVAL_WIDGET_NAMES.TEXTAREA) {
+    else if (INPUT_TYPES.has(type)) {
       if (typeof value !== 'string') {
         errors.push(`${label}格式不正确`)
         continue
@@ -109,7 +116,7 @@ export function validateApprovalFormData(schema: IApprovalFormSchema, formData: 
         errors.push(`${label}不能超过 ${maxlength} 字`)
       }
     }
-    else if (type === APPROVAL_WIDGET_NAMES.DATE) {
+    else if (DATE_TYPES.has(type)) {
       if (typeof value !== 'string') {
         errors.push(`${label}格式不正确`)
       }

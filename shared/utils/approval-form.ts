@@ -4,6 +4,7 @@
  * 服务端校验与前端详情展示共用，避免两处各自实现一遍 vxe-design 控件解析。
  */
 import type { IApprovalFormSchema, IApprovalFormValue, IApprovalFormWidget } from '../types/approval.ts'
+import { LOWCODE_WIDGET_NAMES } from './lowcode-form.ts'
 
 /** 审批控件类型：与前端注册到 vxe-design 的自定义控件名称保持一致 */
 export const APPROVAL_WIDGET_NAMES = {
@@ -125,7 +126,7 @@ export function formatApprovalWidgetValue(widget: IApprovalFormWidget, value?: u
       : `${files.length} 个附件`
   }
 
-  if (type === APPROVAL_WIDGET_NAMES.SWITCH) {
+  if (type === APPROVAL_WIDGET_NAMES.SWITCH || type === LOWCODE_WIDGET_NAMES.SWITCH) {
     return value ? '是' : '否'
   }
 

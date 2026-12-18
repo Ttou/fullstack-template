@@ -37,6 +37,7 @@ export const PermissionEnum = Enum({
   APPROVAL_STATISTICS: { label: '审批效率统计', value: 'sys.menu.approval.statistics' },
   APPROVAL_DELEGATION: { label: '审批委托', value: 'sys.menu.approval.delegation' },
   LOWCODE: { label: '低代码', value: 'sys.menu.lowcode' },
+  LOWCODE_FORM: { label: '表单设计', value: 'sys.menu.lowcode.form' },
   LOWCODE_DESIGN: { label: '页面设计', value: 'sys.menu.lowcode.design' },
 
   SYSTEM_USER_FIND_PAGE: { label: '用户分页', value: 'sys.menu.system.user.findPage' },
@@ -166,6 +167,10 @@ export const PermissionEnum = Enum({
   APPROVAL_DELEGATION_CREATE: { label: '审批委托新增', value: 'sys.menu.approval.delegation.create' },
   APPROVAL_DELEGATION_UPDATE: { label: '审批委托编辑', value: 'sys.menu.approval.delegation.update' },
   APPROVAL_DELEGATION_REMOVE: { label: '审批委托删除', value: 'sys.menu.approval.delegation.remove' },
+  LOWCODE_FORM_FIND_PAGE: { label: '表单设计分页', value: 'sys.menu.lowcode.form.findPage' },
+  LOWCODE_FORM_CREATE: { label: '表单设计新增', value: 'sys.menu.lowcode.form.create' },
+  LOWCODE_FORM_UPDATE: { label: '表单设计编辑', value: 'sys.menu.lowcode.form.update' },
+  LOWCODE_FORM_REMOVE: { label: '表单设计删除', value: 'sys.menu.lowcode.form.remove' },
   LOWCODE_DESIGN_FIND_PAGE: { label: '页面设计分页', value: 'sys.menu.lowcode.design.findPage' },
   LOWCODE_DESIGN_CREATE: { label: '页面设计新增', value: 'sys.menu.lowcode.design.create' },
   LOWCODE_DESIGN_UPDATE: { label: '页面设计编辑', value: 'sys.menu.lowcode.design.update' },

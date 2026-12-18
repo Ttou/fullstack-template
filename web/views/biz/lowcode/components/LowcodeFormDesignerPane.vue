@@ -72,7 +72,7 @@ defineExpose({
 
 <template>
   <div class="lowcode-hint lowcode-pane__hint">
-    从左侧拖入组件，右侧配置标题、字段名与校验；字段名（field）即业务数据键，列表设计会按字段生成列与查询条件
+    从左侧拖入组件，右侧配置标题、字段名与校验；字段名（field）即数据键，审批流程条件与列表查询都按字段引用
   </div>
   <component
     :is="designerComp"

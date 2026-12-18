@@ -107,9 +107,13 @@ export interface CreateApprovalTemplateReqDto {
    */
   icon?: string;
   /**
-   * 表单配置（vxe-design 设计器产出）
+   * 表单设计 ID（下拉选择的低代码表单）
    */
-  formSchema: object;
+  formId?: string;
+  /**
+   * 表单配置（兼容未传 formId 的旧调用；传 formId 时以服务端表单配置为准）
+   */
+  formSchema?: object;
   /**
    * 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
    */
@@ -185,9 +189,13 @@ export interface UpdateApprovalTemplateReqDto {
    */
   icon?: string;
   /**
-   * 表单配置（vxe-design 设计器产出）
+   * 表单设计 ID（下拉选择的低代码表单）
    */
-  formSchema: object;
+  formId?: string;
+  /**
+   * 表单配置（兼容未传 formId 的旧调用；传 formId 时以服务端表单配置为准）
+   */
+  formSchema?: object;
   /**
    * 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
    */
@@ -672,6 +680,76 @@ export interface UpdateLowcodeDesignReqDto {
    * 列表配置（vxe-design 列表设计器产出）
    */
   listSchema: object;
+  /**
+   * 备注
+   */
+  remark?: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: boolean;
+  /**
+   * ID
+   */
+  id: string;
+}
+export interface CreateLowcodeFormReqDto {
+  /**
+   * 表单标识
+   */
+  formKey: string;
+  /**
+   * 表单名称
+   */
+  formName: string;
+  /**
+   * 表单配置（vxe-design 表单设计器产出）
+   */
+  formSchema: object;
+  /**
+   * 备注
+   */
+  remark?: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: boolean;
+}
+export interface FindLowcodeFormPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 表单名称
+   */
+  formName?: string;
+  /**
+   * 表单标识
+   */
+  formKey?: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+}
+export interface UpdateLowcodeFormReqDto {
+  /**
+   * 表单标识
+   */
+  formKey: string;
+  /**
+   * 表单名称
+   */
+  formName: string;
+  /**
+   * 表单配置（vxe-design 表单设计器产出）
+   */
+  formSchema: object;
   /**
    * 备注
    */
@@ -2069,6 +2147,10 @@ export interface SysApprovalTemplateEntityDto {
    */
   category: string;
   /**
+   * 来源表单设计 ID
+   */
+  formId: string | null;
+  /**
    * 图标
    */
   icon: string | null;
@@ -2160,6 +2242,10 @@ export interface ApprovalAvailableTemplateDto {
    * 分类
    */
   category: string;
+  /**
+   * 来源表单设计 ID
+   */
+  formId: string | null;
   /**
    * 图标
    */
@@ -2709,6 +2795,56 @@ export interface FindDashboardSummaryResDto {
    */
   recentLogins: DashboardRecentLoginDto[];
 }
+export interface LowcodeFormDetailResDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 表单标识
+   */
+  formKey: string;
+  /**
+   * 表单名称
+   */
+  formName: string;
+  /**
+   * 表单配置（vxe-design 表单设计器产出）
+   */
+  formSchema: object;
+  /**
+   * 版本号
+   */
+  version: number;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+}
 export interface MonitorServerOsDto {
   /**
    * 主机名
@@ -3106,6 +3242,10 @@ export interface ApprovalTemplateDetailResDto {
    * 分类
    */
   category: string;
+  /**
+   * 来源表单设计 ID
+   */
+  formId: string | null;
   /**
    * 图标
    */
@@ -4232,6 +4372,58 @@ export interface LowcodeDesignDetailResDto {
    * 备注
    */
   remark: string | null;
+}
+export interface LowcodeFormSummaryDto {
+  /**
+   * ID
+   */
+  id: string;
+  /**
+   * 表单标识
+   */
+  formKey: string;
+  /**
+   * 表单名称
+   */
+  formName: string;
+  /**
+   * 版本号
+   */
+  version: number;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+}
+export interface FindLowcodeFormPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: LowcodeFormSummaryDto[];
 }
 export interface LowcodeRecordItemDto {
   /**
@@ -5806,8 +5998,10 @@ declare global {
        *   category: string
        *   // 图标
        *   icon?: string
-       *   // 表单配置（vxe-design 设计器产出）
-       *   formSchema: object
+       *   // 表单设计 ID（下拉选择的低代码表单）
+       *   formId?: string
+       *   // 表单配置（兼容未传 formId 的旧调用；传 formId 时以服务端表单配置为准）
+       *   formSchema?: object
        *   // 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
        *   flowGraph?: object
        *   // 备注
@@ -5940,6 +6134,8 @@ declare global {
        *   templateName: string
        *   // 分类
        *   category: string
+       *   // 来源表单设计 ID
+       *   formId: string | null
        *   // 图标
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）
@@ -6010,6 +6206,8 @@ declare global {
        *   templateName: string
        *   // 分类
        *   category: string
+       *   // 来源表单设计 ID
+       *   formId: string | null
        *   // 图标
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）
@@ -6137,8 +6335,10 @@ declare global {
        *   category: string
        *   // 图标
        *   icon?: string
-       *   // 表单配置（vxe-design 设计器产出）
-       *   formSchema: object
+       *   // 表单设计 ID（下拉选择的低代码表单）
+       *   formId?: string
+       *   // 表单配置（兼容未传 formId 的旧调用；传 formId 时以服务端表单配置为准）
+       *   formSchema?: object
        *   // 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
        *   flowGraph?: object
        *   // 备注
@@ -6240,6 +6440,8 @@ declare global {
        *   templateName: string
        *   // 分类
        *   category: string
+       *   // 来源表单设计 ID
+       *   formId: string | null
        *   // 图标
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）
@@ -9192,6 +9394,327 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'LowcodeDesign.toggleAvailable', Config>;
+    };
+    LowcodeForm: {
+      /**
+       * ---
+       *
+       * [POST] 新建表单设计
+       *
+       * **path:** /api/lowcode/form/create
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 表单标识
+       *   formKey: string
+       *   // 表单名称
+       *   formName: string
+       *   // 表单配置（vxe-design 表单设计器产出）
+       *   formSchema: object
+       *   // 备注
+       *   remark?: string
+       *   // 是否启用
+       *   isAvailable?: boolean
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      create<
+        Config extends Alova2MethodConfig<null> & {
+          data: CreateLowcodeFormReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeForm.create', Config>;
+      /**
+       * ---
+       *
+       * [POST] 查询表单设计分页列表
+       *
+       * **path:** /api/lowcode/form/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 表单名称
+       *   formName?: string
+       *   // 表单标识
+       *   formKey?: string
+       *   // 是否启用
+       *   isAvailable?: '0' | '1'
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // ID
+       *     id: string
+       *     // 表单标识
+       *     formKey: string
+       *     // 表单名称
+       *     formName: string
+       *     // 版本号
+       *     version: number
+       *     // 是否启用
+       *     isAvailable: '0' | '1'
+       *     // 备注
+       *     remark: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindLowcodeFormPageResDto> & {
+          data: FindLowcodeFormPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindLowcodeFormPageResDto, 'LowcodeForm.findPage', Config>;
+      /**
+       * ---
+       *
+       * [GET] 查询启用中的表单列表（下拉选择）
+       *
+       * **path:** /api/lowcode/form/findList
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 表单标识
+       *   formKey: string
+       *   // 表单名称
+       *   formName: string
+       *   // 表单配置（vxe-design 表单设计器产出）
+       *   formSchema: object
+       *   // 版本号
+       *   version: number
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark: string | null
+       * }>
+       * ```
+       */
+      findList<Config extends Alova2MethodConfig<LowcodeFormDetailResDto[]>>(
+        config?: Config
+      ): Alova2Method<LowcodeFormDetailResDto[], 'LowcodeForm.findList', Config>;
+      /**
+       * ---
+       *
+       * [GET] 查询表单详情（含表单配置）
+       *
+       * **path:** /api/lowcode/form/{id}
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 表单标识
+       *   formKey: string
+       *   // 表单名称
+       *   formName: string
+       *   // 表单配置（vxe-design 表单设计器产出）
+       *   formSchema: object
+       *   // 版本号
+       *   version: number
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark: string | null
+       * }
+       * ```
+       */
+      findDetail<
+        Config extends Alova2MethodConfig<LowcodeFormDetailResDto> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<LowcodeFormDetailResDto, 'LowcodeForm.findDetail', Config>;
+      /**
+       * ---
+       *
+       * [POST] 更新表单设计
+       *
+       * **path:** /api/lowcode/form/update
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 表单标识
+       *   formKey: string
+       *   // 表单名称
+       *   formName: string
+       *   // 表单配置（vxe-design 表单设计器产出）
+       *   formSchema: object
+       *   // 备注
+       *   remark?: string
+       *   // 是否启用
+       *   isAvailable?: boolean
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      update<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateLowcodeFormReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeForm.update', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除表单设计
+       *
+       * **path:** /api/lowcode/form/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeForm.remove', Config>;
+      /**
+       * ---
+       *
+       * [PATCH] 启用 / 停用表单设计
+       *
+       * **path:** /api/lowcode/form/{id}/toggleAvailable
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      toggleAvailable<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'LowcodeForm.toggleAvailable', Config>;
     };
     LowcodeRecord: {
       /**

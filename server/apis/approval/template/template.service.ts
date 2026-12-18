@@ -4,7 +4,7 @@ import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeSnapshot } f
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
-import { SysApprovalTemplateEntity, SysApprovalTemplateNodeEntity, SysUserEntity } from '~db/entities'
+import { SysApprovalTemplateEntity, SysApprovalTemplateNodeEntity, SysLowcodeFormEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
 import { ApprovalApproverTypeEnum, YesOrNoEnum } from '~shared/enums'
 import { ApprovalApproverService } from '../approver.service'
@@ -121,10 +121,11 @@ export class ApprovalTemplateService {
 
   /** 新建模板：模板与节点同一事务写入 */
   async create(dto: CreateApprovalTemplateReqDto) {
-    this.assertFormSchemaSize(dto.formSchema)
+    const form = await this.resolveForm(dto)
+    this.assertFormSchemaSize(form.formSchema)
     this.assertFlowGraphSize(dto.flowGraph)
     await this.assertFlowGraphCcUsers(dto.flowGraph)
-    const nodes = await this.prepareNodes(this.resolveNodeInputs(dto))
+    const nodes = await this.prepareNodes(this.resolveNodeInputs(dto, form.formSchema))
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
     const periodic = await this.preparePeriodic(dto, nodes)
 
@@ -143,7 +144,8 @@ export class ApprovalTemplateService {
         templateName: dto.templateName,
         category: dto.category,
         icon: dto.icon ?? null,
-        formSchema: dto.formSchema,
+        formId: form.formId,
+        formSchema: form.formSchema,
         flowGraph: dto.flowGraph,
         ccUserIds,
         remark: dto.remark ?? null,
@@ -185,10 +187,11 @@ export class ApprovalTemplateService {
 
   /** 修改模板：字段更新、version + 1、节点整组替换 */
   async update(dto: UpdateApprovalTemplateReqDto) {
-    this.assertFormSchemaSize(dto.formSchema)
+    const form = await this.resolveForm(dto)
+    this.assertFormSchemaSize(form.formSchema)
     this.assertFlowGraphSize(dto.flowGraph)
     await this.assertFlowGraphCcUsers(dto.flowGraph)
-    const nodes = await this.prepareNodes(this.resolveNodeInputs(dto))
+    const nodes = await this.prepareNodes(this.resolveNodeInputs(dto, form.formSchema))
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
     const periodic = await this.preparePeriodic(dto, nodes)
 
@@ -217,7 +220,8 @@ export class ApprovalTemplateService {
         templateName: dto.templateName,
         category: dto.category,
         icon: dto.icon ?? null,
-        formSchema: dto.formSchema,
+        formId: form.formId,
+        formSchema: form.formSchema,
         flowGraph: dto.flowGraph,
         ccUserIds,
         remark: dto.remark ?? null,
@@ -313,8 +317,8 @@ export class ApprovalTemplateService {
   }
 
   /** 表单规则序列化体积校验，避免超大 JSON 写入数据库 */
-  private assertFormSchemaSize(schema: IApprovalFormSchema) {
-    if (JSON.stringify(schema).length > MAX_FORM_SCHEMA_BYTES) {
+  private assertFormSchemaSize(schema?: IApprovalFormSchema) {
+    if (schema && JSON.stringify(schema).length > MAX_FORM_SCHEMA_BYTES) {
       throw new BadRequestException('表单规则过大，请精简后再保存')
     }
   }
@@ -345,15 +349,46 @@ export class ApprovalTemplateService {
     }
   }
 
+  /** 解析模板表单：优先按所选表单 ID 读取服务端配置，兼容直接传 formSchema 的旧调用 */
+  private async resolveForm(
+    dto: CreateApprovalTemplateReqDto | UpdateApprovalTemplateReqDto,
+  ): Promise<{ formId: string | null, formSchema: IApprovalFormSchema }> {
+    if (dto.formId) {
+      const form = await this.em.fork().findOne(SysLowcodeFormEntity, {
+        id: dto.formId,
+        isDelete: YesOrNoEnum.NO,
+      })
+
+      if (!form) {
+        throw new BadRequestException('所选表单不存在')
+      }
+
+      return {
+        formId: form.id,
+        formSchema: form.formSchema as unknown as IApprovalFormSchema,
+      }
+    }
+
+    if (dto.formSchema) {
+      return {
+        formId: null,
+        formSchema: dto.formSchema,
+      }
+    }
+
+    throw new BadRequestException('请选择表单')
+  }
+
   /** 从流程图归一化出本次要保存的节点；流程图是唯一配置来源 */
   private resolveNodeInputs(
     dto: CreateApprovalTemplateReqDto | UpdateApprovalTemplateReqDto,
+    formSchema: IApprovalFormSchema,
   ): IApprovalNodeSnapshot[] {
     if (!dto.flowGraph) {
       throw new BadRequestException('请使用流程设计器配置审批流程')
     }
 
-    return normalizeFlowGraphToNodeInputs(dto.flowGraph, dto.formSchema)
+    return normalizeFlowGraphToNodeInputs(dto.flowGraph, formSchema)
   }
 
   /**

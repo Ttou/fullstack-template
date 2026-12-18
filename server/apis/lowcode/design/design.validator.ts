@@ -1,13 +1,14 @@
 import type { ILowcodeFormSchema, ILowcodeListSchema } from '~shared/types'
 import { Buffer } from 'node:buffer'
 import { BadRequestException } from '@nestjs/common'
-import { flattenLowcodeWidgets, LOWCODE_WIDGET_NAMES } from '~shared/utils'
+import { APPROVAL_WIDGET_NAMES, flattenLowcodeWidgets, LOWCODE_WIDGET_NAMES } from '~shared/utils'
 
 /** 单份配置最大序列化体积：避免超大设计器 JSON 写入数据库 */
 const MAX_SCHEMA_BYTES = 200_000
 
 const SUPPORTED_WIDGET_NAMES = new Set<string>([
   ...Object.values(LOWCODE_WIDGET_NAMES),
+  ...Object.values(APPROVAL_WIDGET_NAMES),
   'row',
   'text',
 ])
@@ -53,6 +54,12 @@ function validateListSchema(schema: ILowcodeListSchema) {
       throw new BadRequestException('列表查询配置缺少字段名')
     }
   }
+}
+
+/** 保存前校验表单配置：结构、体积、控件类型与字段唯一性 */
+export function validateLowcodeFormSchema(formSchema: ILowcodeFormSchema) {
+  assertSchemaSize('表单配置', formSchema)
+  validateFormSchema(formSchema)
 }
 
 /** 保存前校验表单 / 列表配置：结构、体积、控件类型与字段唯一性 */

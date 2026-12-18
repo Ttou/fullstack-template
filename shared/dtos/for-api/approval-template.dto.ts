@@ -106,12 +106,18 @@ export class CreateApprovalTemplateReqDto {
   @MaxLength(64, { message: '图标不能超过 64 个字符' })
   icon?: string
 
-  @ApiProperty({
-    description: '表单配置（vxe-design 设计器产出）',
+  @ApiPropertyOptional({ description: '表单设计 ID（下拉选择的低代码表单）' })
+  @IsOptional()
+  @IsUUID('7', { message: '表单 ID 格式不正确' })
+  formId?: string
+
+  @ApiPropertyOptional({
+    description: '表单配置（兼容未传 formId 的旧调用；传 formId 时以服务端表单配置为准）',
     type: Object,
   })
+  @IsOptional()
   @IsObject({ message: '表单配置必须是对象' })
-  formSchema!: IApprovalFormSchema
+  formSchema?: IApprovalFormSchema
 
   @ApiPropertyOptional({
     description: '流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据',

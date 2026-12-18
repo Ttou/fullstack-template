@@ -31,6 +31,7 @@ import { router } from './router'
 import { store } from './store'
 import { setupTelemetry } from './telemetry'
 import { registerApprovalFormWidgets } from './views/biz/approval/form-widgets'
+import { registerLowcodeFormWidgets } from './views/biz/lowcode/form-widgets'
 
 // 等待补丁就绪后再挂载，确保首个表单校验已命中缓存
 patchClassValidator()
@@ -47,6 +48,8 @@ app.use(VxeUIBase)
 app.use(VxeUITable)
 // 审批表单控件：设计器与发起页统一用 plugin-render-element 渲染 Element Plus 控件
 registerApprovalFormWidgets()
+// 低代码表单控件：低代码表单/页面与审批模板所选表单共用
+registerLowcodeFormWidgets()
 
 app.use(store)
 app.use(router)

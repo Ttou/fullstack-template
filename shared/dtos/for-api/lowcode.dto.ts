@@ -2,7 +2,7 @@ import type { IYesOrNoEnum } from '~shared/enums'
 import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsBoolean, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator'
-import { SysLowcodeDesignEntityDto } from '~shared/dtos/for-db'
+import { SysLowcodeDesignEntityDto, SysLowcodeFormEntityDto } from '~shared/dtos/for-db'
 import { YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
 import { PageReqDto, PageResDto } from '../page.dto'
 import { IsEnumValues } from '../validators'
@@ -116,6 +116,109 @@ export class UpdateLowcodeDesignReqDto extends CreateLowcodeDesignReqDto {
 }
 
 export class LowcodeDesignDetailResDto extends SysLowcodeDesignEntityDto {}
+
+/**
+ * 表单设计分页查询
+ */
+export class FindLowcodeFormPageReqDto extends PageReqDto {
+  @ApiPropertyOptional({ description: '表单名称' })
+  @IsOptional()
+  @IsString()
+  formName?: string
+
+  @ApiPropertyOptional({ description: '表单标识' })
+  @IsOptional()
+  @IsString()
+  formKey?: string
+
+  @ApiPropertyOptional({ description: '是否启用', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '启用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
+}
+
+/**
+ * 表单设计列表摘要：不返回 formSchema，详情接口再取全量
+ */
+export class LowcodeFormSummaryDto {
+  @ApiProperty({ description: 'ID' })
+  id!: string
+
+  @ApiProperty({ description: '表单标识' })
+  formKey!: string
+
+  @ApiProperty({ description: '表单名称' })
+  formName!: string
+
+  @ApiProperty({ description: '版本号' })
+  version!: number
+
+  @ApiProperty({ description: '是否启用', enum: YesOrNoEnumMap })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+
+  @ApiProperty({ description: '创建时间', type: Date })
+  createdAt!: Date
+
+  @ApiProperty({ description: '更新时间', type: Date })
+  updatedAt!: Date
+}
+
+export class FindLowcodeFormPageResDto extends PageResDto<LowcodeFormSummaryDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [LowcodeFormSummaryDto],
+  })
+  override data: LowcodeFormSummaryDto[] = []
+}
+
+/**
+ * 新增低代码表单请求
+ */
+export class CreateLowcodeFormReqDto {
+  @ApiProperty({ description: '表单标识' })
+  @IsString()
+  @IsNotEmpty({ message: '表单标识不能为空' })
+  @MaxLength(64, { message: '表单标识不能超过 64 个字符' })
+  formKey!: string
+
+  @ApiProperty({ description: '表单名称' })
+  @IsString()
+  @IsNotEmpty({ message: '表单名称不能为空' })
+  @MaxLength(64, { message: '表单名称不能超过 64 个字符' })
+  formName!: string
+
+  @ApiProperty({
+    description: '表单配置（vxe-design 表单设计器产出）',
+    type: Object,
+  })
+  @IsObject({ message: '表单配置必须是对象' })
+  formSchema!: ILowcodeFormSchema
+
+  @ApiPropertyOptional({ description: '备注' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255, { message: '备注不能超过 255 字' })
+  remark?: string
+
+  @ApiPropertyOptional({ description: '是否启用' })
+  @IsOptional()
+  @IsBoolean()
+  isAvailable?: boolean
+}
+
+/**
+ * 修改低代码表单请求
+ */
+export class UpdateLowcodeFormReqDto extends CreateLowcodeFormReqDto {
+  @ApiProperty({ description: 'ID' })
+  @IsUUID('7', { message: 'ID格式不正确' })
+  id!: string
+}
+
+export class LowcodeFormDetailResDto extends SysLowcodeFormEntityDto {}
 
 export class LowcodeIdParamDto {
   @ApiProperty({ description: 'ID' })
