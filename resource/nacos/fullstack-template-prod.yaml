@@ -2,7 +2,7 @@
 # 本文件仅作为版本化备份，应用启动不再读取本地 YAML。
 # 所有应用配置（含数据库密码、SMTP、S3 密钥）均由 Nacos 托管；
 # 种子中的 change-me 必须在控制台替换为真实值，生产建议开启 rnacos 鉴权并限制网络访问。
-appName: nitro_template
+appName: fullstack_template
 redis:
   host: redis
   port: 6379
@@ -13,7 +13,7 @@ mikro-orm:
   user: root
   # 与 docker-compose.yml 的 MYSQL_ROOT_PASSWORD 默认值一致，部署前替换
   password: change-me
-  dbName: nitro_template
+  dbName: fullstack_template
   debug: false
   # 工作流的轮询与审批事务会和业务查询共用这个池；多实例部署时按实例数分摊
   pool:
@@ -22,7 +22,7 @@ mikro-orm:
 # 生产邮件走 SMTP；连接信息与站点地址均在此配置，缺失会直接启动失败。
 mail:
   transport: smtp
-  from: Nitro Template <no-reply@example.com>
+  from: Fullstack Template <no-reply@example.com>
   publicUrl: https://example.com
   templateDir: mail/templates
   smtp:
@@ -37,8 +37,8 @@ mail:
 storage:
   s3:
     endpoint: http://host.docker.internal:9000
-    publicUrl: http://localhost:9000/nitro-template
-    bucket: nitro-template
+    publicUrl: http://localhost:9000/fullstack-template
+    bucket: fullstack-template
     region: us-east-1
     accessKeyId: change-me
     secretAccessKey: change-me

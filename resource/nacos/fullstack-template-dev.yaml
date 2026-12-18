@@ -1,7 +1,7 @@
 # 开发环境配置种子：`pnpm nacos:seed` 发布到 rnacos，运行时由 Nacos 读取。
 # 本文件仅作为版本化备份，应用启动不再读取本地 YAML。
 # 敏感信息（SMTP 密码、S3 凭证等）生产环境必须替换；这里的 storage.s3 凭据是本地 RustFS 容器的固定账号。
-appName: nitro_template
+appName: fullstack_template
 redis:
   host: 127.0.0.1
   port: 6379
@@ -13,7 +13,7 @@ mikro-orm:
   port: 3306
   user: root
   password: root
-  dbName: nitro_template
+  dbName: fullstack_template
   debug: true
   # 工作流的轮询与审批事务会和业务查询共用这个池，上限按需留足
   pool:
@@ -21,14 +21,14 @@ mikro-orm:
     max: 15
 mail:
   transport: log
-  from: Nitro Template <no-reply@example.com>
+  from: Fullstack Template <no-reply@example.com>
   publicUrl: http://localhost:3000
   templateDir: resource/mail/templates
 storage:
   s3:
     endpoint: http://127.0.0.1:9000
-    publicUrl: http://127.0.0.1:9000/nitro-template
-    bucket: nitro-template
+    publicUrl: http://127.0.0.1:9000/fullstack-template
+    bucket: fullstack-template
     region: us-east-1
     # 本地 RustFS 容器固定凭据，与 docker-compose.yml 保持一致
     accessKeyId: rustfsadmin

@@ -15,8 +15,8 @@ import { BatchSpanProcessor, ParentBasedSampler, TraceIdRatioBasedSampler, Trace
 import { ATTR_DEPLOYMENT_ENVIRONMENT_NAME, ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions'
 
 const TELEMETRY_BASE = '/api/telemetry'
-const SERVICE_NAME = 'nitro_template_web'
-const TRACER_NAME = 'nitro-template-web'
+const SERVICE_NAME = 'fullstack_template_web'
+const TRACER_NAME = 'fullstack-template-web'
 /** 错误日志批量上报：达到条数或等待窗口后发送 */
 const LOG_BATCH_SIZE = 20
 const LOG_FLUSH_DELAY_MS = 5000

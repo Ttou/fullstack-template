@@ -87,7 +87,7 @@ export interface ILogRetentionConfig {
 export interface IMailConfig {
   /** 传输方式：log 只打印到日志，smtp 真实发信 */
   transport: 'log' | 'smtp'
-  /** 默认发件人，如 `Nitro Template <no-reply@example.com>` */
+  /** 默认发件人，如 `Fullstack Template <no-reply@example.com>` */
   from: string
   /** 默认 Reply-To */
   replyTo?: string

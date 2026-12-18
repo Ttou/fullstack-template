@@ -1,5 +1,5 @@
 /** 请求上挂载的 OTel 上下文，供 pino-http 的 customProps 读取 */
-const REQUEST_TRACE_CONTEXT = Symbol.for('nitro-next-template.telemetry.request-trace-context')
+const REQUEST_TRACE_CONTEXT = Symbol.for('fullstack-template.telemetry.request-trace-context')
 
 export interface RequestTraceContext {
   traceId: string

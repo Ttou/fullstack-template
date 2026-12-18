@@ -1,4 +1,4 @@
-# Nitro Next Template
+# Fullstack Template
 
 一套开箱即用的后台管理系统模板：**Vue 3 + NestJS + Vite** 同仓开发，前后端共享类型与校验规则，构建产物为独立的前端静态资源 + 内联依赖的服务端入口。
 
@@ -224,7 +224,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 上传走 S3 兼容磁盘（本地 RustFS）：
 
-- 目标桶（默认 `nitro-template`）需预先存在。
+- 目标桶（默认 `fullstack-template`）需预先存在。
 - 小文件走单文件直传：`direct/init` 返回预签名 PUT 地址，浏览器直接写入 S3，`direct/:id/complete` 校验大小与文件头后登记；命中秒传时直接返回已有文件。
 - 秒传与去重：客户端按 4 MB 分块计算 SHA-256，服务端按「同用户 + 同哈希 + 同大小 + 同可见性 + 同业务类型」复用已有文件，不重复占用存储。
 - 大文件走分片直传：`chunks/init` 在存储侧创建分片上传（MPU）并返回会话，`chunks/:id/part-url` 下发单个分片的预签名 PUT 地址，浏览器直接写入 S3，不再经过应用转发；初始化时会查询存储侧已上传分片，因此重复初始化即可断点续传，最大 1 GB。`chunks/:id/complete` 校验分片数量、大小与文件头后合并并登记，`DELETE chunks/:id` 中止 MPU 并清理会话。
@@ -357,7 +357,7 @@ pnpm install
 # 2. 启动基础设施（MySQL 3306 / Redis 6379 / rnacos 8848 / RustFS 9000、9001 / OpenObserve 5080）
 docker compose up -d
 
-# 3. 发布开发环境配置到 rnacos（resource/nacos/nitro-next-template-dev.yaml）
+# 3. 发布开发环境配置到 rnacos（resource/nacos/fullstack-template-dev.yaml）
 pnpm nacos:seed
 
 # 4. 生成登录加密与 JWT 密钥（写入 resource/secrets/）
@@ -427,8 +427,8 @@ pnpm db:migrate:status
 pnpm db:migrate:down
 ```
 
-- 迁移文件与 schema 快照 `db/migrations/.snapshot-nitro_template.json` 需一并提交，`db:migrate:create` 依据快照计算增量。
-- 执行目标默认 `127.0.0.1:3306/nitro_template`，可用 `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` 覆盖；部署时对生产库执行 `pnpm db:migrate` 即可。
+- 迁移文件与 schema 快照 `db/migrations/.snapshot-fullstack_template.json` 需一并提交，`db:migrate:create` 依据快照计算增量。
+- 执行目标默认 `127.0.0.1:3306/fullstack_template`，可用 `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` 覆盖；部署时对生产库执行 `pnpm db:migrate` 即可。
 - 初始迁移只有 `up`（生成器不为初始建表提供 `down`），所以 `db:migrate:down` 无法回滚到空库；需要重置时用 `pnpm db:init`。
 - 引入迁移前就存在的旧库没有迁移记录，直接执行会因表已存在而失败：本地用 `pnpm db:init` 重建，线上需先按初始迁移手工建表或补齐 `mikro_orm_migrations` 记录。
 - 审批的工作流表（`nest_workflows_*`）不在上述迁移里：store 在非生产环境启动时自动检查 / 建表（`migrate: APP_ENV !== prod`），生产需部署前单独执行 `npx @nestjs/workflows migrate`，避免多实例同时建表。
@@ -464,7 +464,7 @@ cd dist-ssr && node --env-file .env.deploy index.mjs
 
 1. `dist/` 是纯静态资源，交给 Nginx / CDN 托管；`dist-ssr/` 只提供 `/api`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
 2. **密钥必须随产物分发**：`resource/secrets/` 会在构建时整体复制到 `dist-ssr/secrets/`，不要提交到公开仓库，也不要让多实例各自生成。
-3. 生产配置来自 Nacos（dataId 默认 `nitro-next-template-prod.yaml`）：数据库 / Redis / 邮件 / 存储（含敏感项）全部由配置中心托管；`.env.deploy` 只保留 `APP_ENV`、`PORT`、`NACOS_*` 等引导变量。
+3. 生产配置来自 Nacos（dataId 默认 `fullstack-template-prod.yaml`）：数据库 / Redis / 邮件 / 存储（含敏感项）全部由配置中心托管；`.env.deploy` 只保留 `APP_ENV`、`PORT`、`NACOS_*` 等引导变量。
 4. 换存储只需改 Nacos 的 `storage.s3` 段（endpoint / bucket / 凭证 / publicUrl）并重启，代码无需改动。
 
 ### 容器镜像
@@ -490,7 +490,7 @@ pnpm db:seed
 docker compose --profile app up -d --build
 ```
 
-- 首次使用前需在 RustFS 控制台（`http://localhost:9001`）创建 `nitro-template` 桶，并为直传配置 CORS。
+- 首次使用前需在 RustFS 控制台（`http://localhost:9001`）创建 `fullstack-template` 桶，并为直传配置 CORS。
 - 配置中心 rnacos 控制台在 `http://localhost:8848`（默认账号 `nacos / nacos`），`pnpm nacos:seed` 会把 `resource/nacos/` 下的 YAML 发布上去；开发环境的 storage.s3 凭据与本地 RustFS 容器一致。
 - 预签名上传地址由 Nacos 的 `storage.s3.endpoint` 生成，浏览器与容器都必须能访问；本地默认 `http://host.docker.internal:9000` 仅容器可达，需要直传时请把 endpoint / publicUrl 都改成宿主机局域网地址（如 `http://192.168.1.10:9000`）。
 - 数据库 / Redis / SMTP / 存储由 Nacos 中的 `mikro-orm`、`redis`、`mail`、`storage` 段配置；生产 SMTP 缺失时服务直接启动失败。
@@ -503,7 +503,7 @@ docker compose --profile app up -d --build
 | `APP_ENV` | `dev` / `prod`，决定 Nacos dataId 后缀 |
 | `PORT` | 服务监听端口（默认 3000） |
 | `NACOS_URL` | 配置中心地址，默认 `http://127.0.0.1:8848` |
-| `NACOS_DATA_ID` | 配置 ID，默认 `nitro-next-template-{dev,prod}.yaml` |
+| `NACOS_DATA_ID` | 配置 ID，默认 `fullstack-template-{dev,prod}.yaml` |
 | `NACOS_GROUP` / `NACOS_NAMESPACE` | 分组（默认 `DEFAULT_GROUP`）与命名空间（默认 public） |
 | `NACOS_USERNAME` / `NACOS_PASSWORD` | 配置中心账号；开发默认 `nacos / nacos`，生产必须显式注入 |
 | `AUTH_RSA_PUBLIC_KEY` / `AUTH_RSA_PRIVATE_KEY` | 可选，PEM **文件路径**；不配则读 `resource/secrets/`（prod 为 `secrets/`） |

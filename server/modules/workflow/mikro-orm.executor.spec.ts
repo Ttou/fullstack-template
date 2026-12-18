@@ -23,7 +23,7 @@ describe('fromMikroOrm', () => {
       port: Number(env.DB_PORT ?? 3306),
       user: env.DB_USER ?? 'root',
       password: env.DB_PASSWORD ?? 'root',
-      dbName: env.DB_NAME ?? 'nitro_template',
+      dbName: env.DB_NAME ?? 'fullstack_template',
       // 只借连接与事务，不加载实体；池要装下契约的并发用例（10 个事务与 10 条语句同时跑）
       entities: [],
       discovery: { warnWhenNoEntities: false },

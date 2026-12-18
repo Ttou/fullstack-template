@@ -15,7 +15,7 @@ const DEFAULT_GROUP = 'DEFAULT_GROUP'
 const REQUEST_TIMEOUT_MS = 5_000
 
 /** SDK 快照目录：放到系统临时目录，避免污染运行目录与用户 home */
-const CACHE_DIR = join(tmpdir(), 'nitro-nacos-cache')
+const CACHE_DIR = join(tmpdir(), 'fullstack-nacos-cache')
 
 /** 登录结果 */
 interface INacosLoginResult {
@@ -54,7 +54,7 @@ export function resolveNacosConfigOptions(appEnv: string): NacosModuleOptions {
 
   return {
     url: normalizeUrl(readEnv('NACOS_URL') ?? DEFAULT_NACOS_URL),
-    dataId: readEnv('NACOS_DATA_ID') ?? `nitro-next-template-${appEnv}.yaml`,
+    dataId: readEnv('NACOS_DATA_ID') ?? `fullstack-template-${appEnv}.yaml`,
     group: readEnv('NACOS_GROUP') ?? DEFAULT_GROUP,
     namespace: readEnv('NACOS_NAMESPACE') ?? '',
     username: readEnv('NACOS_USERNAME') ?? devCredentials.username,

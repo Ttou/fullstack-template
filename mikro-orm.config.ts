@@ -16,7 +16,7 @@ export default {
   port: Number(env.DB_PORT) || 3306,
   user: env.DB_USER || 'root',
   password: env.DB_PASSWORD ?? 'root',
-  dbName: env.DB_NAME || 'nitro_template',
+  dbName: env.DB_NAME || 'fullstack_template',
   debug: true,
   entities: Object.values(entities),
   // 注册迁移扩展后 orm.migrator 才可用；迁移文件与快照统一放在 db/migrations
@@ -32,7 +32,7 @@ export default {
     // 迁移目录下生成 schema 快照，migration:create 据此对比出增量变更；
     // 固定快照文件名，避免随 DB_NAME 变化导致快照找不到而重复生成全量建表迁移
     snapshot: true,
-    snapshotName: '.snapshot-nitro_template',
+    snapshotName: '.snapshot-fullstack_template',
   },
   // CLI seeder:run 按类名加载种子，路径与默认入口需与 db/seeders 保持一致
   seeder: {

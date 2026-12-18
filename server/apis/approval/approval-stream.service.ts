@@ -11,7 +11,7 @@ interface ApprovalTodoEvent {
 }
 
 /** Redis 发布订阅频道名，多实例部署时各节点共享同一变更信号 */
-const APPROVAL_STREAM_CHANNEL = 'nitro_template:approval:todo'
+const APPROVAL_STREAM_CHANNEL = 'fullstack_template:approval:todo'
 
 /** SSE 心跳间隔，避免代理或负载均衡断开空闲连接 */
 const HEARTBEAT_INTERVAL = 25_000

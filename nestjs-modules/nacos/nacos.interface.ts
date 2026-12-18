@@ -4,7 +4,7 @@ import type { NacosConfigClient } from 'nacos'
 export interface NacosModuleOptions {
   /** 服务地址，如 `http://127.0.0.1:8848` */
   url: string
-  /** 配置 ID，默认 `nitro-next-template-{env}.yaml` */
+  /** 配置 ID，默认 `fullstack-template-{env}.yaml` */
   dataId: string
   /** 配置分组，默认 `DEFAULT_GROUP` */
   group: string

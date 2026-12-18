@@ -13,7 +13,7 @@ export interface NoticeStreamEvent {
 }
 
 /** Redis 发布订阅频道名，多实例部署时各节点共享同一变更信号 */
-const NOTICE_STREAM_CHANNEL = 'nitro_template:notice:stream'
+const NOTICE_STREAM_CHANNEL = 'fullstack_template:notice:stream'
 
 /** SSE 心跳间隔，避免代理或负载均衡断开空闲连接 */
 const HEARTBEAT_INTERVAL = 25_000

@@ -1,13 +1,13 @@
-name: nitro-next-template
+name: fullstack-template
 
 services:
   mysql:
     image: mysql:8.4
-    container_name: nitro-mysql
+    container_name: fullstack-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: nitro_template
+      MYSQL_DATABASE: fullstack_template
       TZ: Asia/Shanghai
     command:
       - --character-set-server=utf8mb4
@@ -24,7 +24,7 @@ services:
 
   redis:
     image: redis:7.2
-    container_name: nitro-redis
+    container_name: fullstack-redis
     restart: unless-stopped
     command: [redis-server, --appendonly, yes]
     ports:
@@ -40,7 +40,7 @@ services:
   # 轻量 Nacos 实现（Rust）：应用配置中心，启动前需执行 `pnpm nacos:seed` 写入配置
   rnacos:
     image: qingpan/rnacos:latest
-    container_name: nitro-rnacos
+    container_name: fullstack-rnacos
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
@@ -67,7 +67,7 @@ services:
   # 自建 OpenObserve：日志/指标/链路统一存储，保留 7 天
   openobserve:
     image: openobserve/openobserve:latest
-    container_name: nitro-openobserve
+    container_name: fullstack-openobserve
     restart: unless-stopped
     environment:
       ZO_ROOT_USER_EMAIL: ${OPENOBSERVE_ROOT_EMAIL:-admin@example.com}
@@ -84,7 +84,7 @@ services:
 
   rustfs:
     image: rustfs/rustfs:1.0.7
-    container_name: nitro-rustfs
+    container_name: fullstack-rustfs
     restart: unless-stopped
     environment:
       RUSTFS_ACCESS_KEY: rustfsadmin
@@ -110,12 +110,12 @@ services:
     build:
       context: .
       target: server
-    image: nitro-next-template-server:latest
-    container_name: nitro-server
+    image: fullstack-template-server:latest
+    container_name: fullstack-server
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
-      # 应用配置（数据库 / Redis / 邮件 / 存储）全部从 rnacos 读取；dataId 默认 nitro-next-template-prod.yaml
+      # 应用配置（数据库 / Redis / 邮件 / 存储）全部从 rnacos 读取；dataId 默认 fullstack-template-prod.yaml
       NACOS_URL: http://rnacos:8848
       # 与 rnacos 初始账号保持一致；生产必须通过 RNACOS_USERNAME / RNACOS_PASSWORD 覆盖
       NACOS_USERNAME: ${RNACOS_USERNAME:-nacos}
@@ -153,8 +153,8 @@ services:
     build:
       context: .
       target: web
-    image: nitro-next-template-web:latest
-    container_name: nitro-web
+    image: fullstack-template-web:latest
+    container_name: fullstack-web
     restart: unless-stopped
     ports:
       - '8080:80'

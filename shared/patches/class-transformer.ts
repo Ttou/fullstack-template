@@ -26,7 +26,7 @@ interface MetadataStorageLike {
 }
 
 /** Symbol.for 保证开发期模块热重载后不会重复包裹同一个元数据仓库 */
-const PATCHED = Symbol.for('nitro-next:class-transformer-patched')
+const PATCHED = Symbol.for('fullstack-template:class-transformer-patched')
 
 /** 只有类或对象才能作为 WeakMap 键，其余入参直接走原逻辑 */
 function isCacheableTarget(target: unknown): target is object {

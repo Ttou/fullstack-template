@@ -13,7 +13,7 @@ type ValidationMetadata = Parameters<MetadataStorage['addValidationMetadata']>[0
 type GroupedMetadatas = ReturnType<MetadataStorage['groupByPropertyName']>
 
 /** Symbol.for 保证开发期模块热重载后不会重复包裹同一个元数据仓库 */
-const PATCHED = Symbol.for('nitro-next:class-validator-patched')
+const PATCHED = Symbol.for('fullstack-template:class-validator-patched')
 
 /**
  * 包裹 class-validator 的元数据仓库；重复调用不会重复包裹。

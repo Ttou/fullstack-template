@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer'
 import { Writable } from 'node:stream'
 import { basicAuthHeader, telemetryConfig } from './telemetry.config'
 
-const LOG_STREAM_INSTANCE = Symbol.for('nitro-next-template.telemetry.log-stream')
+const LOG_STREAM_INSTANCE = Symbol.for('fullstack-template.telemetry.log-stream')
 
 // eslint-disable-next-line no-control-regex -- ANSI 颜色码必须包含 \x1B
 const ANSI_ESCAPE = /\u001B\[[0-9;]*m/g

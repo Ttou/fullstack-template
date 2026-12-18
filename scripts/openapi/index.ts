@@ -13,8 +13,8 @@ export const OPENAPI_OUTPUT_PATH = 'swagger.json'
  */
 export function createOpenApiConfig() {
   return new DocumentBuilder()
-    .setTitle('Nitro Template')
-    .setDescription('Nitro 模板接口文档')
+    .setTitle('Fullstack Template')
+    .setDescription('Fullstack Template 接口文档')
     .setVersion('1.0')
     .addBearerAuth()
     .build()

@@ -25,7 +25,7 @@ import { basicAuthHeader, telemetryConfig } from './telemetry.config'
  */
 
 /** 防止 dev 下模块热重载重复启动 SDK */
-const SDK_STATE = Symbol.for('nitro-next-template.telemetry.sdk')
+const SDK_STATE = Symbol.for('fullstack-template.telemetry.sdk')
 
 interface TelemetryState {
   sdk?: NodeSDK

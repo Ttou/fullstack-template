@@ -44,7 +44,7 @@ export const telemetryConfig: TelemetryConfig = {
   organization: env.OPENOBSERVE_ORG || 'default',
   user: env.OPENOBSERVE_USER || 'admin@example.com',
   password: env.OPENOBSERVE_PASSWORD || 'Complexpass#123',
-  serviceName: env.OTEL_SERVICE_NAME || env.APP_NAME || 'nitro_template',
+  serviceName: env.OTEL_SERVICE_NAME || env.APP_NAME || 'fullstack_template',
   sampleRatio: parseSampleRatio(env.OTEL_TRACES_SAMPLE_RATIO),
   logStream: env.OTEL_LOG_STREAM || 'server_logs',
   traceStream: env.OTEL_TRACE_STREAM || 'server_traces',

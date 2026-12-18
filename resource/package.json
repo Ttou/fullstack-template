@@ -1,5 +1,5 @@
 {
-  "name": "nitro-next-template-deploy",
+  "name": "fullstack-template-deploy",
   "type": "module",
   "private": true,
   "scripts": {

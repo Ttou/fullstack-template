@@ -2,9 +2,9 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Nitro Template - version 1.0
+ * Fullstack Template - version 1.0
  *
- * Nitro 模板接口文档
+ * Fullstack Template 接口文档
  *
  * OpenAPI version: 3.0.0
  *
