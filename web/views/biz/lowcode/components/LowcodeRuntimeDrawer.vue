@@ -102,6 +102,18 @@ const defaultPageInfo = {
   pageSize: 20,
 }
 
+const DEFAULT_MIN_COLUMN_WIDTH = 120
+
+function resolveMinColumnWidth(width?: string | number) {
+  const parsed = typeof width === 'number'
+    ? width
+    : Number.parseFloat(width ?? '')
+
+  return Number.isFinite(parsed)
+    ? Math.max(parsed, DEFAULT_MIN_COLUMN_WIDTH)
+    : DEFAULT_MIN_COLUMN_WIDTH
+}
+
 function canUsePermission(permissionCode?: string): boolean {
   return !permissionCode || hasPermission(permissionCode as IPermissionEnum)
 }
@@ -223,7 +235,9 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
       field: column.field,
       title: column.title,
       visible: column.visible !== false && !hiddenColumnFields.value[column.field],
-      width: column.width || undefined,
+      minWidth: resolveMinColumnWidth(column.width),
+      showOverflow: 'tooltip',
+      showHeaderOverflow: 'tooltip',
       cellRender: column.cellRender,
     })
   }
