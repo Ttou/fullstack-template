@@ -314,8 +314,26 @@ defineExpose({
   padding: 0;
 }
 
+.lowcode-widget-popover :deep(.vxe-form) {
+  --vxe-ui-form-current-font-size: 12px;
+  --vxe-ui-form-current-padding: 0px;
+  --vxe-ui-form-current-item-min-height: 32px;
+}
+
 .lowcode-widget-popover :deep(.vxe-form--item) {
   padding-bottom: 8px;
+}
+
+.lowcode-widget-popover :deep(.vxe-form--item:last-child) {
+  padding-bottom: 0;
+}
+
+.lowcode-widget-popover :deep(.vxe-form--item.is--padding > .vxe-form--item-title) {
+  padding: 0 10px 0 0;
+}
+
+.lowcode-widget-popover :deep(.vxe-form--item.is--padding > .vxe-form--item-content) {
+  padding: 0;
 }
 
 .lowcode-widget-popover :deep(.vxe-form--item-title) {
