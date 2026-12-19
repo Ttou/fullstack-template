@@ -160,6 +160,7 @@ export function createLowcodeFormViewOptions(formConfig?: ILowcodeFormConfig | n
     size: typeof size === 'string' && LOWCODE_FORM_SIZES.has(size)
       ? size as ILowcodeFormViewOptions['size']
       : '',
+    disabled: config.disabled === true,
   }
 }
 

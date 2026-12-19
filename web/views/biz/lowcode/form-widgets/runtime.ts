@@ -185,6 +185,7 @@ interface IFormItemRenderParams {
     updateStatus: (params: unknown) => void
   }
   data?: Record<string, unknown>
+  disabled?: boolean
   field: string
 }
 
@@ -385,7 +386,7 @@ export function createLowcodeFormItemRender(widgetName: string) {
       }
       params.$form?.updateStatus(params)
     }
-    const disabled = options.disabled === true
+    const disabled = options.disabled === true || params.disabled === true
     const common = {
       'modelValue': value,
       'onUpdate:modelValue': updateValue,

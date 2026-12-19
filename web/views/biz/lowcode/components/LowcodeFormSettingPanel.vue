@@ -144,6 +144,15 @@ function setSize(value: string | number | boolean | undefined) {
           />
         </div>
       </div>
+      <div class="form-setting-field form-setting-field--switch">
+        <span class="form-setting-field__label">禁用</span>
+        <div class="form-setting-field__control">
+          <el-switch
+            :model-value="viewOptions.disabled"
+            @update:model-value="(value: string | number | boolean) => updateFormConfig({ disabled: Boolean(value) })"
+          />
+        </div>
+      </div>
       <div class="form-setting-field">
         <span class="form-setting-field__label">表单尺寸</span>
         <div class="form-setting-field__control">

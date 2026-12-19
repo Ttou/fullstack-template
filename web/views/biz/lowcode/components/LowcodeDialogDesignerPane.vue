@@ -433,6 +433,7 @@ defineExpose({
           v-model="previewFormData"
           :config="dialogSchema"
           :form-options="previewFormOptions"
+          :disabled="dialogSchema.formConfig?.disabled === true"
         />
         <el-empty v-else description="请勾选左侧字段加入弹窗" :image-size="60" />
       </div>

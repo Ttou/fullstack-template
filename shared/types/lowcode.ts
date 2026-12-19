@@ -21,6 +21,8 @@ export interface ILowcodeFormConfig {
   titleAsterisk?: boolean
   /** 表单尺寸 */
   size?: '' | 'large' | 'medium' | 'small' | 'mini'
+  /** 整体禁用表单内控件 */
+  disabled?: boolean
   [key: string]: unknown
 }
 
@@ -33,6 +35,7 @@ export interface ILowcodeFormViewOptions {
   titleColon: boolean
   titleAsterisk: boolean
   size: '' | 'large' | 'medium' | 'small' | 'mini'
+  disabled: boolean
 }
 
 export interface ILowcodeFormWidgetOption {

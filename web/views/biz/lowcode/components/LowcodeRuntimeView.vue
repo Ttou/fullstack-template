@@ -1087,6 +1087,7 @@ watch(() => [props.designId, props.designKey], () => {
           v-model="designDialogFormData"
           :config="designDialogSchema"
           :form-options="designDialogFormOptions"
+          :disabled="designDialogSchema.formConfig?.disabled === true"
         />
         <el-empty v-else description="弹窗尚未设计内容" :image-size="60" />
       </div>
@@ -1111,6 +1112,7 @@ watch(() => [props.designId, props.designKey], () => {
         v-model="designDialogFormData"
         :config="designDialogSchema"
         :form-options="designDialogFormOptions"
+        :disabled="designDialogSchema.formConfig?.disabled === true"
       />
       <el-empty v-else description="弹窗尚未设计内容" :image-size="60" />
       <template #footer>
@@ -1158,6 +1160,7 @@ watch(() => [props.designId, props.designKey], () => {
         v-model="formData"
         :config="formSchema"
         :form-options="formOptions"
+        :disabled="formSchema.formConfig?.disabled === true"
       />
       <el-empty v-else description="当前页面尚未设计表单字段" :image-size="60" />
       <template #footer>
