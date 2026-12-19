@@ -9,6 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import VxeFormView from 'vxe-design/es/form-view'
 import { createEmptyLowcodeFormSchema, createLowcodeFormViewOptions, flattenLowcodeWidgets } from '~shared/utils'
 import { LowcodeWidgetConfigPanel } from '../form-widgets/LowcodeWidgetConfigPanel'
+import LowcodeFormSettingPanel from './LowcodeFormSettingPanel.vue'
 
 defineOptions({
   name: 'LowcodeDialogDesignerPane',
@@ -22,6 +23,7 @@ const formSchema = ref<ILowcodeFormSchema | null>(null)
 const dialogSchema = ref<ILowcodeFormSchema>(createEmptyLowcodeFormSchema())
 const fieldOrder = ref<string[]>([])
 const editingField = ref('')
+const formSettingVisible = ref(false)
 const draggingField = ref('')
 const dragOverField = ref('')
 const previewFormData = ref<Record<string, unknown>>({})
@@ -62,6 +64,20 @@ const selectedWidgetParams = computed(() => ({
 }))
 
 const previewFormOptions = computed(() => createLowcodeFormViewOptions(dialogSchema.value.formConfig))
+
+const dialogFormConfig = computed({
+  get: () => dialogSchema.value.formConfig ?? {},
+  set: (value) => {
+    dialogSchema.value = {
+      ...dialogSchema.value,
+      formConfig: value,
+    }
+  },
+})
+
+function toggleFormSetting() {
+  formSettingVisible.value = !formSettingVisible.value
+}
 
 watch(dialogSchema, () => {
   previewFormData.value = {}
@@ -175,17 +191,21 @@ function toggleFieldPopover(field: string) {
 }
 
 function handleDocumentPointerDown(event: PointerEvent) {
-  if (!editingField.value) {
-    return
-  }
-
   const target = event.target as HTMLElement | null
 
-  if (target?.closest('.field-row') || target?.closest('.field-popover') || target?.closest('.el-popper')) {
-    return
+  if (formSettingVisible.value
+    && !target?.closest('.lowcode-dialog-props-popover')
+    && !target?.closest('.lowcode-dialog-props-trigger')
+    && !target?.closest('.el-popper')) {
+    formSettingVisible.value = false
   }
 
-  editingField.value = ''
+  if (editingField.value
+    && !target?.closest('.field-row')
+    && !target?.closest('.field-popover')
+    && !target?.closest('.el-popper')) {
+    editingField.value = ''
+  }
 }
 
 onMounted(() => {
@@ -381,8 +401,30 @@ defineExpose({
     </div>
 
     <div class="lowcode-dialog-workspace__preview">
-      <div class="lowcode-dialog-preview__title">
-        弹窗预览
+      <div class="lowcode-dialog-preview__head">
+        <span class="lowcode-dialog-preview__title">弹窗预览</span>
+        <el-popover
+          :visible="formSettingVisible"
+          placement="bottom-end"
+          :width="360"
+          :persistent="false"
+        >
+          <template #reference>
+            <el-button
+              class="lowcode-dialog-props-trigger"
+              size="small"
+              @click.stop="toggleFormSetting"
+            >
+              <template #icon>
+                <Icon icon="ep:setting" />
+              </template>
+              表单属性
+            </el-button>
+          </template>
+          <div class="lowcode-dialog-props-popover">
+            <LowcodeFormSettingPanel v-model:form-config="dialogFormConfig" />
+          </div>
+        </el-popover>
       </div>
       <div class="lowcode-dialog-preview__card">
         <VxeFormView
@@ -452,11 +494,22 @@ defineExpose({
   min-width: 0;
 }
 
-.lowcode-dialog-preview__title {
+.lowcode-dialog-preview__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 8px;
+}
+
+.lowcode-dialog-preview__title {
   font-size: 13px;
   font-weight: 600;
   color: var(--el-text-color-primary);
+}
+
+.lowcode-dialog-props-popover {
+  padding-top: 2px;
 }
 
 .lowcode-dialog-preview__card {
