@@ -26,6 +26,7 @@ import {
   LOWCODE_LIST_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_TOOL_CODES,
+  normalizeLowcodeApiListResult,
   normalizeLowcodeFormData,
   pickLowcodeFormData,
   syncLowcodeListSchemaWithForm,
@@ -345,12 +346,37 @@ const gridProps = computed<VxeGridProps>(() => ({
     },
     ajax: {
       query: async ({ page, form }: { page?: { currentPage?: number, pageSize?: number }, form?: Record<string, unknown> }) => {
+        const pageNo = Number(page?.currentPage ?? defaultPageInfo.page)
+        const pageSize = Number(page?.pageSize ?? defaultPageInfo.pageSize)
+        const filters = cleanFilters(form)
+        const dataApiKey = listSchema.value.dataApiKey
+
+        if (dataApiKey) {
+          const customResult = await runLowcodeApi(apiConfig.value, {
+            action: 'query',
+            apiKey: dataApiKey,
+            designId: activeDesignId.value,
+            designKey: activeDesignKey.value,
+            page: pageNo,
+            pageSize,
+            params: filters,
+          })
+          const normalized = normalizeLowcodeApiListResult(customResult)
+
+          selectedRows.value = []
+
+          return {
+            data: normalized.data,
+            total: normalized.total,
+          }
+        }
+
         const result = await Apis.LowcodeRecord.findPage({
           data: {
             designId: activeDesignId.value,
-            page: Number(page?.currentPage ?? defaultPageInfo.page),
-            pageSize: Number(page?.pageSize ?? defaultPageInfo.pageSize),
-            filters: cleanFilters(form),
+            page: pageNo,
+            pageSize,
+            filters,
           },
         })
 
@@ -597,6 +623,25 @@ async function handleToolbarButton(button: ILowcodeListToolbarButton) {
     : '')
 
   if (apiKey) {
+    if (button.confirmText) {
+      const needsSelection = button.confirmText.includes('{count}')
+      const ids = selectedIds.value
+
+      if (needsSelection && ids.length === 0) {
+        ElMessage.warning('请先勾选要操作的数据')
+        return
+      }
+
+      try {
+        await ElMessageBox.confirm(button.confirmText.replaceAll('{count}', String(ids.length)), '提示', {
+          type: 'warning',
+        })
+      }
+      catch {
+        return
+      }
+    }
+
     try {
       toolbarBusyCode.value = button.code
       const result = await runLowcodeApi(apiConfig.value, {
@@ -605,6 +650,7 @@ async function handleToolbarButton(button: ILowcodeListToolbarButton) {
         designId: activeDesignId.value,
         designKey: activeDesignKey.value,
         button,
+        ids: selectedIds.value,
         rows: selectedRows.value,
         params: cleanFilters(searchFormData.value),
       })

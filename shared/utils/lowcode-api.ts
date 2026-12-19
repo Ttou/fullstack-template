@@ -103,6 +103,10 @@ export function validateLowcodeApiConfig(
     }
   }
 
+  if (listSchema?.dataApiKey && !apiKeys.has(listSchema.dataApiKey)) {
+    return `列表数据接口「${listSchema.dataApiKey}」不存在`
+  }
+
   for (const widget of flattenLowcodeWidgets(formSchema)) {
     if (widget.options?.optionsSource !== 'api') {
       continue
@@ -132,6 +136,34 @@ export function validateLowcodeApiConfig(
 /** 从上下文构造脚本能访问的普通对象，避免把响应式代理直接暴露给脚本 */
 export function createLowcodeApiContext(context: ILowcodeApiActionContext): ILowcodeApiActionContext {
   return JSON.parse(JSON.stringify(context)) as ILowcodeApiActionContext
+}
+
+/** 归一化接口分页响应：支持数组或 { data, total } */
+export function normalizeLowcodeApiListResult(result: unknown): { data: Record<string, unknown>[], total: number } {
+  if (Array.isArray(result)) {
+    return {
+      data: result as Record<string, unknown>[],
+      total: result.length,
+    }
+  }
+
+  if (result && typeof result === 'object') {
+    const record = result as Record<string, unknown>
+    const data = record.data
+
+    if (Array.isArray(data)) {
+      const total = Number(record.total)
+
+      return {
+        data: data as Record<string, unknown>[],
+        total: Number.isFinite(total)
+          ? total
+          : data.length,
+      }
+    }
+  }
+
+  throw new Error('接口查询返回格式不正确，应返回数组或 { data, total }')
 }
 
 function normalizeOptionItem(value: unknown): ILowcodeFormWidgetOption | null {

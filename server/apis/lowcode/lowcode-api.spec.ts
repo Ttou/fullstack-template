@@ -6,6 +6,7 @@ import {
   compileLowcodeApiScript,
   createEmptyLowcodePageApiConfig,
   createLowcodeApiContext,
+  normalizeLowcodeApiListResult,
   normalizeLowcodeApiOptions,
   validateLowcodeApiConfig,
 } from '../../../shared/utils/lowcode-api.ts'
@@ -129,6 +130,29 @@ describe('lowcode page api config', () => {
     })
 
     assert.deepEqual(await fn(context), { url: '/api/demo/list', page: 2 })
+  })
+
+  it('normalizes list results', () => {
+    assert.deepEqual(normalizeLowcodeApiListResult([
+      { id: '1' },
+    ]), {
+      data: [
+        { id: '1' },
+      ],
+      total: 1,
+    })
+    assert.deepEqual(normalizeLowcodeApiListResult({
+      data: [
+        { id: '1' },
+      ],
+      total: 8,
+    }), {
+      data: [
+        { id: '1' },
+      ],
+      total: 8,
+    })
+    assert.throws(() => normalizeLowcodeApiListResult({ rows: [] }), /返回格式不正确/)
   })
 
   it('normalizes option results', () => {

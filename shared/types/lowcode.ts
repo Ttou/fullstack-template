@@ -133,7 +133,7 @@ export interface ILowcodePageApiConfig {
 
 /** 接口脚本执行上下文 */
 export interface ILowcodeApiActionContext {
-  action: 'options' | 'toolbar'
+  action: 'options' | 'toolbar' | 'query'
   apiKey: string
   designId: string
   designKey: string
@@ -201,6 +201,8 @@ export interface ILowcodeListSchema {
   formConfig: ILowcodeListSetting
   searchItems: ILowcodeListSearchItem[]
   listColumns: ILowcodeListColumn[]
+  /** 列表数据接口标识；为空时使用内置低代码记录接口 */
+  dataApiKey?: string
   /** 顶部工具栏左侧按钮；未配置时按兼容默认值渲染 */
   toolbarButtons?: ILowcodeListToolbarButton[]
   /** 顶部工具栏右侧图标工具；未配置时按兼容默认值渲染 */

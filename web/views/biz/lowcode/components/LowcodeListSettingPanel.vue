@@ -334,6 +334,12 @@ function setShowCheckbox(value: string | number | boolean | undefined) {
   updateFormConfig('showCheckbox', value as ILowcodeListSetting['showCheckbox'])
 }
 
+function updateDataApiKey(value: string | undefined) {
+  updateSchema((draft) => {
+    draft.dataApiKey = value || undefined
+  })
+}
+
 function hasRowAction(code: string) {
   return (formConfig.value.actionButtonList ?? []).some(button => button.code === code
     && (!button.classify || button.classify === 'cellButton'))
@@ -867,6 +873,24 @@ function handleToolbarDragEnd() {
             列表参数
           </div>
           <div class="setting-fields">
+            <div class="setting-field">
+              <span class="setting-field__label">数据接口</span>
+              <div class="setting-field__control">
+                <el-select
+                  :model-value="model.dataApiKey ?? ''"
+                  clearable
+                  placeholder="内置数据接口"
+                  @update:model-value="(value: string | undefined) => updateDataApiKey(value)"
+                >
+                  <el-option
+                    v-for="item in apiOptions ?? []"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </div>
+            </div>
             <div class="setting-field setting-field--switch">
               <span class="setting-field__label">显示序号</span>
               <div class="setting-field__control">
