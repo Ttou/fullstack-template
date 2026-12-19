@@ -7,7 +7,7 @@ import type { ILowcodeFormSchema, ILowcodePageApiConfig } from '~shared/types'
 import { Icon } from '@iconify/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import VxeFormView from 'vxe-design/es/form-view'
-import { createEmptyLowcodeFormSchema, createLowcodeFormViewOptions, flattenLowcodeWidgets } from '~shared/utils'
+import { createEmptyLowcodeFormSchema, createLowcodeFormViewOptions, flattenLowcodeWidgets, resolveLowcodeFormSchemaSpans } from '~shared/utils'
 import { LowcodeWidgetConfigPanel } from '../form-widgets/LowcodeWidgetConfigPanel'
 import LowcodeFormSettingPanel from './LowcodeFormSettingPanel.vue'
 
@@ -63,7 +63,8 @@ const selectedWidgetParams = computed(() => ({
   widget: selectedWidget.value,
 }))
 
-const previewFormOptions = computed(() => createLowcodeFormViewOptions(dialogSchema.value.formConfig))
+const previewSchema = computed(() => resolveLowcodeFormSchemaSpans(dialogSchema.value))
+const previewFormOptions = computed(() => createLowcodeFormViewOptions(previewSchema.value.formConfig))
 
 const dialogFormConfig = computed({
   get: () => dialogSchema.value.formConfig ?? {},
@@ -428,12 +429,12 @@ defineExpose({
       </div>
       <div class="lowcode-dialog-preview__card">
         <VxeFormView
-          v-if="dialogSchema.widgetData.length > 0"
+          v-if="previewSchema.widgetData.length > 0"
           :key="previewKey"
           v-model="previewFormData"
-          :config="dialogSchema"
+          :config="previewSchema"
           :form-options="previewFormOptions"
-          :disabled="dialogSchema.formConfig?.disabled === true"
+          :disabled="previewSchema.formConfig?.disabled === true"
         />
         <el-empty v-else description="请勾选左侧字段加入弹窗" :image-size="60" />
       </div>

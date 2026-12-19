@@ -23,6 +23,8 @@ export interface ILowcodeFormConfig {
   size?: '' | 'large' | 'medium' | 'small' | 'mini'
   /** 整体禁用表单内控件 */
   disabled?: boolean
+  /** 默认栅格跨度（1-24），默认 24 */
+  span?: number
   [key: string]: unknown
 }
 
@@ -36,6 +38,7 @@ export interface ILowcodeFormViewOptions {
   titleAsterisk: boolean
   size: '' | 'large' | 'medium' | 'small' | 'mini'
   disabled: boolean
+  span: number
 }
 
 export interface ILowcodeFormWidgetOption {
@@ -54,6 +57,8 @@ export interface ILowcodeFormWidgetOptions {
   multiple?: boolean
   /** 是否禁用 */
   disabled?: boolean
+  /** 栅格跨度（1-24），不配置时取表单默认 span */
+  span?: number
   /** 选项来源：静态配置或接口获取，默认静态配置 */
   optionsSource?: 'static' | 'api'
   /** 选项来源为接口时引用的页面接口标识 */

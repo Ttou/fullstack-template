@@ -23,8 +23,18 @@ export const LowcodeWidgetView = defineComponent({
       const { widget } = props.renderParams
       const disabled = Boolean(props.renderParams?.disabled || props.renderParams?.readonly)
 
+      const span = Number(widget.options?.span)
+      const spanClass = Number.isInteger(span) && span >= 1 && span <= 24
+        ? `lowcode-form-item-span-${span}`
+        : ''
+
       return h(FormItem, {
-        class: ['vxe-form-design--widget-render-form-item', 'lowcode-form-widget', `widget-${widget.name}`],
+        class: [
+          'vxe-form-design--widget-render-form-item',
+          'lowcode-form-widget',
+          `widget-${widget.name}`,
+          spanClass,
+        ],
         field: widget.field,
         title: widget.title,
         itemRender: {

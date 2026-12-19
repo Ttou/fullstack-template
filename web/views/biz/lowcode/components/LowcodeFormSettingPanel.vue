@@ -154,6 +154,19 @@ function setSize(value: string | number | boolean | undefined) {
         </div>
       </div>
       <div class="form-setting-field">
+        <span class="form-setting-field__label">栅格跨度</span>
+        <div class="form-setting-field__control">
+          <el-input-number
+            :model-value="viewOptions.span"
+            :min="1"
+            :max="24"
+            :step="1"
+            controls-position="right"
+            @update:model-value="(value: string | number | null | undefined) => updateFormConfig({ span: typeof value === 'number' ? value : undefined })"
+          />
+        </div>
+      </div>
+      <div class="form-setting-field">
         <span class="form-setting-field__label">表单尺寸</span>
         <div class="form-setting-field__control">
           <el-select :model-value="sizeValue" @update:model-value="setSize">

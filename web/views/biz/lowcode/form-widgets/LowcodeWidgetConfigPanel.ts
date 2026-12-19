@@ -508,6 +508,16 @@ export const LowcodeWidgetConfigPanel = defineComponent({
         }),
         buildFieldItem('required', '必填', { name: 'ElSwitch' }),
         buildFieldItem('options.disabled', '禁用', { name: 'ElSwitch' }),
+        buildFieldItem('options.span', '栅格跨度', {
+          name: 'ElInputNumber',
+          props: {
+            min: 1,
+            max: 24,
+            step: 1,
+            controlsPosition: 'right',
+            placeholder: '默认取表单',
+          },
+        }),
       ]
 
       if (type === LOWCODE_WIDGET_NAMES.INPUT

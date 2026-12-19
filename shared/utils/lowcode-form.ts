@@ -161,6 +161,37 @@ export function createLowcodeFormViewOptions(formConfig?: ILowcodeFormConfig | n
       ? size as ILowcodeFormViewOptions['size']
       : '',
     disabled: config.disabled === true,
+    span: normalizeLowcodeFormSpan(config.span) ?? 24,
+  }
+}
+
+export function normalizeLowcodeFormSpan(value: unknown): number | undefined {
+  if (typeof value !== 'number' && typeof value !== 'string') {
+    return undefined
+  }
+
+  const span = Number(value)
+
+  return Number.isInteger(span) && span >= 1 && span <= 24
+    ? span
+    : undefined
+}
+
+/** 解析控件栅格跨度：字段 span 优先，否则回退到表单默认 span（默认 24） */
+export function resolveLowcodeFormSchemaSpans(schema: ILowcodeFormSchema): ILowcodeFormSchema {
+  const defaultSpan = normalizeLowcodeFormSpan(schema.formConfig?.span) ?? 24
+  const resolveWidgets = (widgets: ILowcodeFormWidget[]): ILowcodeFormWidget[] => widgets.map(widget => ({
+    ...widget,
+    options: {
+      ...widget.options,
+      span: normalizeLowcodeFormSpan(widget.options?.span) ?? defaultSpan,
+    },
+    children: resolveWidgets(widget.children ?? []),
+  }))
+
+  return {
+    ...schema,
+    widgetData: resolveWidgets(schema.widgetData ?? []),
   }
 }
 

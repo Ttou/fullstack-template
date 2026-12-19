@@ -31,6 +31,7 @@ import {
   normalizeLowcodeApiListResult,
   normalizeLowcodeFormData,
   pickLowcodeFormData,
+  resolveLowcodeFormSchemaSpans,
   syncLowcodeListSchemaWithForm,
 } from '~shared/utils'
 import { hasPermission } from '~web/directives'
@@ -152,9 +153,12 @@ provide(LOWCODE_API_CONTEXT_KEY, createLowcodeApiRuntimeContext({
   getDesignKey: () => activeDesignKey.value,
 }))
 
-const formOptions = computed(() => createLowcodeFormViewOptions(formSchema.value.formConfig))
+const resolvedFormSchema = computed(() => resolveLowcodeFormSchemaSpans(formSchema.value))
+const formOptions = computed(() => createLowcodeFormViewOptions(resolvedFormSchema.value.formConfig))
 
-const designDialogSchema = computed<ILowcodeFormSchema>(() => activeDialog.value?.schema ?? createEmptyLowcodeFormSchema())
+const designDialogSchema = computed<ILowcodeFormSchema>(() => resolveLowcodeFormSchemaSpans(
+  activeDialog.value?.schema ?? createEmptyLowcodeFormSchema(),
+))
 const designDialogFormOptions = computed(() => createLowcodeFormViewOptions(designDialogSchema.value.formConfig))
 
 const detailEntries = computed(() => {
@@ -1158,9 +1162,9 @@ watch(() => [props.designId, props.designKey], () => {
         ref="formViewRef"
         :key="editingId || 'new'"
         v-model="formData"
-        :config="formSchema"
+        :config="resolvedFormSchema"
         :form-options="formOptions"
-        :disabled="formSchema.formConfig?.disabled === true"
+        :disabled="resolvedFormSchema.formConfig?.disabled === true"
       />
       <el-empty v-else description="当前页面尚未设计表单字段" :image-size="60" />
       <template #footer>
