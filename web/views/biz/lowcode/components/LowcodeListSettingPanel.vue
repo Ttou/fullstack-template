@@ -736,15 +736,17 @@ function handleToolbarDragEnd() {
                 <div class="setting-fields">
                   <div class="setting-field">
                     <span class="setting-field__label">列标题</span>
-                    <el-input
-                      :model-value="column.title"
-                      placeholder="列标题"
-                      @update:model-value="(value: string) => updateColumn(column.field, { title: value })"
-                    />
+                    <div class="setting-field__control">
+                      <el-input
+                        :model-value="column.title"
+                        placeholder="列标题"
+                        @update:model-value="(value: string) => updateColumn(column.field, { title: value })"
+                      />
+                    </div>
                   </div>
-                  <div class="setting-field-row">
-                    <div class="setting-field">
-                      <span class="setting-field__label">列宽（px）</span>
+                  <div class="setting-field">
+                    <span class="setting-field__label">列宽（px）</span>
+                    <div class="setting-field__control">
                       <el-input-number
                         :model-value="getColumnWidth(column)"
                         :min="60"
@@ -755,25 +757,29 @@ function handleToolbarDragEnd() {
                         @update:model-value="(value: string | number | null | undefined) => updateColumnWidth(column.field, value)"
                       />
                     </div>
-                    <div class="setting-field setting-field--switch">
-                      <span class="setting-field__label">显示列</span>
+                  </div>
+                  <div class="setting-field setting-field--switch">
+                    <span class="setting-field__label">显示列</span>
+                    <div class="setting-field__control">
                       <el-switch
                         :model-value="column.visible !== false"
                         @update:model-value="(value: string | number | boolean) => updateColumn(column.field, { visible: Boolean(value) })"
                       />
                     </div>
                   </div>
-                  <div class="setting-field-row">
-                    <div class="setting-field setting-field--switch">
-                      <span class="setting-field__label">查询条件</span>
+                  <div class="setting-field setting-field--switch">
+                    <span class="setting-field__label">查询条件</span>
+                    <div class="setting-field__control">
                       <el-switch
                         :model-value="isQueryField(column.field)"
                         :disabled="!canQueryColumn(column)"
                         @update:model-value="(value: string | number | boolean) => setColumnSearch(column.field, Boolean(value))"
                       />
                     </div>
-                    <div v-if="isQueryField(column.field)" class="setting-field setting-field--switch">
-                      <span class="setting-field__label">查询折叠</span>
+                  </div>
+                  <div v-if="isQueryField(column.field)" class="setting-field setting-field--switch">
+                    <span class="setting-field__label">查询折叠</span>
+                    <div class="setting-field__control">
                       <el-switch
                         :model-value="isSearchFolding(column.field)"
                         @update:model-value="(value: string | number | boolean) => setSearchFolding(column.field, Boolean(value))"
@@ -782,20 +788,22 @@ function handleToolbarDragEnd() {
                   </div>
                   <div class="setting-field">
                     <span class="setting-field__label">固定列</span>
-                    <el-select
-                      :model-value="column.fixed ?? ''"
-                      placeholder="不固定"
-                      @update:model-value="(value: string) => updateColumn(column.field, { fixed: value as ILowcodeListColumn['fixed'] })"
-                    >
-                      <el-option
-                        v-for="item in COLUMN_FIXED_OPTIONS"
-                        :key="item.value"
-                        :label="item.label"
-                        :value="item.value"
-                      />
-                    </el-select>
+                    <div class="setting-field__control">
+                      <el-select
+                        :model-value="column.fixed ?? ''"
+                        placeholder="不固定"
+                        @update:model-value="(value: string) => updateColumn(column.field, { fixed: value as ILowcodeListColumn['fixed'] })"
+                      >
+                        <el-option
+                          v-for="item in COLUMN_FIXED_OPTIONS"
+                          :key="item.value"
+                          :label="item.label"
+                          :value="item.value"
+                        />
+                      </el-select>
+                    </div>
                   </div>
-                  <div v-if="!canQueryColumn(column)" class="setting-hint">
+                  <div v-if="!canQueryColumn(column)" class="setting-hint setting-field__hint">
                     当前控件不支持作为查询条件
                   </div>
                 </div>
@@ -810,9 +818,9 @@ function handleToolbarDragEnd() {
               列表参数
             </div>
             <div class="setting-fields">
-              <div class="setting-field-row">
-                <div class="setting-field setting-field--switch">
-                  <span class="setting-field__label">显示序号</span>
+              <div class="setting-field setting-field--switch">
+                <span class="setting-field__label">显示序号</span>
+                <div class="setting-field__control">
                   <el-switch
                     :model-value="showSeq"
                     @update:model-value="(value: string | number | boolean) => updateFormConfig('showSeq', Boolean(value))"
@@ -820,18 +828,20 @@ function handleToolbarDragEnd() {
                 </div>
               </div>
               <div class="setting-field">
-                <span class="setting-field__label">批量操作（勾选列）</span>
-                <el-select
-                  :model-value="showCheckbox"
-                  @update:model-value="setShowCheckbox"
-                >
-                  <el-option
-                    v-for="item in SHOW_CHECKBOX_OPTIONS"
-                    :key="String(item.value)"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
+                <span class="setting-field__label">批量操作</span>
+                <div class="setting-field__control">
+                  <el-select
+                    :model-value="showCheckbox"
+                    @update:model-value="setShowCheckbox"
+                  >
+                    <el-option
+                      v-for="item in SHOW_CHECKBOX_OPTIONS"
+                      :key="String(item.value)"
+                      :label="item.label"
+                      :value="item.value"
+                    />
+                  </el-select>
+                </div>
               </div>
             </div>
           </div>
@@ -841,20 +851,20 @@ function handleToolbarDragEnd() {
               行操作按钮
             </div>
             <div class="setting-fields">
-              <div class="setting-field-row">
-                <div
-                  v-for="action in ROW_ACTION_OPTIONS"
-                  :key="action.code"
-                  class="setting-field setting-field--switch"
-                >
-                  <span class="setting-field__label">{{ action.label }}</span>
+              <div
+                v-for="action in ROW_ACTION_OPTIONS"
+                :key="action.code"
+                class="setting-field setting-field--switch"
+              >
+                <span class="setting-field__label">{{ action.label }}</span>
+                <div class="setting-field__control">
                   <el-switch
                     :model-value="hasRowAction(action.code)"
                     @update:model-value="(value: string | number | boolean) => toggleRowAction(action.code, Boolean(value))"
                   />
                 </div>
               </div>
-              <div class="setting-hint">
+              <div class="setting-hint setting-field__hint">
                 控制列表操作列显示的编辑 / 删除按钮
               </div>
             </div>
@@ -991,15 +1001,17 @@ function handleToolbarDragEnd() {
             <div class="setting-fields">
               <div class="setting-field">
                 <span class="setting-field__label">{{ selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称' }}</span>
-                <el-input
-                  :model-value="selectedToolbarButton.name"
-                  :placeholder="selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称'"
-                  @update:model-value="(value: string) => updateSelectedToolbarButton({ name: value })"
-                />
+                <div class="setting-field__control">
+                  <el-input
+                    :model-value="selectedToolbarButton.name"
+                    :placeholder="selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称'"
+                    @update:model-value="(value: string) => updateSelectedToolbarButton({ name: value })"
+                  />
+                </div>
               </div>
-              <div class="setting-field-row">
-                <div class="setting-field">
-                  <span class="setting-field__label">按钮样式</span>
+              <div class="setting-field">
+                <span class="setting-field__label">按钮样式</span>
+                <div class="setting-field__control">
                   <el-select
                     :model-value="selectedToolbarButton.type ?? ''"
                     @update:model-value="(value: string) => updateSelectedToolbarButton({ type: value as ILowcodeListToolbarButton['type'] })"
@@ -1015,27 +1027,31 @@ function handleToolbarDragEnd() {
               </div>
               <div class="setting-field">
                 <span class="setting-field__label">权限码</span>
-                <el-select
-                  :model-value="selectedToolbarButton.permissionCode ?? ''"
-                  clearable
-                  placeholder="无权限限制"
-                  @update:model-value="(value: string | undefined) => updateSelectedToolbarButton({ permissionCode: value ?? '' })"
-                >
-                  <el-option
-                    v-for="item in TOOLBAR_PERMISSION_OPTIONS"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
+                <div class="setting-field__control">
+                  <el-select
+                    :model-value="selectedToolbarButton.permissionCode ?? ''"
+                    clearable
+                    placeholder="无权限限制"
+                    @update:model-value="(value: string | undefined) => updateSelectedToolbarButton({ permissionCode: value ?? '' })"
+                  >
+                    <el-option
+                      v-for="item in TOOLBAR_PERMISSION_OPTIONS"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.value"
+                    />
+                  </el-select>
+                </div>
               </div>
               <div v-if="selectedToolbarAction?.showConfirm" class="setting-field">
                 <span class="setting-field__label">确认文案</span>
-                <el-input
-                  :model-value="selectedToolbarButton.confirmText ?? ''"
-                  placeholder="支持 {count} 占位符"
-                  @update:model-value="(value: string) => updateSelectedToolbarButton({ confirmText: value })"
-                />
+                <div class="setting-field__control">
+                  <el-input
+                    :model-value="selectedToolbarButton.confirmText ?? ''"
+                    placeholder="支持 {count} 占位符"
+                    @update:model-value="(value: string) => updateSelectedToolbarButton({ confirmText: value })"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1258,40 +1274,41 @@ function handleToolbarDragEnd() {
 .setting-fields {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .setting-field {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 10px;
+  align-items: center;
   min-width: 0;
 }
 
-.setting-field-row {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-}
-
-.setting-field-row > .setting-field {
-  flex: 1;
-}
-
-.setting-field--switch {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 32px;
-}
-
 .setting-field__label {
+  flex: 0 0 72px;
   font-size: 12px;
+  line-height: 1.4;
   color: var(--el-text-color-secondary);
 }
 
-.setting-field :deep(.el-select),
-.setting-field :deep(.el-input-number) {
+.setting-field__control {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.setting-field--switch .setting-field__control {
+  justify-content: flex-end;
+}
+
+.setting-field__hint {
+  padding-left: 82px;
+}
+
+.setting-field__control :deep(.el-select),
+.setting-field__control :deep(.el-input),
+.setting-field__control :deep(.el-input-number) {
   width: 100%;
 }
 
