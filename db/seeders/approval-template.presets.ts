@@ -280,18 +280,25 @@ function uploadRule(field: string, title: string, limit = 5): PresetWidget {
   }, false)
 }
 
-/** 请假类型字典选项接口 */
-const LEAVE_TYPE_API_CONFIG: ILowcodePageApiConfig = {
-  apis: [
-    {
-      key: 'leaveTypeOptions',
-      name: '请假类型选项',
-      description: '远程读取字典 leave_type',
-      requestScript: 'return { url: \'/api/system/dict/type/findByKey\', method: \'GET\', params: { dictType: \'leave_type\' } }',
-      responseScript: 'const list = Array.isArray(res) ? res : []; return list.map(item => ({ label: item.dictLabel ?? item.dictValue, value: item.dictValue }))',
-    },
-  ],
+/** 字典下拉选项接口：按 dictType 读取启用中的字典项并转换为 label / value */
+function createDictOptionsApiConfig(apiKey: string, name: string, dictType: string): ILowcodePageApiConfig {
+  return {
+    apis: [
+      {
+        key: apiKey,
+        name,
+        description: `远程读取字典 ${dictType}`,
+        requestScript: `return { url: '/api/system/dict/type/findByKey', method: 'GET', params: { dictType: '${dictType}' } }`,
+        responseScript: 'const list = Array.isArray(res) ? res : []; return list.map(item => ({ label: item.dictLabel ?? item.dictValue, value: item.dictValue }))',
+      },
+    ],
+  }
 }
+
+const LEAVE_TYPE_API_CONFIG = createDictOptionsApiConfig('leaveTypeOptions', '请假类型选项', 'leave_type')
+const EXPENSE_TYPE_API_CONFIG = createDictOptionsApiConfig('expenseTypeOptions', '费用类型选项', 'expense_type')
+const SEAL_TYPE_API_CONFIG = createDictOptionsApiConfig('sealTypeOptions', '印章类型选项', 'seal_type')
+const PERMISSION_TYPE_API_CONFIG = createDictOptionsApiConfig('permissionTypeOptions', '权限类型选项', 'permission_type')
 
 /**
  * 常用审批模板预置数据。
@@ -382,7 +389,10 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
         { label: '招待费', value: 'entertainment' },
         { label: '交通费', value: 'traffic' },
         { label: '其他', value: 'other' },
-      ]),
+      ], true, {
+        optionsSource: 'api',
+        optionsApiKey: 'expenseTypeOptions',
+      }),
       numberRule('amount', '报销金额（元）', {
         min: 0,
         max: 1_000_000,
@@ -392,6 +402,7 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
       textRule('reason', '费用说明', { textarea: true, maxlength: 500 }),
       uploadRule('attachments', '发票附件', 5),
     ]),
+    apiConfig: EXPENSE_TYPE_API_CONFIG,
     flowGraph: buildBranchFlowGraph({
       first: { id: 'expense-leader', name: '部门主管审批' },
       extra: { id: 'expense-finance', name: '财务复核' },
@@ -415,12 +426,16 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
         { label: '财务章', value: 'finance' },
         { label: '法人章', value: 'legal' },
         { label: '人事章', value: 'hr' },
-      ]),
+      ], true, {
+        optionsSource: 'api',
+        optionsApiKey: 'sealTypeOptions',
+      }),
       textRule('documentName', '用印文件名称', { maxlength: 100 }),
       numberRule('copies', '用印份数', { min: 1, max: 100 }),
       textRule('reason', '用印事由', { textarea: true, maxlength: 500 }),
       uploadRule('attachments', '用印文件', 3),
     ]),
+    apiConfig: SEAL_TYPE_API_CONFIG,
     flowGraph: buildLinearFlowGraph([
       { id: 'seal-leader', name: '部门主管审批' },
       { id: 'seal-admin', name: '用印管理员审批' },
@@ -466,10 +481,14 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
         { label: '账号开通', value: 'account' },
         { label: '权限变更', value: 'change' },
         { label: '权限回收', value: 'revoke' },
-      ]),
+      ], true, {
+        optionsSource: 'api',
+        optionsApiKey: 'permissionTypeOptions',
+      }),
       numberRule('durationDays', '有效期（天）', { required: false, min: 1, max: 3_650 }),
       textRule('reason', '申请事由', { textarea: true, maxlength: 500 }),
     ]),
+    apiConfig: PERMISSION_TYPE_API_CONFIG,
     flowGraph: buildLinearFlowGraph([
       { id: 'it-leader', name: '部门主管审批' },
       { id: 'it-admin', name: 'IT 管理员审批' },

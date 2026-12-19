@@ -54,19 +54,56 @@ export class SysDictDataSeeder extends Seeder {
       })
     }
 
-    for (const item of [
-      { dictLabel: '事假', dictValue: 'personal' },
-      { dictLabel: '病假', dictValue: 'sick' },
-      { dictLabel: '年假', dictValue: 'annual' },
-      { dictLabel: '调休', dictValue: 'compensatory' },
-      { dictLabel: '婚假', dictValue: 'marriage' },
-      { dictLabel: '产假', dictValue: 'maternity' },
-    ]) {
-      await ensureDictData(em, {
-        ...item,
+    const optionDicts: Array<{ dictType: string, items: Array<{ dictLabel: string, dictValue: string }> }> = [
+      {
         dictType: context.leaveTypeDictType.dictType,
-        isAvailable: YesOrNoEnum.YES,
-      })
+        items: [
+          { dictLabel: '事假', dictValue: 'personal' },
+          { dictLabel: '病假', dictValue: 'sick' },
+          { dictLabel: '年假', dictValue: 'annual' },
+          { dictLabel: '调休', dictValue: 'compensatory' },
+          { dictLabel: '婚假', dictValue: 'marriage' },
+          { dictLabel: '产假', dictValue: 'maternity' },
+        ],
+      },
+      {
+        dictType: context.expenseTypeDictType.dictType,
+        items: [
+          { dictLabel: '差旅费', dictValue: 'travel' },
+          { dictLabel: '办公费', dictValue: 'office' },
+          { dictLabel: '招待费', dictValue: 'entertainment' },
+          { dictLabel: '交通费', dictValue: 'traffic' },
+          { dictLabel: '其他', dictValue: 'other' },
+        ],
+      },
+      {
+        dictType: context.sealTypeDictType.dictType,
+        items: [
+          { dictLabel: '公章', dictValue: 'official' },
+          { dictLabel: '合同章', dictValue: 'contract' },
+          { dictLabel: '财务章', dictValue: 'finance' },
+          { dictLabel: '法人章', dictValue: 'legal' },
+          { dictLabel: '人事章', dictValue: 'hr' },
+        ],
+      },
+      {
+        dictType: context.permissionTypeDictType.dictType,
+        items: [
+          { dictLabel: '账号开通', dictValue: 'account' },
+          { dictLabel: '权限变更', dictValue: 'change' },
+          { dictLabel: '权限回收', dictValue: 'revoke' },
+        ],
+      },
+    ]
+
+    for (const dict of optionDicts) {
+      for (const item of dict.items) {
+        await ensureDictData(em, {
+          ...item,
+          dictType: dict.dictType,
+          isAvailable: YesOrNoEnum.YES,
+        })
+      }
     }
   }
 }
