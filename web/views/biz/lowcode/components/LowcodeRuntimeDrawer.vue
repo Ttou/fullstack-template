@@ -39,6 +39,7 @@ interface IGridInstance {
   commitProxy: (code: string, ...args: unknown[]) => Promise<unknown>
   showColumn?: (field: string) => void
   hideColumn?: (field: string) => void
+  print?: (options?: Record<string, unknown>) => Promise<unknown>
 }
 
 interface IFormViewInstance {
@@ -375,6 +376,20 @@ async function handleToolbarTool(tool: ILowcodeListToolbarButton) {
     try {
       toolbarToolBusyCode.value = tool.code
       await refreshList()
+    }
+    catch {}
+    finally {
+      toolbarToolBusyCode.value = ''
+    }
+    return
+  }
+
+  if (tool.code === LOWCODE_LIST_TOOLBAR_TOOL_CODES.PRINT) {
+    try {
+      toolbarToolBusyCode.value = tool.code
+      await gridRef.value?.print?.({
+        sheetName: designName.value || '数据打印',
+      })
     }
     catch {}
     finally {

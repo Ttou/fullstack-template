@@ -33,6 +33,7 @@ export const LOWCODE_LIST_TOOLBAR_ACTION_CODES = {
 /** 顶部工具栏右侧内置工具码白名单 */
 export const LOWCODE_LIST_TOOLBAR_TOOL_CODES = {
   REFRESH: 'refresh',
+  PRINT: 'print',
   FULLSCREEN: 'fullscreen',
   COLUMN_SETTING: 'columnSetting',
 } as const
@@ -105,6 +106,12 @@ export function createDefaultLowcodeListToolbarTools(): ILowcodeListToolbarButto
       code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.REFRESH,
       name: '刷新',
       icon: 'ep:refresh',
+      type: '',
+    },
+    {
+      code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.PRINT,
+      name: '打印',
+      icon: 'ep:printer',
       type: '',
     },
     {

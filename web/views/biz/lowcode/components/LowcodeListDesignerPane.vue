@@ -78,6 +78,17 @@ const TOOLBAR_TOOL_ACTIONS: IToolbarActionOption[] = [
     },
   },
   {
+    code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.PRINT,
+    label: '打印',
+    showConfirm: false,
+    defaultButton: {
+      code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.PRINT,
+      name: '打印',
+      icon: 'ep:printer',
+      type: '',
+    },
+  },
+  {
     code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.FULLSCREEN,
     label: '全屏',
     showConfirm: false,
