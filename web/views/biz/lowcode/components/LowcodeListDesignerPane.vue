@@ -138,6 +138,24 @@ defineExpose({
   display: none;
 }
 
+.lowcode-list-workspace__canvas :deep(.vxe-list-design--preview) {
+  padding: 0;
+}
+
+.lowcode-list-workspace__canvas :deep(.vxe-list-design--preview-wrapper) {
+  height: auto;
+  padding: 0;
+}
+
+.lowcode-list-workspace__canvas :deep(.vxe-list-design--preview-search),
+.lowcode-list-workspace__canvas :deep(.vxe-list-design--preview-table) {
+  padding: 8px 12px;
+}
+
+.lowcode-list-workspace__canvas :deep(.vxe-list-design--preview-title) {
+  padding: 0 0 6px;
+}
+
 .lowcode-list-workspace__canvas :deep(.vxe-list-design--preview .vxe-cell--col-resizable) {
   display: none;
 }
