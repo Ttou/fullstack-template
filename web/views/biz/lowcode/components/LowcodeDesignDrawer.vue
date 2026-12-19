@@ -14,6 +14,7 @@ import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, createEmpty
 import { validateLowcodeWidgetConfigs } from '../form-widgets/config-validation'
 import { waitForDesigner } from './designer-loader'
 import LowcodeApiConfigPanel from './LowcodeApiConfigPanel.vue'
+import LowcodeDialogDesignerPane from './LowcodeDialogDesignerPane.vue'
 import LowcodeFormDesignerPane from './LowcodeFormDesignerPane.vue'
 import LowcodeListDesignerPane from './LowcodeListDesignerPane.vue'
 
@@ -45,7 +46,8 @@ const formPaneRef = ref<{
 }>()
 const dialogPaneRef = ref<{
   getSchema: () => ILowcodeFormSchema
-  setSchema: (schema?: ILowcodeFormSchema | null) => Promise<void>
+  setSchema: (schema?: ILowcodeFormSchema | null, formSchema?: ILowcodeFormSchema | null) => Promise<void>
+  syncFormSchema: (formSchema?: ILowcodeFormSchema | null) => void
 }>()
 const listPaneRef = ref<{
   getSchema: () => ILowcodeListSchema
@@ -81,13 +83,13 @@ async function applyFormSchema(schema?: ILowcodeFormSchema | null) {
   }
 }
 
-async function applyDialogSchema(schema?: ILowcodeFormSchema | null) {
+async function applyDialogSchema(schema?: ILowcodeFormSchema | null, formSchema?: ILowcodeFormSchema | null) {
   const target = await waitForDesigner(() => dialogPaneRef.value?.setSchema
     ? dialogPaneRef.value
     : undefined)
 
   if (target) {
-    await target.setSchema(schema)
+    await target.setSchema(schema, formSchema)
   }
 }
 
@@ -195,12 +197,16 @@ function readDialogConfig(): ILowcodePageDialogConfig {
 
 /** 切到列表设计时同步最近一次表单字段变更 */
 watch(activeTab, async (tab) => {
-  if (tab !== 'list') {
+  if (tab === 'list') {
+    await nextTick()
+    await listPaneRef.value?.syncFormSchema(readFormSchema())
     return
   }
 
-  await nextTick()
-  await listPaneRef.value?.syncFormSchema(readFormSchema())
+  if (tab === 'dialog') {
+    await nextTick()
+    dialogPaneRef.value?.syncFormSchema(readFormSchema())
+  }
 })
 
 function currentSignature() {
@@ -393,7 +399,7 @@ async function loadDetail(designId: string) {
     ? JSON.parse(JSON.stringify(nextDialogConfig)) as ILowcodePageDialogConfig
     : createEmptyLowcodePageDialogConfig()
   await applyFormSchema(formSchema)
-  await applyDialogSchema(dialogConfig.value.schema)
+  await applyDialogSchema(dialogConfig.value.schema, formSchema)
   await applyListSchema(listSchema, formSchema)
 }
 
@@ -408,7 +414,7 @@ async function open(designId?: string) {
   dialogConfig.value = createEmptyLowcodePageDialogConfig()
   selectedReusableFormId.value = ''
   await applyFormSchema(null)
-  await applyDialogSchema(null)
+  await applyDialogSchema(null, null)
   await applyListSchema(createEmptyLowcodeListSchema(), null)
   await loadReusableForms()
 
@@ -531,7 +537,7 @@ defineExpose({
             />
             <span class="lowcode-hint">px</span>
           </div>
-          <LowcodeFormDesignerPane ref="dialogPaneRef" :api-config="apiConfig" />
+          <LowcodeDialogDesignerPane ref="dialogPaneRef" :api-config="apiConfig" />
         </el-tab-pane>
       </el-tabs>
     </div>
