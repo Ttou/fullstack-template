@@ -6,7 +6,6 @@
  * 保留同名字段宽度 / 显隐，保存前再次同步一次，避免表单字段变更后列表配置过期。
  */
 import type { ILowcodeDialogDefinition, ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'
-import type { LowcodeFormDetailResDto } from '~web/apis/globals'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
@@ -56,9 +55,6 @@ const listPaneRef = ref<{
   syncFormSchema: (formSchema?: ILowcodeFormSchema | null) => Promise<void>
 }>()
 const initialSignature = ref('')
-const reusableForms = ref<LowcodeFormDetailResDto[]>([])
-const reusableFormsLoading = ref(false)
-const selectedReusableFormId = ref('')
 
 const drawerTitle = computed(() => isEdit.value
   ? '编辑低代码页面'
@@ -110,82 +106,6 @@ async function applyListSchema(schema?: ILowcodeListSchema | null, formSchema?: 
   if (target) {
     await target.setSchema(schema, formSchema)
   }
-}
-
-async function loadReusableForms() {
-  try {
-    reusableFormsLoading.value = true
-    reusableForms.value = await Apis.LowcodeForm.findList()
-  }
-  catch {
-    reusableForms.value = []
-  }
-  finally {
-    reusableFormsLoading.value = false
-  }
-}
-
-/** 合并导入表单携带的接口配置：同标识覆盖，其余追加 */
-function mergeImportedApiConfig(imported?: ILowcodePageApiConfig | null) {
-  if (!imported?.apis?.length) {
-    return
-  }
-
-  const importedApis = JSON.parse(JSON.stringify(imported.apis)) as ILowcodePageApiConfig['apis']
-  const merged = [...apiConfig.value.apis]
-
-  for (const api of importedApis) {
-    const index = merged.findIndex(item => item.key === api.key)
-
-    if (index >= 0) {
-      merged[index] = api
-    }
-    else {
-      merged.push(api)
-    }
-  }
-
-  apiConfig.value = {
-    ...apiConfig.value,
-    apis: merged,
-  }
-}
-
-/** 从全局表单设计导入配置：导入后作为当前页面的专属配置独立维护 */
-async function importReusableForm(formId: string) {
-  if (!formId) {
-    return
-  }
-
-  const form = reusableForms.value.find(item => item.id === formId)
-
-  if (!form) {
-    return
-  }
-
-  try {
-    await ElMessageBox.confirm(
-      `确定导入表单「${form.formName}」的配置吗？导入后会覆盖当前页面表单设计，并作为页面专属配置独立维护。`,
-      '导入已有表单',
-      {
-        type: 'warning',
-      },
-    )
-  }
-  catch {
-    selectedReusableFormId.value = ''
-    return
-  }
-
-  const schema = (form.formSchema ?? createEmptyLowcodeFormSchema()) as unknown as ILowcodeFormSchema
-
-  await applyFormSchema(schema)
-  mergeImportedApiConfig((form as unknown as { apiConfig?: ILowcodePageApiConfig | null }).apiConfig)
-  selectedReusableFormId.value = ''
-  ElNotification.success({
-    title: '通知',
-    message: `已导入表单「${form.formName}」`,
-  })
 }
 
 function readFormSchema(): ILowcodeFormSchema {
@@ -565,10 +485,8 @@ async function open(designId?: string) {
   apiConfig.value = createEmptyLowcodePageApiConfig()
   dialogConfig.value = createEmptyLowcodePageDialogConfig()
   selectedDialogKey.value = ''
-  selectedReusableFormId.value = ''
   await applyFormSchema(null)
   await applyListSchema(createEmptyLowcodeListSchema(), null)
-  await loadReusableForms()
 
   try {
     loading.value = true
@@ -638,37 +556,7 @@ defineExpose({
         </el-tab-pane>
 
         <el-tab-pane label="表单设计" name="form">
-          <div class="lowcode-hint lowcode-form-source-hint">
-            页面表单配置为当前页面专属；可导入「表单设计」中的全局表单作为起点，导入后独立维护，不随全局表单更新
-          </div>
-          <div class="lowcode-form-import">
-            <span class="lowcode-hint">导入已有表单：</span>
-            <el-select
-              v-model="selectedReusableFormId"
-              filterable
-              clearable
-              :loading="reusableFormsLoading"
-              placeholder="选择要导入的表单"
-              style="width: 260px"
-              @change="(value: string) => value && importReusableForm(value)"
-            >
-              <el-option
-                v-for="form in reusableForms"
-                :key="form.id"
-                :label="`${form.formName}（${form.formKey}）`"
-                :value="form.id"
-              />
-            </el-select>
-          </div>
           <LowcodeFormDesignerPane ref="formPaneRef" :api-config="apiConfig" />
-        </el-tab-pane>
-
-        <el-tab-pane label="列表设计" name="list">
-          <LowcodeListDesignerPane
-            ref="listPaneRef"
-            :api-config="apiConfig"
-            :dialog-options="dialogOptions"
-          />
         </el-tab-pane>
 
         <el-tab-pane label="弹窗设计" name="dialog">
@@ -735,6 +623,13 @@ defineExpose({
             </div>
           </div>
         </el-tab-pane>
+        <el-tab-pane label="列表设计" name="list">
+          <LowcodeListDesignerPane
+            ref="listPaneRef"
+            :api-config="apiConfig"
+            :dialog-options="dialogOptions"
+          />
+        </el-tab-pane>
       </el-tabs>
     </div>
     <template #footer>
@@ -785,17 +680,6 @@ defineExpose({
 }
 
 .lowcode-pane__hint {
-  margin-bottom: 12px;
-}
-
-.lowcode-form-source-hint {
-  margin-bottom: 8px;
-}
-
-.lowcode-form-import {
-  display: flex;
-  gap: 8px;
-  align-items: center;
   margin-bottom: 12px;
 }
 
