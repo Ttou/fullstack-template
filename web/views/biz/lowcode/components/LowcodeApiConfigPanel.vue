@@ -3,6 +3,7 @@ import type { ILowcodeApiDefinition, ILowcodePageApiConfig } from '~shared/types
 import { ElMessageBox } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { compileLowcodeApiScript, createEmptyLowcodePageApiConfig } from '~shared/utils'
+import { CodeEditor } from '~web/components'
 
 defineOptions({
   name: 'LowcodeApiConfigPanel',
@@ -181,12 +182,10 @@ function updateSelected(patch: Partial<ILowcodeApiDefinition>) {
             </el-form-item>
             <el-form-item label="发送脚本" required>
               <div class="api-config-panel__script">
-                <el-input
+                <CodeEditor
                   :model-value="selectedApi.requestScript"
-                  type="textarea"
-                  :rows="8"
-                  resize="vertical"
-                  placeholder="return { url, method, params, data, headers }"
+                  min-height="180px"
+                  max-height="320px"
                   @update:model-value="(value: string) => updateSelected({ requestScript: value })"
                 />
                 <div v-if="requestScriptError" class="api-config-panel__error">
@@ -199,12 +198,10 @@ function updateSelected(patch: Partial<ILowcodeApiDefinition>) {
             </el-form-item>
             <el-form-item label="返回脚本" required>
               <div class="api-config-panel__script">
-                <el-input
+                <CodeEditor
                   :model-value="selectedApi.responseScript"
-                  type="textarea"
-                  :rows="6"
-                  resize="vertical"
-                  placeholder="return res"
+                  min-height="140px"
+                  max-height="280px"
                   @update:model-value="(value: string) => updateSelected({ responseScript: value })"
                 />
                 <div v-if="responseScriptError" class="api-config-panel__error">

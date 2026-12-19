@@ -28,12 +28,15 @@
     ]
   },
   "dependencies": {
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/language": "^6.13.1",
     "@dagrejs/dagre": "3.1.5",
     "@file-viewer/preset-lite": "3.4.0",
     "@file-viewer/preset-office": "3.4.0",
     "@file-viewer/vue3": "3.4.0",
     "@iconify-json/ep": "1.2.4",
     "@iconify/vue": "5.0.6",
+    "@lezer/highlight": "^1.2.5",
     "@mikro-orm/core": "7.2.14",
     "@mikro-orm/decorators": "7.2.14",
     "@mikro-orm/mysql": "7.2.14",
@@ -75,6 +78,7 @@
     "bullmq": "6.7.14",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
+    "codemirror": "^6.0.2",
     "cron-parser": "5.10.7",
     "dayjs": "1.11.23",
     "destr": "2.0.5",
