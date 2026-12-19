@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 低代码页面设计管理：分页维护页面配置，进入设计器维护表单与列表设计，或打开运行态管理业务数据。
+ * 低代码页面设计管理：分页维护页面配置，进入设计器维护表单、列表与接口设计。
  */
 import type { VxeFormItemProps } from 'vxe-pc-ui'
 import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
@@ -12,12 +12,11 @@ import { formatTime } from '~shared/utils'
 import { hasPermission } from '~web/directives'
 import { useGridPage, useGridSearchForm } from '~web/hooks'
 import { createActionColumn, createGridPagerConfig, createGridProxyConfig, gridCheckboxColumn, gridSeqColumn, toPayload } from '~web/utils'
-import { LowcodeDesignDrawer, LowcodeRuntimeDrawer } from '../components'
+import { LowcodeDesignDrawer } from '../components'
 
 const selectedIds = ref<string[]>([])
 const togglingId = ref('')
 const designDrawerRef = useTemplateRef<{ open: (id?: string) => void }>('designDrawerRef')
-const runtimeDrawerRef = useTemplateRef<{ open: (id: string) => void }>('runtimeDrawerRef')
 
 const defaultPageInfo = {
   page: 1,
@@ -107,7 +106,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
   },
   createActionColumn({
     align: 'center',
-    width: 240,
+    width: 180,
     buttons: [
       {
         text: '设计',
@@ -116,15 +115,6 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
         props: { type: 'primary' },
         onClick({ row }) {
           designDrawerRef.value?.open(row.id)
-        },
-      },
-      {
-        text: '数据',
-        code: 'data',
-        show: hasPermission(PermissionEnum.LOWCODE_RECORD_FIND_PAGE),
-        props: { type: 'success' },
-        onClick({ row }) {
-          runtimeDrawerRef.value?.open(row.id)
         },
       },
       {
@@ -250,6 +240,5 @@ function refresh() {
       </div>
     </el-card>
     <LowcodeDesignDrawer ref="designDrawerRef" @success="refresh" />
-    <LowcodeRuntimeDrawer ref="runtimeDrawerRef" />
   </div>
 </template>
