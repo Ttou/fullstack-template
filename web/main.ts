@@ -43,6 +43,8 @@ const app = createApp(App)
 
 app.use(ElementPlus)
 VxeUI.use(VxeUIPluginRenderElement)
+// vxe 弹层默认层级低于 Element Plus 抽屉 / 弹窗，统一抬高避免被遮挡
+VxeUI.setConfig({ zIndex: 3000 })
 app.use(VxeUIBase)
 app.use(VxeUITable)
 // 低代码表单控件：只注册运行时轻量渲染器，设计器配置面板在打开设计器时按需加载
