@@ -4,9 +4,11 @@
  * 前后端共用一套控件解析逻辑；服务端校验只信任控件配置，不信任前端提交。
  */
 import type {
+  ILowcodeFormConfig,
   ILowcodeFormFile,
   ILowcodeFormSchema,
   ILowcodeFormValue,
+  ILowcodeFormViewOptions,
   ILowcodeFormWidget,
   ILowcodeFormWidgetOption,
   ILowcodeListSchema,
@@ -127,6 +129,33 @@ export function createEmptyLowcodeFormSchema(): ILowcodeFormSchema {
   return {
     formConfig: {},
     widgetData: [],
+  }
+}
+
+const LOWCODE_FORM_TITLE_ALIGNS = new Set(['', 'left', 'center', 'right'])
+const LOWCODE_FORM_SIZES = new Set(['', 'large', 'medium', 'small', 'mini'])
+
+/** 解析运行态表单选项：未配置时保持与历史版本一致的默认值 */
+export function createLowcodeFormViewOptions(formConfig?: ILowcodeFormConfig | null): ILowcodeFormViewOptions {
+  const config = formConfig ?? {}
+  const titleWidth = config.titleWidth
+  const titleAlign = config.titleAlign
+  const size = config.size
+
+  return {
+    vertical: config.vertical === true,
+    titleWidth: typeof titleWidth === 'string' || typeof titleWidth === 'number'
+      ? titleWidth || '110px'
+      : '110px',
+    titleAlign: typeof titleAlign === 'string' && LOWCODE_FORM_TITLE_ALIGNS.has(titleAlign)
+      ? titleAlign as ILowcodeFormViewOptions['titleAlign']
+      : 'right',
+    titleBold: config.titleBold === true,
+    titleColon: config.titleColon === true,
+    titleAsterisk: config.titleAsterisk !== false,
+    size: typeof size === 'string' && LOWCODE_FORM_SIZES.has(size)
+      ? size as ILowcodeFormViewOptions['size']
+      : '',
   }
 }
 

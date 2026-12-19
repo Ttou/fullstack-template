@@ -20,6 +20,7 @@ import {
   createEmptyLowcodeFormSchema,
   createEmptyLowcodeListSchema,
   createLowcodeFormDefaultData,
+  createLowcodeFormViewOptions,
   flattenLowcodeWidgets,
   LOWCODE_LIST_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_ACTION_CODES,
@@ -100,11 +101,7 @@ const { toggle: toggleFullscreen } = useFullscreen()
 
 const searchFormData = ref<Record<string, unknown>>({})
 
-const formOptions = {
-  vertical: false,
-  titleWidth: '110px',
-  titleAlign: 'right',
-}
+const formOptions = computed(() => createLowcodeFormViewOptions(formSchema.value.formConfig))
 
 const defaultPageInfo = {
   page: 1,

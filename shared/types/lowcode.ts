@@ -7,7 +7,32 @@
 
 /** vxe-design 表单布局配置 */
 export interface ILowcodeFormConfig {
+  /** 表单布局：true 垂直排列，false 水平排列 */
+  vertical?: boolean
+  /** 标题（标签）宽度，如 110px 或 auto */
+  titleWidth?: string | number
+  /** 标题（标签）对齐方式 */
+  titleAlign?: '' | 'left' | 'center' | 'right'
+  /** 标题（标签）加粗 */
+  titleBold?: boolean
+  /** 标题（标签）显示冒号 */
+  titleColon?: boolean
+  /** 必填项显示星号 */
+  titleAsterisk?: boolean
+  /** 表单尺寸 */
+  size?: '' | 'large' | 'medium' | 'small' | 'mini'
   [key: string]: unknown
+}
+
+/** 运行态表单的 vxe-form 选项 */
+export interface ILowcodeFormViewOptions {
+  vertical: boolean
+  titleWidth: string | number
+  titleAlign: '' | 'left' | 'center' | 'right'
+  titleBold: boolean
+  titleColon: boolean
+  titleAsterisk: boolean
+  size: '' | 'large' | 'medium' | 'small' | 'mini'
 }
 
 export interface ILowcodeFormWidgetOption {
