@@ -25,6 +25,17 @@ const submitDialogRef = useTemplateRef<{ open: () => void, openResubmit: (instan
 /** 管理员可切换到全部审批视图 */
 const scope = ref<'mine' | 'all'>('mine')
 const canViewAll = computed(() => hasPermission(PermissionEnum.APPROVAL_INSTANCE_FIND_ALL))
+const actionBusy = ref('')
+
+function isActionBusy(id: string, code: string) {
+  return actionBusy.value === `${code}:${id}`
+}
+
+function actionText(id: string, code: string, label: string) {
+  return isActionBusy(id, code)
+    ? `${label}中…`
+    : label
+}
 
 const defaultPageInfo = {
   page: 1,
@@ -139,11 +150,14 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
             },
           },
           {
-            text: '催办',
+            text: row => actionText(row.id, 'remind', '催办'),
             code: 'remind',
             show: row => row.status === ApprovalInstanceStatusEnum.PENDING
               && hasPermission(PermissionEnum.APPROVAL_INSTANCE_REMIND),
-            props: { type: 'warning' },
+            props: () => ({
+              type: 'warning',
+              disabled: Boolean(actionBusy.value),
+            }),
             confirm: {
               message: ({ row }) => `确定催办【${row.title}】的当前审批人吗？`,
               options: {
@@ -151,15 +165,18 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
               },
             },
             onConfirm({ row }) {
-              handleRemind(row.id)
+              return handleRemind(row.id)
             },
           },
           {
-            text: '重试',
+            text: row => actionText(row.id, 'retry', '重试'),
             code: 'retry',
             show: row => hasPermission(PermissionEnum.APPROVAL_INSTANCE_RETRY)
               && row.workflowStatus === 'failed',
-            props: { type: 'danger' },
+            props: () => ({
+              type: 'danger',
+              disabled: Boolean(actionBusy.value),
+            }),
             confirm: {
               message: ({ row }) => `确定重试【${row.title}】的审批工作流吗？`,
               options: {
@@ -167,7 +184,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
               },
             },
             onConfirm({ row }) {
-              handleRetry(row.id)
+              return handleRetry(row.id)
             },
           },
         ]
@@ -197,11 +214,14 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
             },
           },
           {
-            text: '催办',
+            text: row => actionText(row.id, 'remind', '催办'),
             code: 'remind',
             show: row => row.status === ApprovalInstanceStatusEnum.PENDING
               && hasPermission(PermissionEnum.APPROVAL_INSTANCE_REMIND),
-            props: { type: 'warning' },
+            props: () => ({
+              type: 'warning',
+              disabled: Boolean(actionBusy.value),
+            }),
             confirm: {
               message: ({ row }) => `确定催办【${row.title}】的当前审批人吗？`,
               options: {
@@ -209,16 +229,16 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
               },
             },
             onConfirm({ row }) {
-              handleRemind(row.id)
+              return handleRemind(row.id)
             },
           },
           {
-            text: '撤回',
+            text: row => actionText(row.id, 'cancel', '撤回'),
             code: 'cancel',
             show: hasPermission(PermissionEnum.APPROVAL_INSTANCE_CANCEL),
             props: row => ({
               type: 'warning',
-              disabled: row.status !== ApprovalInstanceStatusEnum.PENDING,
+              disabled: Boolean(actionBusy.value) || row.status !== ApprovalInstanceStatusEnum.PENDING,
             }),
             confirm: {
               message: ({ row }) => `确定撤回【${row.title}】吗？`,
@@ -227,16 +247,19 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
               },
             },
             onConfirm({ row }) {
-              handleCancel(row.id)
+              return handleCancel(row.id)
             },
           },
           {
-            text: '重试',
+            text: row => actionText(row.id, 'retry', '重试'),
             code: 'retry',
             // 只在工作流真实失败时出现，避免误导正常在途实例
             show: row => hasPermission(PermissionEnum.APPROVAL_INSTANCE_RETRY)
               && row.workflowStatus === 'failed',
-            props: { type: 'danger' },
+            props: () => ({
+              type: 'danger',
+              disabled: Boolean(actionBusy.value),
+            }),
             confirm: {
               message: ({ row }) => `确定重试【${row.title}】的审批工作流吗？`,
               options: {
@@ -244,7 +267,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
               },
             },
             onConfirm({ row }) {
-              handleRetry(row.id)
+              return handleRetry(row.id)
             },
           },
         ],
@@ -280,42 +303,55 @@ const { gridRef, gridProps, pageInstance, handleSelectionChange, handleProxyQuer
   gridOptions: () => gridOptions.value,
 })
 
-async function handleCancel(id: string) {
-  await Apis.ApprovalInstance.cancel({
+async function runInstanceAction(
+  id: string,
+  code: string,
+  action: () => Promise<unknown>,
+  message: string,
+  refreshAfter = true,
+) {
+  if (actionBusy.value) {
+    return
+  }
+
+  actionBusy.value = `${code}:${id}`
+
+  try {
+    await action()
+    ElNotification.success({
+      title: '通知',
+      message,
+    })
+
+    if (refreshAfter) {
+      await pageInstance.value.getList()
+    }
+  }
+  catch {}
+  finally {
+    actionBusy.value = ''
+  }
+}
+
+function handleCancel(id: string) {
+  return runInstanceAction(id, 'cancel', () => Apis.ApprovalInstance.cancel({
     pathParams: { id },
     data: { reason: '发起人主动撤回' },
-  })
-
-  ElNotification.success({
-    title: '通知',
-    message: '撤回成功',
-  })
-  pageInstance.value.getList()
+  }), '撤回成功')
 }
 
 /** 失败实例重试：由工作流从 journal 继续执行，页面刷新后看 workflowStatus 变化 */
-async function handleRetry(id: string) {
-  await Apis.ApprovalInstance.retryWorkflow({
+function handleRetry(id: string) {
+  return runInstanceAction(id, 'retry', () => Apis.ApprovalInstance.retryWorkflow({
     pathParams: { id },
-  })
-
-  ElNotification.success({
-    title: '通知',
-    message: '已提交重试',
-  })
-  pageInstance.value.getList()
+  }), '已提交重试')
 }
 
 /** 催办：再次通知当前节点审批人，超次后由工作流升级通知管理员 */
-async function handleRemind(id: string) {
-  await Apis.ApprovalInstance.remind({
+function handleRemind(id: string) {
+  return runInstanceAction(id, 'remind', () => Apis.ApprovalInstance.remind({
     pathParams: { id },
-  })
-
-  ElNotification.success({
-    title: '通知',
-    message: '已提醒当前审批人',
-  })
+  }), '已提醒当前审批人', false)
 }
 
 function refresh() {

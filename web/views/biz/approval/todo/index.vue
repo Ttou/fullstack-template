@@ -40,6 +40,7 @@ const canReassign = computed(() => hasPermission(PermissionEnum.APPROVAL_TASK_RE
 const canBatchApprove = computed(() => hasPermission(PermissionEnum.APPROVAL_TASK_APPROVE))
 /** 批量同意选中的待办，刷新后自动清空 */
 const selectedTasks = ref<ApprovalTaskItemDto[]>([])
+const batchApproving = ref(false)
 
 const defaultPageInfo = {
   page: 1,
@@ -308,12 +309,20 @@ function refresh() {
 
 /** 切换视图时清空已选待办，避免残留计数 */
 function handleScopeChange() {
+  if (batchApproving.value) {
+    return
+  }
+
   selectedTasks.value = []
   refresh()
 }
 
-/** 批量同意：逐条提交，失败明细直接提示，成功的行刷新后自然消失 */
+/** 批量同意：逐条提交，成功刷新列表，失败弹窗保留完整失败明细 */
 async function batchApprove() {
+  if (batchApproving.value) {
+    return
+  }
+
   if (selectedTasks.value.length === 0) {
     ElMessage.warning('请先选择待办')
 
@@ -342,33 +351,51 @@ async function batchApprove() {
     return
   }
 
-  const result = await Apis.ApprovalTask.batchApprove({
-    data: {
-      taskIds: selectedTasks.value.map(task => task.taskId),
-      comment: comment || undefined,
-    },
-  })
+  const tasks = [...selectedTasks.value]
+  batchApproving.value = true
 
-  if (result.fail > 0) {
-    const reasons = result.items
-      .filter(item => !item.success)
-      .slice(0, 3)
-      .map(item => item.message)
-      .filter(Boolean)
-      .join('；')
+  try {
+    const result = await Apis.ApprovalTask.batchApprove({
+      data: {
+        taskIds: tasks.map(task => task.taskId),
+        comment: comment || undefined,
+      },
+    })
 
-    const suffix = reasons
-      ? `：${reasons}`
-      : ''
+    if (result.fail > 0) {
+      const titleMap = new Map(tasks.map(task => [task.taskId, task.title]))
+      const failedItems = result.items.filter(item => !item.success)
+      const content = h('div', {
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '6px',
+          maxHeight: '300px',
+          overflow: 'auto',
+        },
+      }, [
+        h('div', `成功 ${result.success} 条，失败 ${result.fail} 条，失败明细如下：`),
+        ...failedItems.map((item, index) => h('div', {
+          key: item.taskId,
+        }, `${index + 1}. ${titleMap.get(item.taskId) ?? item.taskId}：${item.message || '审批失败'}`)),
+      ])
 
-    ElMessage.warning(`成功 ${result.success} 条，失败 ${result.fail} 条${suffix}`)
+      void ElMessageBox.alert(content, '批量同意结果', {
+        type: 'warning',
+        confirmButtonText: '知道了',
+      }).catch(() => {})
+    }
+    else {
+      ElMessage.success(`已同意 ${result.success} 条待办`)
+    }
+
+    selectedTasks.value = []
+    refresh()
   }
-  else {
-    ElMessage.success(`已同意 ${result.success} 条待办`)
+  catch {}
+  finally {
+    batchApproving.value = false
   }
-
-  selectedTasks.value = []
-  refresh()
 }
 
 // 邮件深链：携带 instanceId 时直接打开详情
@@ -395,7 +422,7 @@ onMounted(() => {
           <template #toolbar>
             <div class="table-toolbar">
               <el-space>
-                <el-radio-group v-if="canReassign" v-model="scope" @change="handleScopeChange">
+                <el-radio-group v-if="canReassign" v-model="scope" :disabled="batchApproving" @change="handleScopeChange">
                   <el-radio-button value="mine">
                     我的待办
                   </el-radio-button>
@@ -406,6 +433,7 @@ onMounted(() => {
                 <el-switch
                   v-if="scope === 'all' && canReassign"
                   v-model="onlyUnavailable"
+                  :disabled="batchApproving"
                   active-text="仅看审批人不可用"
                   @change="refresh"
                 />
@@ -413,7 +441,8 @@ onMounted(() => {
                   v-if="scope === 'mine' && canBatchApprove"
                   type="success"
                   plain
-                  :disabled="selectedTasks.length === 0"
+                  :loading="batchApproving"
+                  :disabled="selectedTasks.length === 0 || batchApproving"
                   @click="batchApprove"
                 >
                   批量同意{{ selectedTasks.length > 0 ? `（${selectedTasks.length}）` : '' }}
