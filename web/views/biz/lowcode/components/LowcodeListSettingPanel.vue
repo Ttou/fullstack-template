@@ -489,13 +489,6 @@ const TOOLBAR_BUTTON_TYPES = LOWCODE_LIST_TOOLBAR_BUTTON_TYPES.map(value => ({
   value,
 }))
 
-const TOOLBAR_PERMISSION_OPTIONS = [
-  { label: '数据分页', value: PermissionEnum.LOWCODE_RECORD_FIND_PAGE },
-  { label: '数据新增', value: PermissionEnum.LOWCODE_RECORD_CREATE },
-  { label: '数据编辑', value: PermissionEnum.LOWCODE_RECORD_UPDATE },
-  { label: '数据删除', value: PermissionEnum.LOWCODE_RECORD_REMOVE },
-]
-
 const toolbarButtons = computed(() => model.value?.toolbarButtons ?? [])
 const toolbarTools = computed(() => model.value?.toolbarTools ?? [])
 
@@ -1124,19 +1117,12 @@ function handleToolbarDragEnd() {
             <div class="setting-field">
               <span class="setting-field__label">权限码</span>
               <div class="setting-field__control">
-                <el-select
+                <el-input
                   :model-value="selectedToolbarButton.permissionCode ?? ''"
                   clearable
                   placeholder="无权限限制"
-                  @update:model-value="(value: string | undefined) => updateSelectedToolbarButton({ permissionCode: value ?? '' })"
-                >
-                  <el-option
-                    v-for="item in TOOLBAR_PERMISSION_OPTIONS"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
+                  @update:model-value="(value: string) => updateSelectedToolbarButton({ permissionCode: value })"
+                />
               </div>
             </div>
             <div v-if="selectedToolbarButton.apiKey || selectedToolbarButton.code.startsWith('api:')" class="setting-field">
