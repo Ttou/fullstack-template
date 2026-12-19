@@ -1,7 +1,8 @@
 import type { PropType, VNode } from 'vue'
 import type { ILowcodeFormWidget, ILowcodeFormWidgetOption } from '~shared/types'
 import type { ILowcodeFormWidgetOptionsWithError, ILowcodeFormWidgetWithError } from './config-validation'
-import { ElButton, ElInput, ElInputNumber, ElOption, ElSelect } from 'element-plus'
+import { Icon } from '@iconify/vue'
+import { ElButton, ElInput, ElInputNumber, ElOption, ElPopover, ElSelect } from 'element-plus'
 import { defineComponent, h, ref, watch } from 'vue'
 import { VxeUI } from 'vxe-pc-ui/es/ui'
 import { LOWCODE_WIDGET_NAMES } from '~shared/utils'
@@ -36,13 +37,6 @@ const OPTIONS_SOURCE_OPTIONS = [
 export interface ILowcodeApiOptionItem {
   label: string
   value: string
-}
-
-function normalizeOptions(options: ILowcodeFormWidgetOption[] | undefined): ILowcodeFormWidgetOption[] {
-  return (options ?? []).map(item => ({
-    label: `${item.label ?? item.value ?? ''}`,
-    value: item.value,
-  }))
 }
 
 function buildFieldItem(field: string, title: string, itemRender: Record<string, unknown>) {
@@ -194,14 +188,6 @@ const TreeOptionsField = defineComponent({
   },
 })
 
-function buildTreeOptionsEditor(widget: ILowcodeFormWidget): VNode {
-  const FormItem = VxeUI.getComponent('VxeFormItem')
-
-  return h(FormItem, { title: '树形选项' }, {
-    default: () => h(TreeOptionsField, { widget }),
-  })
-}
-
 function buildOptionValueEditor(option: ILowcodeFormWidgetOption): VNode {
   const valueType = readOptionValueType(option)
 
@@ -223,6 +209,7 @@ function buildOptionValueEditor(option: ILowcodeFormWidgetOption): VNode {
   if (valueType === 'boolean') {
     return h(ElSelect, {
       'modelValue': option.value,
+      'teleported': false,
       'style': {
         width: '110px',
       },
@@ -246,8 +233,7 @@ function buildOptionValueEditor(option: ILowcodeFormWidgetOption): VNode {
   })
 }
 
-function buildOptionsEditor(widget: ILowcodeFormWidget): VNode {
-  const FormItem = VxeUI.getComponent('VxeFormItem')
+function buildOptionRows(widget: ILowcodeFormWidget): VNode[] {
   const list = widget.options?.options ?? []
 
   const addOption = () => {
@@ -262,62 +248,176 @@ function buildOptionsEditor(widget: ILowcodeFormWidget): VNode {
     widget.options.options = list.filter((_, itemIndex) => itemIndex !== index)
   }
 
-  return h(FormItem, { title: '选项' }, {
-    default: () => [
-      ...list.map((option, index) => h('div', {
-        key: index,
-        style: {
-          display: 'flex',
-          gap: '4px',
-          alignItems: 'center',
-          marginBottom: '4px',
+  return [
+    ...list.map((option, index) => h('div', {
+      key: index,
+      style: {
+        display: 'flex',
+        gap: '4px',
+        alignItems: 'center',
+        marginBottom: '6px',
+      },
+    }, [
+      h(ElInput, {
+        'modelValue': option.label,
+        'placeholder': '显示文本',
+        'onUpdate:modelValue': (value: string) => {
+          option.label = value
         },
-      }, [
-        h(ElInput, {
-          'modelValue': option.label,
-          'placeholder': '显示文本',
-          'onUpdate:modelValue': (value: string) => {
-            option.label = value
-          },
-        }),
-        h(ElSelect, {
-          'modelValue': readOptionValueType(option),
-          'style': {
-            width: '92px',
-          },
-          'onUpdate:modelValue': (value: OptionValueType) => {
-            option.value = convertOptionValue(option.value, value)
-          },
-        }, {
-          default: () => OPTION_VALUE_TYPES.map(item => h(ElOption, {
-            key: item.value,
-            label: item.label,
-            value: item.value,
-          })),
-        }),
-        buildOptionValueEditor(option),
-        h(ElButton, {
-          link: true,
-          type: 'danger',
-          onClick: () => removeOption(index),
-        }, () => '删除'),
-      ])),
+      }),
+      h(ElSelect, {
+        'modelValue': readOptionValueType(option),
+        'teleported': false,
+        'style': {
+          width: '92px',
+        },
+        'onUpdate:modelValue': (value: OptionValueType) => {
+          option.value = convertOptionValue(option.value, value)
+        },
+      }, {
+        default: () => OPTION_VALUE_TYPES.map(item => h(ElOption, {
+          key: item.value,
+          label: item.label,
+          value: item.value,
+        })),
+      }),
+      buildOptionValueEditor(option),
       h(ElButton, {
         link: true,
-        type: 'primary',
-        onClick: addOption,
-      }, () => '添加选项'),
-    ],
-  })
+        type: 'danger',
+        onClick: () => removeOption(index),
+      }, () => '删除'),
+    ])),
+    h(ElButton, {
+      link: true,
+      type: 'primary',
+      onClick: addOption,
+    }, () => '添加选项'),
+  ]
 }
+
+const CONFIG_ROW_STYLE = {
+  display: 'flex',
+  gap: '8px',
+  alignItems: 'center',
+  marginBottom: '8px',
+}
+
+const CONFIG_LABEL_STYLE = {
+  width: '64px',
+  flexShrink: '0',
+  fontSize: '12px',
+  color: 'var(--el-text-color-secondary)',
+}
+
+const OptionsConfigField = defineComponent({
+  name: 'LowcodeOptionsConfigField',
+  props: {
+    widget: {
+      type: Object as PropType<ILowcodeFormWidget>,
+      required: true,
+    },
+    apiOptions: {
+      type: Array as PropType<ILowcodeApiOptionItem[]>,
+      default: () => [],
+    },
+  },
+  setup(props) {
+    return () => {
+      const { widget } = props
+      const options = widget.options ?? {}
+      const isApi = options.optionsSource === 'api'
+      const content: VNode[] = [
+        h('div', {
+          style: CONFIG_ROW_STYLE,
+        }, [
+          h('span', {
+            style: CONFIG_LABEL_STYLE,
+          }, '选项来源'),
+          h(ElSelect, {
+            'modelValue': options.optionsSource ?? 'static',
+            'teleported': false,
+            'style': {
+              flex: '1',
+            },
+            'onUpdate:modelValue': (value: 'static' | 'api') => {
+              widget.options.optionsSource = value
+            },
+          }, {
+            default: () => OPTIONS_SOURCE_OPTIONS.map(item => h(ElOption, {
+              key: item.value,
+              label: item.label,
+              value: item.value,
+            })),
+          }),
+        ]),
+      ]
+
+      if (isApi) {
+        content.push(h('div', {
+          style: CONFIG_ROW_STYLE,
+        }, [
+          h('span', {
+            style: CONFIG_LABEL_STYLE,
+          }, '选项接口'),
+          h(ElSelect, {
+            'modelValue': options.optionsApiKey ?? '',
+            'teleported': false,
+            'filterable': true,
+            'clearable': true,
+            'style': {
+              flex: '1',
+            },
+            'placeholder': props.apiOptions.length > 0
+              ? '请选择接口'
+              : '请先在接口配置中新增接口',
+            'onUpdate:modelValue': (value: string | undefined) => {
+              widget.options.optionsApiKey = value ?? ''
+            },
+          }, {
+            default: () => props.apiOptions.map(item => h(ElOption, {
+              key: item.value,
+              label: item.label,
+              value: item.value,
+            })),
+          }),
+        ]))
+      }
+      else if (widget.name === LOWCODE_WIDGET_NAMES.TREE_SELECT) {
+        content.push(h(TreeOptionsField, { widget }))
+      }
+      else if (OPTION_WIDGET_NAMES.has(widget.name)) {
+        content.push(...buildOptionRows(widget))
+      }
+
+      return h(ElPopover, {
+        trigger: 'click',
+        placement: 'bottom-start',
+        width: 360,
+        persistent: false,
+      }, {
+        reference: () => h(ElButton, {
+          circle: true,
+          size: 'small',
+          title: '配置选项',
+        }, () => h(Icon, { icon: 'ep:setting' })),
+        default: () => h('div', {
+          style: {
+            maxHeight: '360px',
+            overflow: 'auto',
+          },
+        }, content),
+      })
+    }
+  },
+})
 
 function buildDefaultValueItem(widget: ILowcodeFormWidget): VNode | null {
   const type = widget.name
   const options = widget.options ?? {}
 
   if (type === LOWCODE_WIDGET_NAMES.UPLOAD
-    || type === LOWCODE_WIDGET_NAMES.IMAGE
-    || type === LOWCODE_WIDGET_NAMES.TREE_SELECT) {
+    || type === LOWCODE_WIDGET_NAMES.IMAGE) {
     return null
   }
 
@@ -333,28 +433,6 @@ function buildDefaultValueItem(widget: ILowcodeFormWidget): VNode | null {
 
   if (type === LOWCODE_WIDGET_NAMES.SWITCH) {
     return buildFieldItem('options.defaultValue', '默认值', { name: 'ElSwitch' })
-  }
-
-  if (OPTION_WIDGET_NAMES.has(type)) {
-    const optionProps = { label: 'label', value: 'value' }
-
-    if (type === LOWCODE_WIDGET_NAMES.CHECKBOX || (type === LOWCODE_WIDGET_NAMES.SELECT && options.multiple === true)) {
-      return buildFieldItem('options.defaultValue', '默认值', {
-        name: 'ElSelect',
-        props: { multiple: true, clearable: true, placeholder: '请选择默认值' },
-        options: normalizeOptions(options.options),
-        optionProps,
-      })
-    }
-
-    return buildFieldItem('options.defaultValue', '默认值', {
-      name: type === LOWCODE_WIDGET_NAMES.SELECT
-        ? 'ElSelect'
-        : 'ElRadioGroup',
-      props: { clearable: true, placeholder: '请选择默认值' },
-      options: normalizeOptions(options.options),
-      optionProps,
-    })
   }
 
   if (type === LOWCODE_WIDGET_NAMES.DATE) {
@@ -509,48 +587,25 @@ export const LowcodeWidgetConfigPanel = defineComponent({
 
       const supportApiOptions = API_OPTIONS_WIDGET_NAMES.has(type)
 
-      if (supportApiOptions && !widget.options.optionsSource) {
-        widget.options.optionsSource = 'static'
-      }
-
-      const useApiOptions = supportApiOptions && widget.options.optionsSource === 'api'
-
       if (supportApiOptions) {
-        items.push(buildFieldItem('options.optionsSource', '选项来源', {
-          name: 'ElSelect',
-          props: { placeholder: '请选择选项来源' },
-          options: OPTIONS_SOURCE_OPTIONS,
-        }))
-      }
-
-      if (useApiOptions) {
-        items.push(buildFieldItem('options.optionsApiKey', '选项接口', {
-          name: 'ElSelect',
-          props: {
-            placeholder: props.apiOptions.length > 0
-              ? '请选择接口'
-              : '请先在接口配置中新增接口',
-            clearable: true,
-            filterable: true,
-          },
-          options: props.apiOptions,
-        }))
-      }
-
-      if (OPTION_WIDGET_NAMES.has(type) && !useApiOptions) {
-        items.push(buildOptionsEditor(widget))
-      }
-
-      if (type === LOWCODE_WIDGET_NAMES.TREE_SELECT && !useApiOptions) {
-        items.push(buildTreeOptionsEditor(widget))
-      }
-
-      if (!useApiOptions) {
-        const defaultValueItem = buildDefaultValueItem(widget)
-
-        if (defaultValueItem) {
-          items.push(defaultValueItem)
+        if (!widget.options.optionsSource) {
+          widget.options.optionsSource = 'static'
         }
+
+        const FormItem = VxeUI.getComponent('VxeFormItem')
+
+        items.push(h(FormItem, { title: '选项' }, {
+          default: () => h(OptionsConfigField, {
+            widget,
+            apiOptions: props.apiOptions,
+          }),
+        }))
+      }
+
+      const defaultValueItem = buildDefaultValueItem(widget)
+
+      if (defaultValueItem) {
+        items.push(defaultValueItem)
       }
 
       return h(Form, {
