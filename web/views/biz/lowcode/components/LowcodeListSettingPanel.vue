@@ -1021,7 +1021,7 @@ function handleToolbarDragEnd() {
                   @drop.prevent="handleToolbarDrop('buttons', button.code)"
                   @dragend="handleToolbarDragEnd"
                 >
-                  <el-button size="small" :type="button.type || undefined">
+                  <el-button size="small" :type="button.type || undefined" :plain="button.plain === true">
                     <template v-if="button.icon" #icon>
                       <Icon :icon="button.icon" />
                     </template>
@@ -1096,6 +1096,15 @@ function handleToolbarDragEnd() {
                     :value="item.value"
                   />
                 </el-select>
+              </div>
+            </div>
+            <div class="setting-field setting-field--switch">
+              <span class="setting-field__label">朴素按钮</span>
+              <div class="setting-field__control">
+                <el-switch
+                  :model-value="selectedToolbarButton.plain === true"
+                  @update:model-value="(value: string | number | boolean) => updateSelectedToolbarButton({ plain: Boolean(value) })"
+                />
               </div>
             </div>
             <div class="setting-field">

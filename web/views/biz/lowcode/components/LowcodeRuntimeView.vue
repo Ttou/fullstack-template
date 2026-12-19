@@ -229,6 +229,16 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
   const rowBusyId = removingId.value
   const batchBusy = deletingSelected.value
 
+  if (showSelection.value) {
+    columns.push({
+      type: 'checkbox',
+      width: 48,
+      fixed: 'left',
+      align: 'center',
+      headerAlign: 'center',
+    })
+  }
+
   if (schema.formConfig?.showSeq) {
     columns.push({
       type: 'seq',
@@ -236,14 +246,8 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
       title: '序号',
       fixed: 'left',
       width: 70,
-    })
-  }
-
-  if (showSelection.value) {
-    columns.push({
-      type: 'checkbox',
-      width: 48,
       align: 'center',
+      headerAlign: 'center',
     })
   }
 
@@ -254,6 +258,8 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
       visible: column.visible !== false && !hiddenColumnFields.value[column.field],
       minWidth: resolveMinColumnWidth(column.width),
       fixed: column.fixed || undefined,
+      align: 'center',
+      headerAlign: 'center',
       showOverflow: 'tooltip',
       showHeaderOverflow: 'tooltip',
       cellRender: column.cellRender,
@@ -776,6 +782,7 @@ watch(() => [props.designId, props.designKey], () => {
                   v-for="button in toolbarButtons"
                   :key="button.code"
                   :type="button.type || undefined"
+                  :plain="button.plain === true"
                   :loading="toolbarBusyCode === button.code || (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED && deletingSelected)"
                   :disabled="button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED && selectedIds.length === 0"
                   @click="handleToolbarButton(button)"

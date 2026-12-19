@@ -104,6 +104,7 @@ const LOGIN_LOG_LIST_SCHEMA = {
       name: '清空',
       icon: 'ep:delete-filled',
       type: 'danger',
+      plain: true,
       permissionCode: 'sys.menu.monitor.loginLog.clear',
       apiKey: 'loginLogClear',
       confirmText: '确定清空全部日志吗？清空后不可恢复',

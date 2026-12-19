@@ -111,6 +111,7 @@ export interface ILowcodeListToolbarButton {
   name: string
   icon?: string
   type?: '' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
+  plain?: boolean
   permissionCode?: string
   confirmText?: string
   /** 自定义接口按钮绑定的接口标识；code 约定为 api:<apiKey> */
