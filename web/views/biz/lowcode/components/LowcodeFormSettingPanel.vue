@@ -77,87 +77,84 @@ function setSize(value: string | number | boolean | undefined) {
 
 <template>
   <div class="lowcode-form-setting-panel">
-    <div class="form-setting-panel__head">
-      <span class="form-setting-panel__title">表单属性</span>
-      <span class="setting-hint">作用于运行态表单</span>
+    <div class="setting-hint form-setting-hint">
+      以下 vxe-form 属性作用于运行态表单
     </div>
-    <div class="form-setting-panel__body">
-      <div class="form-setting-fields">
-        <div class="form-setting-field">
-          <span class="form-setting-field__label">布局方向</span>
-          <div class="form-setting-field__control">
-            <el-select :model-value="layoutValue" @update:model-value="setLayout">
-              <el-option
-                v-for="item in LAYOUT_OPTIONS"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </div>
-        </div>
-        <div class="form-setting-field">
-          <span class="form-setting-field__label">标签宽度</span>
-          <div class="form-setting-field__control">
-            <el-input
-              :model-value="rawTitleWidth"
-              placeholder="默认 110px，如 120px 或 auto"
-              @update:model-value="setTitleWidth"
+    <div class="form-setting-fields">
+      <div class="form-setting-field">
+        <span class="form-setting-field__label">布局方向</span>
+        <div class="form-setting-field__control">
+          <el-select :model-value="layoutValue" @update:model-value="setLayout">
+            <el-option
+              v-for="item in LAYOUT_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
             />
-          </div>
+          </el-select>
         </div>
-        <div class="form-setting-field">
-          <span class="form-setting-field__label">标签对齐</span>
-          <div class="form-setting-field__control">
-            <el-select :model-value="viewOptions.titleAlign" @update:model-value="setTitleAlign">
-              <el-option
-                v-for="item in TITLE_ALIGN_OPTIONS"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </div>
+      </div>
+      <div class="form-setting-field">
+        <span class="form-setting-field__label">标签宽度</span>
+        <div class="form-setting-field__control">
+          <el-input
+            :model-value="rawTitleWidth"
+            placeholder="默认 110px，如 120px 或 auto"
+            @update:model-value="setTitleWidth"
+          />
         </div>
-        <div class="form-setting-field form-setting-field--switch">
-          <span class="form-setting-field__label">标签加粗</span>
-          <div class="form-setting-field__control">
-            <el-switch
-              :model-value="viewOptions.titleBold"
-              @update:model-value="(value: string | number | boolean) => updateFormConfig({ titleBold: Boolean(value) })"
+      </div>
+      <div class="form-setting-field">
+        <span class="form-setting-field__label">标签对齐</span>
+        <div class="form-setting-field__control">
+          <el-select :model-value="viewOptions.titleAlign" @update:model-value="setTitleAlign">
+            <el-option
+              v-for="item in TITLE_ALIGN_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
             />
-          </div>
+          </el-select>
         </div>
-        <div class="form-setting-field form-setting-field--switch">
-          <span class="form-setting-field__label">显示冒号</span>
-          <div class="form-setting-field__control">
-            <el-switch
-              :model-value="viewOptions.titleColon"
-              @update:model-value="(value: string | number | boolean) => updateFormConfig({ titleColon: Boolean(value) })"
+      </div>
+      <div class="form-setting-field form-setting-field--switch">
+        <span class="form-setting-field__label">标签加粗</span>
+        <div class="form-setting-field__control">
+          <el-switch
+            :model-value="viewOptions.titleBold"
+            @update:model-value="(value: string | number | boolean) => updateFormConfig({ titleBold: Boolean(value) })"
+          />
+        </div>
+      </div>
+      <div class="form-setting-field form-setting-field--switch">
+        <span class="form-setting-field__label">显示冒号</span>
+        <div class="form-setting-field__control">
+          <el-switch
+            :model-value="viewOptions.titleColon"
+            @update:model-value="(value: string | number | boolean) => updateFormConfig({ titleColon: Boolean(value) })"
+          />
+        </div>
+      </div>
+      <div class="form-setting-field form-setting-field--switch">
+        <span class="form-setting-field__label">必填星号</span>
+        <div class="form-setting-field__control">
+          <el-switch
+            :model-value="viewOptions.titleAsterisk"
+            @update:model-value="(value: string | number | boolean) => updateFormConfig({ titleAsterisk: Boolean(value) })"
+          />
+        </div>
+      </div>
+      <div class="form-setting-field">
+        <span class="form-setting-field__label">表单尺寸</span>
+        <div class="form-setting-field__control">
+          <el-select :model-value="sizeValue" @update:model-value="setSize">
+            <el-option
+              v-for="item in SIZE_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
             />
-          </div>
-        </div>
-        <div class="form-setting-field form-setting-field--switch">
-          <span class="form-setting-field__label">必填星号</span>
-          <div class="form-setting-field__control">
-            <el-switch
-              :model-value="viewOptions.titleAsterisk"
-              @update:model-value="(value: string | number | boolean) => updateFormConfig({ titleAsterisk: Boolean(value) })"
-            />
-          </div>
-        </div>
-        <div class="form-setting-field">
-          <span class="form-setting-field__label">表单尺寸</span>
-          <div class="form-setting-field__control">
-            <el-select :model-value="sizeValue" @update:model-value="setSize">
-              <el-option
-                v-for="item in SIZE_OPTIONS"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </div>
+          </el-select>
         </div>
       </div>
     </div>
@@ -166,46 +163,16 @@ function setSize(value: string | number | boolean | undefined) {
 
 <style scoped>
 .lowcode-form-setting-panel {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-
-  width: 340px;
-  height: 600px;
-
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.form-setting-panel__head {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-
-  flex-shrink: 0;
-
-  padding: 10px 12px;
-
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.form-setting-panel__title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
-.form-setting-panel__body {
-  flex: 1;
-  min-height: 0;
-  padding: 12px;
-  overflow: auto;
+  display: block;
 }
 
 .setting-hint {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+
+.form-setting-hint {
+  margin-bottom: 10px;
 }
 
 .form-setting-fields {

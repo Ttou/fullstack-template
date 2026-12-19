@@ -4,6 +4,7 @@
  * 点击画布控件时在控件旁弹出控件属性 Popover。
  */
 import type { ILowcodeFormConfig, ILowcodeFormSchema, ILowcodeFormWidget } from '~shared/types'
+import { Icon } from '@iconify/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { createEmptyLowcodeFormSchema, LOWCODE_WIDGET_NAMES } from '~shared/utils'
 import { loadLowcodeFormDesigner, LOWCODE_DESIGNER_WIDGETS } from '../form-widgets'
@@ -27,6 +28,7 @@ const CONFIGURABLE_WIDGET_NAMES = new Set<string>(Object.values(LOWCODE_WIDGET_N
 const designerRef = ref<IDesignerInstance>()
 const { designerComp } = useDesignerLoader(loadLowcodeFormDesigner)
 const formConfig = ref<ILowcodeFormConfig>({})
+const formSettingVisible = ref(false)
 const activeWidget = ref<ILowcodeFormWidget | null>(null)
 const widgetAnchor = shallowRef<HTMLElement | null>(null)
 
@@ -106,11 +108,18 @@ function handleWidgetRemove() {
 }
 
 function handleDocumentPointerDown(event: PointerEvent) {
+  const target = event.target as Element | null
+
+  if (formSettingVisible.value
+    && !target?.closest('.lowcode-form-props-popover')
+    && !target?.closest('.lowcode-form-props-trigger')
+    && !target?.closest('.el-popper')) {
+    formSettingVisible.value = false
+  }
+
   if (!widgetPopoverVisible.value) {
     return
   }
-
-  const target = event.target as Element | null
 
   if (target?.closest('.lowcode-widget-popover')
     || target?.closest('.el-popper')
@@ -119,6 +128,10 @@ function handleDocumentPointerDown(event: PointerEvent) {
   }
 
   closeWidgetPopover()
+}
+
+function handleFormSettingClick() {
+  formSettingVisible.value = !formSettingVisible.value
 }
 
 onMounted(() => {
@@ -149,6 +162,7 @@ async function setSchema(schema?: ILowcodeFormSchema | null) {
   }
 
   closeWidgetPopover()
+  formSettingVisible.value = false
 
   if (!schema || !schema.widgetData?.length) {
     await editor.reloadConfig({ widgetData: [] })
@@ -168,11 +182,34 @@ defineExpose({
 </script>
 
 <template>
-  <div class="lowcode-hint lowcode-pane__hint">
-    从控件栏拖入组件，点击画布中的控件编辑控件属性；左侧统一配置表单属性；字段名（field）即数据键，审批流程条件与列表查询都按字段引用
+  <div class="lowcode-form-topbar">
+    <div class="lowcode-hint">
+      从控件栏拖入组件，点击画布中的控件编辑控件属性；点击右侧「表单属性」配置表单布局与标题样式；字段名（field）即数据键，审批流程条件与列表查询都按字段引用
+    </div>
+    <el-popover
+      :visible="formSettingVisible"
+      placement="bottom-end"
+      :width="360"
+      :persistent="false"
+    >
+      <template #reference>
+        <el-button
+          class="lowcode-form-props-trigger"
+          size="small"
+          @click.stop="handleFormSettingClick"
+        >
+          <template #icon>
+            <Icon icon="ep:setting" />
+          </template>
+          表单属性
+        </el-button>
+      </template>
+      <div class="lowcode-form-props-popover">
+        <LowcodeFormSettingPanel v-model:form-config="formConfig" />
+      </div>
+    </el-popover>
   </div>
   <div class="lowcode-form-workspace">
-    <LowcodeFormSettingPanel v-model:form-config="formConfig" />
     <div class="lowcode-form-workspace__canvas">
       <component
         :is="designerComp"
@@ -224,7 +261,11 @@ defineExpose({
   color: var(--el-text-color-secondary);
 }
 
-.lowcode-pane__hint {
+.lowcode-form-topbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 12px;
 }
 
@@ -241,6 +282,10 @@ defineExpose({
 
 .lowcode-form-workspace__canvas :deep(.vxe-form-design--setting) {
   display: none;
+}
+
+.lowcode-form-props-popover {
+  padding-top: 2px;
 }
 
 .lowcode-widget-popover {
