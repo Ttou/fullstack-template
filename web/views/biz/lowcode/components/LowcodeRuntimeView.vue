@@ -394,6 +394,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
               display: 'flex',
               gap: '4px',
               alignItems: 'center',
+              justifyContent: 'center',
             },
           }, buttons)
         },
