@@ -89,9 +89,14 @@ defineExpose({
 
 <template>
   <div class="lowcode-hint lowcode-pane__hint">
-    字段来源为表单设计；在右侧统一配置查询条件、显示列、操作按钮与工具栏，字段变更时自动同步
+    字段来源为表单设计；在左侧统一配置查询条件、显示列、操作按钮与工具栏，字段变更时自动同步
   </div>
   <div class="lowcode-list-workspace">
+    <LowcodeListSettingPanel
+      v-model="listSchema"
+      :form-schema="formSchema"
+      @change="schedulePreviewSync"
+    />
     <div class="lowcode-list-workspace__canvas">
       <component
         :is="designerComp"
@@ -105,11 +110,6 @@ defineExpose({
         设计器加载中…
       </div>
     </div>
-    <LowcodeListSettingPanel
-      v-model="listSchema"
-      :form-schema="formSchema"
-      @change="schedulePreviewSync"
-    />
   </div>
 </template>
 
