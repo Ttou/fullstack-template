@@ -120,6 +120,16 @@ export function validateLowcodeApiConfig(
     }
   }
 
+  for (const button of listSchema?.formConfig?.actionButtonList ?? []) {
+    const apiKey = button.apiKey || (button.code.startsWith('api:')
+      ? button.code.slice(4)
+      : '')
+
+    if ((button.apiKey !== undefined || button.code.startsWith('api:')) && (!apiKey || !apiKeys.has(apiKey))) {
+      return `行操作按钮「${button.name || button.code}」引用的接口不存在`
+    }
+  }
+
   for (const button of listSchema?.toolbarButtons ?? []) {
     const apiKey = button.apiKey || (button.code.startsWith('api:')
       ? button.code.slice(4)

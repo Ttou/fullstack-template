@@ -67,6 +67,17 @@ const LOGIN_LOG_LIST_SCHEMA = {
         code: 'LowcodeDetailAction',
         permissionCode: '',
       },
+      {
+        name: '删除',
+        icon: '',
+        type: 'custom',
+        classify: 'cellButton',
+        status: 'danger',
+        code: 'api:loginLogRemove',
+        permissionCode: 'sys.menu.monitor.loginLog.remove',
+        apiKey: 'loginLogRemove',
+        confirmText: '确定删除这条登录日志吗？',
+      },
     ],
   },
   searchItems: [

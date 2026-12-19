@@ -61,11 +61,30 @@ interface IFormViewInstance {
   validate: () => Promise<Record<string, unknown> | void>
 }
 
+type TRowActionStatus = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'default'
+
 interface IRowActionMeta {
   code: string
   label: string
-  status: 'primary' | 'danger' | 'default'
+  status: TRowActionStatus
   permissionCode: string
+  apiKey?: string
+  confirmText?: string
+}
+
+const ROW_ACTION_STATUSES = new Set<string>([
+  'primary',
+  'success',
+  'warning',
+  'danger',
+  'info',
+  'default',
+])
+
+function normalizeRowActionStatus(value: string | undefined, fallback: TRowActionStatus): TRowActionStatus {
+  return value && ROW_ACTION_STATUSES.has(value)
+    ? value as TRowActionStatus
+    : fallback
 }
 
 const ROW_ACTION_META: Record<string, Omit<IRowActionMeta, 'code'>> = {
@@ -107,6 +126,8 @@ const formData = ref<ILowcodeFormValue>({})
 
 const selectedRows = ref<Record<string, unknown>[]>([])
 const removingId = ref('')
+const rowActionBusyId = ref('')
+const rowActionBusyCode = ref('')
 const deletingSelected = ref(false)
 const toolbarBusyCode = ref('')
 const toolbarToolBusyCode = ref('')
@@ -296,15 +317,33 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
 
   const actionButtons = (schema.formConfig?.actionButtonList ?? [])
     .filter(button => !button.classify || button.classify === 'cellButton')
-    .map((button) => {
+    .map((button): IRowActionMeta | null => {
       const meta = ROW_ACTION_META[button.code]
+      const apiKey = button.apiKey || (button.code.startsWith('api:')
+        ? button.code.slice(4)
+        : '')
 
-      return meta
-        ? {
-            ...meta,
-            code: button.code,
-          }
-        : null
+      if (meta) {
+        return {
+          code: button.code,
+          label: button.name?.trim() || meta.label,
+          status: normalizeRowActionStatus(button.status, meta.status),
+          permissionCode: button.permissionCode || meta.permissionCode,
+        }
+      }
+
+      if (!apiKey) {
+        return null
+      }
+
+      return {
+        code: button.code,
+        label: button.name?.trim() || '操作',
+        status: normalizeRowActionStatus(button.status, 'primary'),
+        permissionCode: button.permissionCode ?? '',
+        apiKey,
+        confirmText: button.confirmText,
+      }
     })
     .filter((button): button is IRowActionMeta => Boolean(button))
 
@@ -320,6 +359,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
           const rowId = typeof actionRow.id === 'string'
             ? actionRow.id
             : ''
+          const apiBusyId = rowActionBusyId.value
           const buttons = actionButtons
             .filter(button => canUsePermission(button.permissionCode))
             .map(button => h(ElButton, {
@@ -328,9 +368,12 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
                 ? undefined
                 : button.status,
               size: 'small',
-              disabled: batchBusy || (Boolean(rowBusyId) && rowBusyId === rowId),
-              loading: button.code === LOWCODE_LIST_ACTION_CODES.DELETE && rowBusyId === rowId,
-              onClick: () => handleRowAction(actionRow, button.code),
+              disabled: batchBusy
+                || (Boolean(rowBusyId) && rowBusyId === rowId)
+                || (Boolean(apiBusyId) && apiBusyId === rowId),
+              loading: (button.code === LOWCODE_LIST_ACTION_CODES.DELETE && rowBusyId === rowId)
+                || (button.code === rowActionBusyCode.value && apiBusyId === rowId),
+              onClick: () => handleRowAction(actionRow, button),
             }, () => button.label))
 
           return h('div', {
@@ -627,23 +670,81 @@ function openDetailDialog(row: Record<string, unknown>) {
   detailDialogVisible.value = true
 }
 
-function handleRowAction(row: Record<string, unknown>, code: string) {
-  if (deletingSelected.value || removingId.value) {
+async function runRowApiAction(row: Record<string, unknown>, action: IRowActionMeta) {
+  const apiKey = action.apiKey
+
+  if (!apiKey || rowActionBusyId.value) {
     return
   }
 
-  if (code === LOWCODE_LIST_ACTION_CODES.DETAIL) {
+  if (action.confirmText) {
+    try {
+      await ElMessageBox.confirm(action.confirmText, '提示', {
+        type: 'warning',
+      })
+    }
+    catch {
+      return
+    }
+  }
+
+  const rowId = typeof row.id === 'string'
+    ? row.id
+    : ''
+
+  try {
+    rowActionBusyId.value = rowId
+    rowActionBusyCode.value = action.code
+    const result = await runLowcodeApi(apiConfig.value, {
+      action: 'row',
+      apiKey,
+      designId: activeDesignId.value,
+      designKey: activeDesignKey.value,
+      row,
+      ids: rowId
+        ? [rowId]
+        : [],
+    })
+    const message = typeof result === 'string'
+      ? result
+      : result && typeof result === 'object' && typeof (result as Record<string, unknown>).message === 'string'
+        ? (result as Record<string, string>).message
+        : `${action.label}执行成功`
+    ElNotification.success({
+      title: '通知',
+      message,
+    })
+    await refreshList()
+  }
+  catch {}
+  finally {
+    rowActionBusyId.value = ''
+    rowActionBusyCode.value = ''
+  }
+}
+
+function handleRowAction(row: Record<string, unknown>, action: IRowActionMeta) {
+  if (deletingSelected.value || removingId.value || rowActionBusyId.value) {
+    return
+  }
+
+  if (action.code === LOWCODE_LIST_ACTION_CODES.DETAIL) {
     openDetailDialog(row)
     return
   }
 
-  if (code === LOWCODE_LIST_ACTION_CODES.EDIT) {
+  if (action.code === LOWCODE_LIST_ACTION_CODES.EDIT) {
     openRecordDialog(row)
     return
   }
 
-  if (code === LOWCODE_LIST_ACTION_CODES.DELETE) {
+  if (action.code === LOWCODE_LIST_ACTION_CODES.DELETE) {
     void removeRecord(row)
+    return
+  }
+
+  if (action.apiKey) {
+    void runRowApiAction(row, action)
   }
 }
 
@@ -748,6 +849,8 @@ async function loadDesign() {
   detailDialogVisible.value = false
   detailRow.value = null
   removingId.value = ''
+  rowActionBusyId.value = ''
+  rowActionBusyCode.value = ''
   deletingSelected.value = false
   toolbarBusyCode.value = ''
   toolbarToolBusyCode.value = ''

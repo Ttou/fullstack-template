@@ -105,8 +105,24 @@ function validateListSchema(schema: ILowcodeListSchema, formSchema: ILowcodeForm
   }
 
   for (const button of actionButtons ?? []) {
-    if (!button || typeof button.code !== 'string' || !SUPPORTED_ACTION_CODES.has(button.code)) {
+    const isCustomApiAction = typeof button?.code === 'string'
+      && button.code.startsWith('api:')
+      && button.code.length > 4
+
+    if (!button || typeof button.code !== 'string' || (!SUPPORTED_ACTION_CODES.has(button.code) && !isCustomApiAction)) {
       throw new BadRequestException(`不支持的列表行操作：${button?.code ?? ''}`)
+    }
+
+    if (button.apiKey !== undefined && typeof button.apiKey !== 'string') {
+      throw new BadRequestException(`列表行操作「${button.code}」的接口标识不正确`)
+    }
+
+    if (button.confirmText !== undefined && typeof button.confirmText !== 'string') {
+      throw new BadRequestException(`列表行操作「${button.code}」的确认文案不正确`)
+    }
+
+    if (button.permissionCode && !SUPPORTED_PERMISSION_CODES.has(button.permissionCode)) {
+      throw new BadRequestException(`列表行操作「${button.code}」的权限码不存在`)
     }
   }
 

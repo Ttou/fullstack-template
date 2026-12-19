@@ -103,6 +103,10 @@ export interface ILowcodeListActionButton {
   status: string
   code: string
   permissionCode: string
+  /** 自定义接口按钮绑定的接口标识；code 约定为 api:<apiKey> */
+  apiKey?: string
+  /** 自定义接口按钮执行前确认文案 */
+  confirmText?: string
 }
 
 /** 列表顶部工具栏按钮：左侧动作与右侧工具共用结构，内置动作码 + 可选权限码 + 删除确认文案 */
@@ -134,7 +138,7 @@ export interface ILowcodePageApiConfig {
 
 /** 接口脚本执行上下文 */
 export interface ILowcodeApiActionContext {
-  action: 'options' | 'toolbar' | 'query'
+  action: 'options' | 'toolbar' | 'query' | 'row'
   apiKey: string
   designId: string
   designKey: string

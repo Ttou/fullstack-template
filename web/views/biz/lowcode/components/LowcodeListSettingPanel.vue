@@ -312,21 +312,41 @@ const SHOW_CHECKBOX_OPTIONS = [
   { label: '隐藏', value: false },
 ]
 
-const ROW_ACTION_OPTIONS = [
-  { code: LOWCODE_LIST_ACTION_CODES.DETAIL, label: '详情' },
-  { code: LOWCODE_LIST_ACTION_CODES.EDIT, label: '编辑' },
-  { code: LOWCODE_LIST_ACTION_CODES.DELETE, label: '删除' },
-]
+interface IRowActionOption {
+  code: string
+  label: string
+  defaultButton: ILowcodeListActionButton
+}
 
 const DETAIL_ACTION_BUTTON: ILowcodeListActionButton = {
   name: '详情',
   icon: '',
   type: '',
-  classify: '',
+  classify: 'cellButton',
   code: LOWCODE_LIST_ACTION_CODES.DETAIL,
-  status: '',
+  status: 'primary',
   permissionCode: '',
 }
+
+const ROW_ACTION_OPTIONS: IRowActionOption[] = [
+  {
+    code: LOWCODE_LIST_ACTION_CODES.DETAIL,
+    label: '详情',
+    defaultButton: DETAIL_ACTION_BUTTON,
+  },
+  ...DEFAULT_ACTION_BUTTONS.map(button => ({
+    code: button.code,
+    label: button.code === LOWCODE_LIST_ACTION_CODES.EDIT
+      ? '编辑'
+      : '删除',
+    defaultButton: {
+      ...button,
+      name: button.code === LOWCODE_LIST_ACTION_CODES.EDIT
+        ? '编辑'
+        : '删除',
+    },
+  })),
+]
 
 const formConfig = computed<ILowcodeListSetting>(() => model.value?.formConfig ?? createDefaultLowcodeListFormConfig())
 const showSeq = computed(() => formConfig.value.showSeq !== false)
@@ -351,38 +371,130 @@ function updateDataApiKey(value: string | undefined) {
   })
 }
 
-function hasRowAction(code: string) {
-  return (formConfig.value.actionButtonList ?? []).some(button => button.code === code
-    && (!button.classify || button.classify === 'cellButton'))
+const rowActionButtons = computed(() => (formConfig.value.actionButtonList ?? [])
+  .filter(button => !button.classify || button.classify === 'cellButton'))
+const selectedRowActionCode = ref('')
+const selectedRowActionButton = computed(() => rowActionButtons.value
+  .find(button => button.code === selectedRowActionCode.value))
+
+const rowApiActions = computed<IRowActionOption[]>(() => (props.apiOptions ?? []).map(api => ({
+  code: `api:${api.value}`,
+  label: `${api.name || api.label}（接口）`,
+  defaultButton: {
+    name: api.name || api.label,
+    icon: '',
+    type: 'custom',
+    classify: 'cellButton',
+    status: 'primary',
+    code: `api:${api.value}`,
+    permissionCode: '',
+    apiKey: api.value,
+  },
+})))
+
+const rowActionOptions = computed<IRowActionOption[]>(() => [
+  ...ROW_ACTION_OPTIONS,
+  ...rowApiActions.value,
+])
+
+const availableRowActions = computed(() => rowActionOptions.value
+  .filter(option => !rowActionButtons.value.some(button => button.code === option.code)))
+
+const selectedRowActionOption = computed(() => rowActionOptions.value
+  .find(option => option.code === selectedRowActionCode.value))
+
+watch(() => rowActionButtons.value.map(button => button.code).join('|'), () => {
+  if (selectedRowActionCode.value && !selectedRowActionButton.value) {
+    selectedRowActionCode.value = ''
+  }
+})
+
+function getRowActionLabel(button: ILowcodeListActionButton) {
+  const option = rowActionOptions.value.find(item => item.code === button.code)
+
+  return button.name?.trim() || option?.label || button.code
 }
 
-function toggleRowAction(code: string, enabled: boolean) {
-  updateSchema((draft) => {
-    const buttons = [
-      ...(draft.formConfig.actionButtonList ?? []),
-    ]
-    const index = buttons.findIndex(button => button.code === code
-      && (!button.classify || button.classify === 'cellButton'))
-
-    if (enabled && index < 0) {
-      const defaultButton = DEFAULT_ACTION_BUTTONS.find(button => button.code === code)
-        ?? (code === LOWCODE_LIST_ACTION_CODES.DETAIL
-          ? DETAIL_ACTION_BUTTON
-          : undefined)
-
-      if (defaultButton) {
-        buttons.push({ ...defaultButton })
+function addRowAction(option: IRowActionOption) {
+  if (!rowActionButtons.value.some(button => button.code === option.code)) {
+    updateSchema((draft) => {
+      draft.formConfig = {
+        ...draft.formConfig,
+        actionButtonList: [
+          ...(draft.formConfig.actionButtonList ?? []),
+          cloneSchema(option.defaultButton),
+        ],
       }
-    }
-    else if (!enabled && index >= 0) {
-      buttons.splice(index, 1)
-    }
+    })
+  }
 
+  selectedRowActionCode.value = option.code
+}
+
+function handleAddRowActionCommand(command: string | number | object) {
+  const option = rowActionOptions.value.find(item => item.code === String(command))
+
+  if (option) {
+    addRowAction(option)
+  }
+}
+
+function removeRowAction(code: string) {
+  updateSchema((draft) => {
     draft.formConfig = {
       ...draft.formConfig,
-      actionButtonList: buttons,
+      actionButtonList: (draft.formConfig.actionButtonList ?? [])
+        .filter(button => (button.classify && button.classify !== 'cellButton') || button.code !== code),
     }
   })
+
+  if (selectedRowActionCode.value === code) {
+    selectedRowActionCode.value = ''
+  }
+}
+
+function updateRowActionButton(code: string, patch: Partial<ILowcodeListActionButton>) {
+  updateSchema((draft) => {
+    const target = (draft.formConfig.actionButtonList ?? [])
+      .find(button => (!button.classify || button.classify === 'cellButton') && button.code === code)
+
+    if (target) {
+      Object.assign(target, patch)
+    }
+  })
+}
+
+function updateSelectedRowActionButton(patch: Partial<ILowcodeListActionButton>) {
+  if (selectedRowActionCode.value) {
+    updateRowActionButton(selectedRowActionCode.value, patch)
+  }
+}
+
+function updateSelectedRowActionApiKey(value?: string) {
+  const button = selectedRowActionButton.value
+  const prevCode = selectedRowActionCode.value
+  const apiKey = value || ''
+
+  if (!button || !prevCode) {
+    return
+  }
+
+  const prevApi = props.apiOptions?.find(item => item.value === button.apiKey)
+  const nextApi = props.apiOptions?.find(item => item.value === apiKey)
+  const nextCode = apiKey
+    ? `api:${apiKey}`
+    : prevCode
+  const patch: Partial<ILowcodeListActionButton> = {
+    code: nextCode,
+    apiKey: apiKey || undefined,
+  }
+
+  if (nextApi && (!button.name || button.name === prevApi?.name)) {
+    patch.name = nextApi.name || nextApi.label
+  }
+
+  updateRowActionButton(prevCode, patch)
+  selectedRowActionCode.value = nextCode
 }
 
 /* ------------------------------ 工具栏设置 ------------------------------ */
@@ -927,25 +1039,134 @@ function handleToolbarDragEnd() {
         </div>
 
         <div class="setting-section">
-          <div class="setting-section__title">
-            行操作按钮
+          <div class="setting-section__head">
+            <span class="setting-section__title">行操作按钮</span>
+            <div class="setting-section__actions">
+              <el-dropdown
+                trigger="click"
+                :disabled="availableRowActions.length === 0"
+                @command="(command: string | number | object) => handleAddRowActionCommand(command)"
+              >
+                <el-button size="small" type="primary" plain :disabled="availableRowActions.length === 0">
+                  <template #icon>
+                    <Icon icon="ep:plus" />
+                  </template>
+                  按钮
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item
+                      v-for="option in availableRowActions"
+                      :key="option.code"
+                      :command="option.code"
+                    >
+                      {{ option.label }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
+          </div>
+          <div class="row-action-preview">
+            <span v-if="rowActionButtons.length === 0" class="setting-empty">暂无</span>
+            <div
+              v-for="button in rowActionButtons"
+              :key="button.code"
+              class="toolbar-item"
+              :class="{ 'is-selected': selectedRowActionCode === button.code }"
+              @click="selectedRowActionCode = button.code"
+            >
+              <el-button link size="small" :type="button.status || undefined">
+                {{ getRowActionLabel(button) }}
+              </el-button>
+            </div>
+          </div>
+          <div class="setting-hint setting-field__hint">
+            配置操作列按钮，可添加内置动作或接口按钮
+          </div>
+        </div>
+
+        <div v-if="selectedRowActionButton" class="setting-detail">
+          <div class="setting-detail__head">
+            <span class="setting-detail__title">
+              {{ selectedRowActionOption?.label ?? getRowActionLabel(selectedRowActionButton) }} · 按钮属性
+            </span>
+            <el-button link type="danger" size="small" @click="removeRowAction(selectedRowActionButton.code)">
+              从操作列移除
+            </el-button>
           </div>
           <div class="setting-fields">
-            <div
-              v-for="action in ROW_ACTION_OPTIONS"
-              :key="action.code"
-              class="setting-field setting-field--switch"
-            >
-              <span class="setting-field__label">{{ action.label }}</span>
+            <div class="setting-field">
+              <span class="setting-field__label">按钮名称</span>
               <div class="setting-field__control">
-                <el-switch
-                  :model-value="hasRowAction(action.code)"
-                  @update:model-value="(value: string | number | boolean) => toggleRowAction(action.code, Boolean(value))"
+                <el-input
+                  :model-value="selectedRowActionButton.name ?? ''"
+                  placeholder="按钮名称"
+                  @update:model-value="(value: string) => updateSelectedRowActionButton({ name: value })"
                 />
               </div>
             </div>
-            <div class="setting-hint setting-field__hint">
-              控制列表操作列显示的详情 / 编辑 / 删除按钮
+            <div class="setting-field">
+              <span class="setting-field__label">按钮样式</span>
+              <div class="setting-field__control">
+                <el-select
+                  :model-value="selectedRowActionButton.status ?? ''"
+                  @update:model-value="(value: string) => updateSelectedRowActionButton({ status: value })"
+                >
+                  <el-option
+                    v-for="item in TOOLBAR_BUTTON_TYPES"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </div>
+            </div>
+            <div class="setting-field">
+              <span class="setting-field__label">权限码</span>
+              <div class="setting-field__control">
+                <el-input
+                  :model-value="selectedRowActionButton.permissionCode ?? ''"
+                  clearable
+                  placeholder="无权限限制"
+                  @update:model-value="(value: string) => updateSelectedRowActionButton({ permissionCode: value })"
+                />
+              </div>
+            </div>
+            <div
+              v-if="selectedRowActionButton.apiKey || selectedRowActionButton.code.startsWith('api:')"
+              class="setting-field"
+            >
+              <span class="setting-field__label">调用接口</span>
+              <div class="setting-field__control">
+                <el-select
+                  :model-value="selectedRowActionButton.apiKey ?? ''"
+                  clearable
+                  filterable
+                  placeholder="请选择接口"
+                  @update:model-value="(value: string | undefined) => updateSelectedRowActionApiKey(value)"
+                >
+                  <el-option
+                    v-for="item in apiOptions ?? []"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </div>
+            </div>
+            <div
+              v-if="selectedRowActionButton.apiKey || selectedRowActionButton.code.startsWith('api:')"
+              class="setting-field"
+            >
+              <span class="setting-field__label">确认文案</span>
+              <div class="setting-field__control">
+                <el-input
+                  :model-value="selectedRowActionButton.confirmText ?? ''"
+                  placeholder="可选，执行前确认"
+                  @update:model-value="(value: string) => updateSelectedRowActionButton({ confirmText: value })"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -1410,6 +1631,15 @@ function handleToolbarDragEnd() {
 .setting-field__control :deep(.el-input),
 .setting-field__control :deep(.el-input-number) {
   width: 100%;
+}
+
+.row-action-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 28px;
+  margin-bottom: 8px;
 }
 
 .toolbar-preview {
