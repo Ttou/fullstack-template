@@ -637,6 +637,10 @@ export interface CreateLowcodeDesignReqDto {
    */
   apiConfig?: object;
   /**
+   * 页面弹窗配置（独立设计的弹窗内容与外观）
+   */
+  dialogConfig?: object;
+  /**
    * 备注
    */
   remark?: string;
@@ -688,6 +692,10 @@ export interface UpdateLowcodeDesignReqDto {
    * 页面接口配置（命名接口与脚本）
    */
   apiConfig?: object;
+  /**
+   * 页面弹窗配置（独立设计的弹窗内容与外观）
+   */
+  dialogConfig?: object;
   /**
    * 备注
    */
@@ -4428,6 +4436,10 @@ export interface LowcodeDesignDetailResDto {
    * 页面接口配置（命名接口与脚本）
    */
   apiConfig?: object | null;
+  /**
+   * 页面弹窗配置（独立设计的弹窗内容与外观）
+   */
+  dialogConfig?: object | null;
   /**
    * 版本号
    */
@@ -9229,6 +9241,8 @@ declare global {
        *   listSchema: object
        *   // 页面接口配置（命名接口与脚本）
        *   apiConfig?: object
+       *   // 页面弹窗配置（独立设计的弹窗内容与外观）
+       *   dialogConfig?: object
        *   // 备注
        *   remark?: string
        *   // 是否启用
@@ -9358,6 +9372,8 @@ declare global {
        *   listSchema: object
        *   // 页面接口配置（命名接口与脚本）
        *   apiConfig?: object | null
+       *   // 页面弹窗配置（独立设计的弹窗内容与外观）
+       *   dialogConfig?: object | null
        *   // 版本号
        *   version: number
        *   // 是否启用
@@ -9420,6 +9436,8 @@ declare global {
        *   listSchema: object
        *   // 页面接口配置（命名接口与脚本）
        *   apiConfig?: object | null
+       *   // 页面弹窗配置（独立设计的弹窗内容与外观）
+       *   dialogConfig?: object | null
        *   // 版本号
        *   version: number
        *   // 是否启用
@@ -9465,6 +9483,8 @@ declare global {
        *   listSchema: object
        *   // 页面接口配置（命名接口与脚本）
        *   apiConfig?: object
+       *   // 页面弹窗配置（独立设计的弹窗内容与外观）
+       *   dialogConfig?: object
        *   // 备注
        *   remark?: string
        *   // 是否启用

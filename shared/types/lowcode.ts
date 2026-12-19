@@ -136,6 +136,13 @@ export interface ILowcodePageApiConfig {
   apis: ILowcodeApiDefinition[]
 }
 
+/** 低代码页面弹窗配置：独立设计的弹窗内容与外观 */
+export interface ILowcodePageDialogConfig {
+  title?: string
+  width?: number
+  schema: ILowcodeFormSchema
+}
+
 /** 接口脚本执行上下文 */
 export interface ILowcodeApiActionContext {
   action: 'options' | 'toolbar' | 'query' | 'row'

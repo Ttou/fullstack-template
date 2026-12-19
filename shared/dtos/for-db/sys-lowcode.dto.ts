@@ -1,7 +1,7 @@
 import type { SysLowcodeDesignEntity } from '~db/entities/sys-lowcode-design.entity'
 import type { SysLowcodeRecordEntity } from '~db/entities/sys-lowcode-record.entity'
 import type { IYesOrNoEnum } from '~shared/enums'
-import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodePageApiConfig } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'
 import type { EntityDtoInstance } from './entity-constraint'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { YesOrNoEnumMap } from '~shared/enums'
@@ -35,6 +35,13 @@ export class SysLowcodeDesignEntityDto extends BaseEntityDto implements EntityDt
     nullable: true,
   })
   apiConfig?: ILowcodePageApiConfig | null
+
+  @ApiPropertyOptional({
+    description: '页面弹窗配置（独立设计的弹窗内容与外观）',
+    type: Object,
+    nullable: true,
+  })
+  dialogConfig?: ILowcodePageDialogConfig | null
 
   @ApiProperty({ description: '版本号' })
   version!: number

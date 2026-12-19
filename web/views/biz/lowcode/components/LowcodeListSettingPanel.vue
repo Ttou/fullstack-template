@@ -343,6 +343,19 @@ const ROW_ACTION_OPTIONS: IRowActionOption[] = [
     label: '详情',
     defaultButton: DETAIL_ACTION_BUTTON,
   },
+  {
+    code: LOWCODE_LIST_ACTION_CODES.DIALOG,
+    label: '打开弹窗',
+    defaultButton: {
+      name: '打开弹窗',
+      icon: '',
+      type: '',
+      classify: 'cellButton',
+      status: 'primary',
+      code: LOWCODE_LIST_ACTION_CODES.DIALOG,
+      permissionCode: '',
+    },
+  },
   ...DEFAULT_ACTION_BUTTONS.map(button => ({
     code: button.code,
     label: button.code === LOWCODE_LIST_ACTION_CODES.EDIT
@@ -533,6 +546,17 @@ const TOOLBAR_ACTIONS: IToolbarActionOption[] = [
       type: 'danger',
       permissionCode: PermissionEnum.LOWCODE_RECORD_REMOVE,
       confirmText: '确定删除选中的 {count} 条数据吗？',
+    },
+  },
+  {
+    code: LOWCODE_LIST_TOOLBAR_ACTION_CODES.DIALOG,
+    label: '打开弹窗',
+    showConfirm: false,
+    defaultButton: {
+      code: LOWCODE_LIST_TOOLBAR_ACTION_CODES.DIALOG,
+      name: '打开弹窗',
+      icon: 'ep:document',
+      type: 'primary',
     },
   },
 ]

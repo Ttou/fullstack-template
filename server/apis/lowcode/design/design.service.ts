@@ -105,7 +105,8 @@ export class LowcodeDesignService {
 
   async create(dto: CreateLowcodeDesignReqDto) {
     const apiConfig = dto.apiConfig ?? createEmptyLowcodePageApiConfig()
-    validateLowcodeSchemas(dto.formSchema, dto.listSchema, apiConfig)
+    const dialogConfig = dto.dialogConfig ?? null
+    validateLowcodeSchemas(dto.formSchema, dto.listSchema, apiConfig, dialogConfig)
 
     const duplicate = await this.em.findOne(SysLowcodeDesignEntity, {
       designKey: dto.designKey,
@@ -121,6 +122,7 @@ export class LowcodeDesignService {
       formSchema: dto.formSchema,
       listSchema: dto.listSchema,
       apiConfig,
+      dialogConfig,
       remark: dto.remark ?? null,
       isAvailable: dto.isAvailable === false
         ? YesOrNoEnum.NO
@@ -144,7 +146,8 @@ export class LowcodeDesignService {
     }
 
     const apiConfig = dto.apiConfig ?? design.apiConfig ?? createEmptyLowcodePageApiConfig()
-    validateLowcodeSchemas(dto.formSchema, dto.listSchema, apiConfig)
+    const dialogConfig = dto.dialogConfig ?? design.dialogConfig ?? null
+    validateLowcodeSchemas(dto.formSchema, dto.listSchema, apiConfig, dialogConfig)
 
     const duplicate = await this.em.findOne(SysLowcodeDesignEntity, {
       designKey: dto.designKey,
@@ -161,6 +164,7 @@ export class LowcodeDesignService {
       formSchema: dto.formSchema as ILowcodeFormSchema,
       listSchema: dto.listSchema as ILowcodeListSchema,
       apiConfig,
+      dialogConfig,
       remark: dto.remark ?? null,
       version: design.version + 1,
       isAvailable: dto.isAvailable === false

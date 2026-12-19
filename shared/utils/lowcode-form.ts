@@ -15,6 +15,7 @@ import type {
   ILowcodeListSearchItem,
   ILowcodeListSetting,
   ILowcodeListToolbarButton,
+  ILowcodePageDialogConfig,
 } from '../types/lowcode.ts'
 import { PermissionEnum } from '../enums/permission.ts'
 import { LOWCODE_WIDGET_NAMES, normalizeFormWidgetName } from './form-widget-names.ts'
@@ -22,6 +23,7 @@ import { LOWCODE_WIDGET_NAMES, normalizeFormWidgetName } from './form-widget-nam
 /** 默认列表操作按钮编码，与前端注册的列表设计操作按钮渲染器一致 */
 export const LOWCODE_LIST_ACTION_CODES = {
   DETAIL: 'LowcodeDetailAction',
+  DIALOG: 'LowcodeDialogAction',
   EDIT: 'LowcodeEditAction',
   DELETE: 'LowcodeDeleteAction',
 } as const
@@ -30,6 +32,7 @@ export const LOWCODE_LIST_ACTION_CODES = {
 export const LOWCODE_LIST_TOOLBAR_ACTION_CODES = {
   CREATE: 'create',
   DELETE_SELECTED: 'deleteSelected',
+  DIALOG: 'openDialog',
   REFRESH: 'refresh',
 } as const
 
@@ -191,6 +194,14 @@ export function createDefaultLowcodeListFormConfig(): ILowcodeListSetting {
         permissionCode: '',
       },
     ],
+  }
+}
+
+export function createEmptyLowcodePageDialogConfig(): ILowcodePageDialogConfig {
+  return {
+    title: '',
+    width: 720,
+    schema: createEmptyLowcodeFormSchema(),
   }
 }
 

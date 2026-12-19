@@ -1,4 +1,4 @@
-import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'
 import { Buffer } from 'node:buffer'
 import { BadRequestException } from '@nestjs/common'
 import { PermissionEnumValues } from '~shared/enums'
@@ -203,13 +203,21 @@ export function validateLowcodeSchemas(
   formSchema: ILowcodeFormSchema,
   listSchema: ILowcodeListSchema,
   apiConfig?: ILowcodePageApiConfig | null,
+  dialogConfig?: ILowcodePageDialogConfig | null,
 ) {
   assertSchemaSize('表单配置', formSchema)
   assertSchemaSize('列表配置', listSchema)
   validateFormSchema(formSchema)
   validateListSchema(listSchema, formSchema)
 
-  const apiError = validateLowcodeApiConfig(apiConfig, formSchema, listSchema)
+  const dialogSchema = dialogConfig?.schema
+
+  if (dialogSchema?.widgetData?.length) {
+    assertSchemaSize('弹窗配置', dialogSchema)
+    validateFormSchema(dialogSchema)
+  }
+
+  const apiError = validateLowcodeApiConfig(apiConfig, formSchema, listSchema, dialogSchema)
 
   if (apiError) {
     throw new BadRequestException(apiError)

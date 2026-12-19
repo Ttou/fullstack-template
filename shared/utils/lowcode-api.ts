@@ -50,6 +50,7 @@ export function validateLowcodeApiConfig(
   apiConfig: ILowcodePageApiConfig | null | undefined,
   formSchema?: ILowcodeFormSchema | null,
   listSchema?: ILowcodeListSchema | null,
+  dialogSchema?: ILowcodeFormSchema | null,
 ): string | null {
   if (apiConfig === undefined || apiConfig === null) {
     return null
@@ -107,16 +108,18 @@ export function validateLowcodeApiConfig(
     return `列表数据接口「${listSchema.dataApiKey}」不存在`
   }
 
-  for (const widget of flattenLowcodeWidgets(formSchema)) {
-    if (widget.options?.optionsSource !== 'api') {
-      continue
-    }
+  for (const schema of [formSchema, dialogSchema]) {
+    for (const widget of flattenLowcodeWidgets(schema)) {
+      if (widget.options?.optionsSource !== 'api') {
+        continue
+      }
 
-    const apiKey = widget.options.optionsApiKey
-    const label = widget.title || widget.field || '控件'
+      const apiKey = widget.options.optionsApiKey
+      const label = widget.title || widget.field || '控件'
 
-    if (!apiKey || !apiKeys.has(apiKey)) {
-      return `控件「${label}」的选项接口未配置或不存在`
+      if (!apiKey || !apiKeys.has(apiKey)) {
+        return `控件「${label}」的选项接口未配置或不存在`
+      }
     }
   }
 

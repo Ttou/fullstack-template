@@ -7,7 +7,7 @@ import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
  * 列表查询 / 新增 / 编辑 / 删除全部走通用低代码数据接口，字段校验由表单配置与服务端共同完成。
  */
 import type { IPermissionEnum } from '~shared/enums'
-import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodeListToolbarButton, ILowcodePageApiConfig } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodeListToolbarButton, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'
 import { Icon } from '@iconify/vue'
 import { useFullscreen } from '@vueuse/core'
 import { ElButton, ElMessage, ElMessageBox, ElNotification } from 'element-plus'
@@ -93,6 +93,11 @@ const ROW_ACTION_META: Record<string, Omit<IRowActionMeta, 'code'>> = {
     status: 'primary',
     permissionCode: '',
   },
+  [LOWCODE_LIST_ACTION_CODES.DIALOG]: {
+    label: '打开弹窗',
+    status: 'primary',
+    permissionCode: '',
+  },
   [LOWCODE_LIST_ACTION_CODES.EDIT]: {
     label: '编辑',
     status: 'primary',
@@ -111,6 +116,7 @@ const activeDesignId = ref('')
 const activeDesignKey = ref('')
 const designName = ref('')
 const apiConfig = ref<ILowcodePageApiConfig>(createEmptyLowcodePageApiConfig())
+const dialogConfig = ref<ILowcodePageDialogConfig | null>(null)
 const listSchema = ref<ILowcodeListSchema>(createEmptyLowcodeListSchema())
 const formSchema = ref<ILowcodeFormSchema>(createEmptyLowcodeFormSchema())
 const gridRef = ref<IGridInstance>()
@@ -121,6 +127,8 @@ const recordDialogVisible = ref(false)
 const recordSaving = ref(false)
 const detailDialogVisible = ref(false)
 const detailRow = ref<Record<string, unknown> | null>(null)
+const designDialogVisible = ref(false)
+const designDialogFormData = ref<ILowcodeFormValue>({})
 const editingId = ref('')
 const formData = ref<ILowcodeFormValue>({})
 
@@ -143,6 +151,9 @@ provide(LOWCODE_API_CONTEXT_KEY, createLowcodeApiRuntimeContext({
 }))
 
 const formOptions = computed(() => createLowcodeFormViewOptions(formSchema.value.formConfig))
+
+const designDialogSchema = computed<ILowcodeFormSchema>(() => dialogConfig.value?.schema ?? createEmptyLowcodeFormSchema())
+const designDialogFormOptions = computed(() => createLowcodeFormViewOptions(designDialogSchema.value.formConfig))
 
 const detailEntries = computed(() => {
   const row = detailRow.value
@@ -679,6 +690,23 @@ async function removeSelectedRecords(button: ILowcodeListToolbarButton) {
   }
 }
 
+function openDesignDialog(row?: Record<string, unknown> | null) {
+  const schema = designDialogSchema.value
+
+  if (!schema.widgetData?.length) {
+    ElMessage.warning('请先在弹窗设计中配置弹窗内容')
+    return
+  }
+
+  designDialogFormData.value = {
+    ...createLowcodeFormDefaultData(schema),
+    ...(row
+      ? pickLowcodeFormData(schema, row)
+      : {}),
+  }
+  designDialogVisible.value = true
+}
+
 function openDetailDialog(row: Record<string, unknown>) {
   detailRow.value = row
   detailDialogVisible.value = true
@@ -747,6 +775,11 @@ function handleRowAction(row: Record<string, unknown>, action: IRowActionMeta) {
     return
   }
 
+  if (action.code === LOWCODE_LIST_ACTION_CODES.DIALOG) {
+    openDesignDialog(row)
+    return
+  }
+
   if (action.code === LOWCODE_LIST_ACTION_CODES.EDIT) {
     openRecordDialog(row)
     return
@@ -774,6 +807,13 @@ async function handleToolbarButton(button: ILowcodeListToolbarButton) {
 
   if (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED) {
     await removeSelectedRecords(button)
+    return
+  }
+
+  if (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DIALOG) {
+    openDesignDialog(selectedRows.value.length === 1
+      ? selectedRows.value[0]
+      : null)
     return
   }
 
@@ -857,6 +897,9 @@ async function loadDesign() {
   activeDesignKey.value = designKey ?? ''
   designName.value = ''
   apiConfig.value = createEmptyLowcodePageApiConfig()
+  dialogConfig.value = null
+  designDialogVisible.value = false
+  designDialogFormData.value = {}
   listSchema.value = createEmptyLowcodeListSchema()
   formSchema.value = createEmptyLowcodeFormSchema()
   selectedRows.value = []
@@ -896,6 +939,7 @@ async function loadDesign() {
     activeDesignKey.value = detail.designKey
     designName.value = detail.designName
     apiConfig.value = (detail as unknown as { apiConfig?: ILowcodePageApiConfig | null }).apiConfig ?? createEmptyLowcodePageApiConfig()
+    dialogConfig.value = (detail as unknown as { dialogConfig?: ILowcodePageDialogConfig | null }).dialogConfig ?? null
     formSchema.value = nextFormSchema
     listSchema.value = syncLowcodeListSchemaWithForm(nextListSchema, nextFormSchema)
     emit('loaded', detail.designName)
@@ -1005,6 +1049,28 @@ watch(() => [props.designId, props.designKey], () => {
         </vxe-grid>
       </div>
     </template>
+
+    <el-dialog
+      v-model="designDialogVisible"
+      :title="dialogConfig?.title || '弹窗'"
+      :width="dialogConfig?.width ? `${dialogConfig.width}px` : '720px'"
+      destroy-on-close
+      :close-on-click-modal="false"
+    >
+      <VxeFormView
+        v-if="designDialogSchema.widgetData.length > 0"
+        :key="designDialogVisible ? 'design-dialog' : 'closed'"
+        v-model="designDialogFormData"
+        :config="designDialogSchema"
+        :form-options="designDialogFormOptions"
+      />
+      <el-empty v-else description="弹窗尚未设计内容" :image-size="60" />
+      <template #footer>
+        <ElButton @click="designDialogVisible = false">
+          关闭
+        </ElButton>
+      </template>
+    </el-dialog>
 
     <el-dialog
       v-model="detailDialogVisible"

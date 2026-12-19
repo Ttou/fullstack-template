@@ -5,12 +5,12 @@
  * 表单与列表配置由 vxe-design 设计器产出并原样存库；列表列由表单字段同步派生，
  * 保留同名字段宽度 / 显隐，保存前再次同步一次，避免表单字段变更后列表配置过期。
  */
-import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'
 import type { LowcodeFormDetailResDto } from '~web/apis/globals'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
-import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, createEmptyLowcodePageApiConfig, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES, syncLowcodeListSchemaWithForm, validateLowcodeApiConfig } from '~shared/utils'
+import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, createEmptyLowcodePageApiConfig, createEmptyLowcodePageDialogConfig, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES, syncLowcodeListSchemaWithForm, validateLowcodeApiConfig } from '~shared/utils'
 import { validateLowcodeWidgetConfigs } from '../form-widgets/config-validation'
 import { waitForDesigner } from './designer-loader'
 import LowcodeApiConfigPanel from './LowcodeApiConfigPanel.vue'
@@ -38,7 +38,12 @@ const basicForm = reactive({
 })
 const loadedListSchema = ref<ILowcodeListSchema | null>(null)
 const apiConfig = ref<ILowcodePageApiConfig>(createEmptyLowcodePageApiConfig())
+const dialogConfig = ref<ILowcodePageDialogConfig>(createEmptyLowcodePageDialogConfig())
 const formPaneRef = ref<{
+  getSchema: () => ILowcodeFormSchema
+  setSchema: (schema?: ILowcodeFormSchema | null) => Promise<void>
+}>()
+const dialogPaneRef = ref<{
   getSchema: () => ILowcodeFormSchema
   setSchema: (schema?: ILowcodeFormSchema | null) => Promise<void>
 }>()
@@ -69,6 +74,16 @@ function resetBasicForm() {
 async function applyFormSchema(schema?: ILowcodeFormSchema | null) {
   const target = await waitForDesigner(() => formPaneRef.value?.setSchema
     ? formPaneRef.value
+    : undefined)
+
+  if (target) {
+    await target.setSchema(schema)
+  }
+}
+
+async function applyDialogSchema(schema?: ILowcodeFormSchema | null) {
+  const target = await waitForDesigner(() => dialogPaneRef.value?.setSchema
+    ? dialogPaneRef.value
     : undefined)
 
   if (target) {
@@ -170,6 +185,14 @@ function readListSchema(): ILowcodeListSchema {
   return listPaneRef.value?.getSchema() ?? loadedListSchema.value ?? createEmptyLowcodeListSchema()
 }
 
+function readDialogConfig(): ILowcodePageDialogConfig {
+  return {
+    title: dialogConfig.value.title?.trim() || undefined,
+    width: dialogConfig.value.width,
+    schema: dialogPaneRef.value?.getSchema() ?? dialogConfig.value.schema ?? createEmptyLowcodeFormSchema(),
+  }
+}
+
 /** 切到列表设计时同步最近一次表单字段变更 */
 watch(activeTab, async (tab) => {
   if (tab !== 'list') {
@@ -186,6 +209,7 @@ function currentSignature() {
     formSchema: readFormSchema(),
     listSchema: readListSchema(),
     apiConfig: apiConfig.value,
+    dialogConfig: readDialogConfig(),
   })
 }
 
@@ -266,7 +290,25 @@ function validateForm(): string | null {
     return configError
   }
 
-  const apiError = validateLowcodeApiConfig(apiConfig.value, schema, readListSchema())
+  const dialogSchema = readDialogConfig().schema
+
+  if (dialogSchema.widgetData?.length) {
+    const dialogError = getLowcodeFormSchemaErrors(dialogSchema, {
+      allowedWidgetNames: LOWCODE_ALLOWED_WIDGET_NAMES,
+    })[0]
+
+    if (dialogError) {
+      return `弹窗设计：${dialogError}`
+    }
+
+    const dialogConfigError = validateLowcodeWidgetConfigs(dialogSchema)
+
+    if (dialogConfigError) {
+      return `弹窗设计：${dialogConfigError}`
+    }
+  }
+
+  const apiError = validateLowcodeApiConfig(apiConfig.value, schema, readListSchema(), dialogSchema)
 
   if (apiError) {
     return apiError
@@ -297,6 +339,7 @@ async function confirm() {
       remark: basicForm.remark.trim() || undefined,
       isAvailable: basicForm.isAvailable,
       apiConfig: apiConfig.value,
+      dialogConfig: readDialogConfig(),
     }
 
     if (isEdit.value) {
@@ -345,7 +388,12 @@ async function loadDetail(designId: string) {
   apiConfig.value = nextApiConfig
     ? JSON.parse(JSON.stringify(nextApiConfig)) as ILowcodePageApiConfig
     : createEmptyLowcodePageApiConfig()
+  const nextDialogConfig = (detail as unknown as { dialogConfig?: ILowcodePageDialogConfig | null }).dialogConfig
+  dialogConfig.value = nextDialogConfig
+    ? JSON.parse(JSON.stringify(nextDialogConfig)) as ILowcodePageDialogConfig
+    : createEmptyLowcodePageDialogConfig()
   await applyFormSchema(formSchema)
+  await applyDialogSchema(dialogConfig.value.schema)
   await applyListSchema(listSchema, formSchema)
 }
 
@@ -357,8 +405,10 @@ async function open(designId?: string) {
   resetBasicForm()
   loadedListSchema.value = null
   apiConfig.value = createEmptyLowcodePageApiConfig()
+  dialogConfig.value = createEmptyLowcodePageDialogConfig()
   selectedReusableFormId.value = ''
   await applyFormSchema(null)
+  await applyDialogSchema(null)
   await applyListSchema(createEmptyLowcodeListSchema(), null)
   await loadReusableForms()
 
@@ -458,6 +508,26 @@ defineExpose({
         <el-tab-pane label="列表设计" name="list">
           <LowcodeListDesignerPane ref="listPaneRef" :api-config="apiConfig" />
         </el-tab-pane>
+
+        <el-tab-pane label="弹窗设计" name="dialog">
+          <div class="lowcode-hint lowcode-pane__hint">
+            独立设计弹窗内容与布局，可在列表行操作或工具栏按钮中选择「打开弹窗」，字段值从行数据带入
+          </div>
+          <div class="lowcode-dialog-meta">
+            <span class="lowcode-dialog-meta__label">弹窗标题</span>
+            <el-input v-model="dialogConfig.title" placeholder="默认：弹窗" style="width: 200px" />
+            <span class="lowcode-dialog-meta__label">弹窗宽度</span>
+            <el-input-number
+              v-model="dialogConfig.width"
+              :min="320"
+              :max="1200"
+              :step="20"
+              controls-position="right"
+            />
+            <span class="lowcode-hint">px</span>
+          </div>
+          <LowcodeFormDesignerPane ref="dialogPaneRef" :api-config="apiConfig" />
+        </el-tab-pane>
       </el-tabs>
     </div>
     <template #footer>
@@ -520,5 +590,17 @@ defineExpose({
   gap: 8px;
   align-items: center;
   margin-bottom: 12px;
+}
+
+.lowcode-dialog-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.lowcode-dialog-meta__label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 </style>
