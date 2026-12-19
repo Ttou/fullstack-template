@@ -37,8 +37,11 @@ export function useGridPage<T = any>(options: IUseGridPageOptions<T>) {
       headerCellStyle: {
         backgroundColor: 'var(--el-fill-color-light)',
       },
+      showOverflow: 'tooltip',
+      showHeaderOverflow: 'tooltip',
       columnConfig: {
         resizable: true,
+        minWidth: 120,
       },
       ...pageOptions,
     }
