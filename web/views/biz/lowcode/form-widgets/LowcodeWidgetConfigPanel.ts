@@ -507,6 +507,7 @@ export const LowcodeWidgetConfigPanel = defineComponent({
           props: { placeholder: '请输入字段名' },
         }),
         buildFieldItem('required', '必填', { name: 'ElSwitch' }),
+        buildFieldItem('options.disabled', '禁用', { name: 'ElSwitch' }),
       ]
 
       if (type === LOWCODE_WIDGET_NAMES.INPUT

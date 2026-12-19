@@ -49,6 +49,8 @@ export interface ILowcodeFormWidgetOptions {
   step?: number
   precision?: number
   multiple?: boolean
+  /** 是否禁用 */
+  disabled?: boolean
   /** 选项来源：静态配置或接口获取，默认静态配置 */
   optionsSource?: 'static' | 'api'
   /** 选项来源为接口时引用的页面接口标识 */

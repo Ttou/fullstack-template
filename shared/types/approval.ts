@@ -32,6 +32,8 @@ export interface IApprovalFormWidgetOptions {
   precision?: number
   /** 下拉框多选 */
   multiple?: boolean
+  /** 是否禁用 */
+  disabled?: boolean
   /** 下拉 / 单选框 / 多选框的选项 */
   options?: IApprovalFormWidgetOption[]
   /** 选项来源：静态配置或接口获取，默认静态配置 */
