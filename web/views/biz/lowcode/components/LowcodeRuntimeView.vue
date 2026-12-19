@@ -306,6 +306,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
 })
 
 const gridProps = computed<VxeGridProps>(() => ({
+  height: 'auto',
   pagerConfig: createGridPagerConfig(defaultPageInfo),
   rowConfig: {
     keyField: 'id',
@@ -667,73 +668,6 @@ watch(() => [props.designId, props.designKey], () => {
   <div v-loading="loading" class="lowcode-runtime">
     <el-empty v-if="loadError && !loading" :description="loadError" />
     <template v-else>
-      <div class="lowcode-runtime__toolbar">
-        <el-space>
-          <ElButton
-            v-for="button in toolbarButtons"
-            :key="button.code"
-            :type="button.type || undefined"
-            :loading="toolbarBusyCode === button.code || (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED && deletingSelected)"
-            :disabled="button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED && selectedIds.length === 0"
-            @click="handleToolbarButton(button)"
-          >
-            <template v-if="button.icon" #icon>
-              <Icon :icon="button.icon" />
-            </template>
-            {{ button.name }}
-          </ElButton>
-          <span v-if="showSelection" class="lowcode-runtime__selection">
-            已选 {{ selectedIds.length }} 条
-          </span>
-        </el-space>
-        <el-space v-if="toolbarTools.length > 0" class="lowcode-runtime__tools">
-          <template v-for="tool in toolbarTools" :key="tool.code">
-            <el-popover
-              v-if="tool.code === LOWCODE_LIST_TOOLBAR_TOOL_CODES.COLUMN_SETTING"
-              placement="bottom-end"
-              :width="180"
-              trigger="click"
-            >
-              <template #reference>
-                <ElButton
-                  :type="tool.type || undefined"
-                  :aria-label="tool.name"
-                  :title="tool.name"
-                  circle
-                >
-                  <Icon v-if="tool.icon" :icon="tool.icon" />
-                  <span v-else>{{ tool.name }}</span>
-                </ElButton>
-              </template>
-              <div class="lowcode-runtime__column-setting">
-                <div class="lowcode-runtime__column-setting-title">
-                  显示列
-                </div>
-                <el-checkbox
-                  v-for="column in configurableColumns"
-                  :key="column.field"
-                  :model-value="isColumnVisible(column.field)"
-                  @change="(value: string | number | boolean) => setColumnVisible(column.field, Boolean(value))"
-                >
-                  {{ column.title || column.field }}
-                </el-checkbox>
-              </div>
-            </el-popover>
-            <ElButton
-              v-else
-              :type="tool.type || undefined"
-              :aria-label="tool.name"
-              :title="tool.name"
-              circle
-              :loading="toolbarToolBusyCode === tool.code"
-              @click="handleToolbarTool(tool)"
-            >
-              <Icon v-if="tool.icon" :icon="tool.icon" />
-              <span v-else>{{ tool.name }}</span>
-            </ElButton>
-          </template>
-        </el-space>
-      </div>
       <div class="lowcode-runtime__list">
         <vxe-grid
           v-if="!loading"
@@ -742,7 +676,77 @@ watch(() => [props.designId, props.designKey], () => {
           v-bind="gridProps"
           @checkbox-change="handleSelectionChange"
           @checkbox-all="handleSelectionChange"
-        />
+        >
+          <template #toolbar>
+            <div v-if="toolbarButtons.length > 0 || toolbarTools.length > 0" class="lowcode-runtime__toolbar">
+              <el-space>
+                <ElButton
+                  v-for="button in toolbarButtons"
+                  :key="button.code"
+                  :type="button.type || undefined"
+                  :loading="toolbarBusyCode === button.code || (button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED && deletingSelected)"
+                  :disabled="button.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DELETE_SELECTED && selectedIds.length === 0"
+                  @click="handleToolbarButton(button)"
+                >
+                  <template v-if="button.icon" #icon>
+                    <Icon :icon="button.icon" />
+                  </template>
+                  {{ button.name }}
+                </ElButton>
+                <span v-if="showSelection" class="lowcode-runtime__selection">
+                  已选 {{ selectedIds.length }} 条
+                </span>
+              </el-space>
+              <el-space v-if="toolbarTools.length > 0" class="lowcode-runtime__tools">
+                <template v-for="tool in toolbarTools" :key="tool.code">
+                  <el-popover
+                    v-if="tool.code === LOWCODE_LIST_TOOLBAR_TOOL_CODES.COLUMN_SETTING"
+                    placement="bottom-end"
+                    :width="180"
+                    trigger="click"
+                  >
+                    <template #reference>
+                      <ElButton
+                        :type="tool.type || undefined"
+                        :aria-label="tool.name"
+                        :title="tool.name"
+                        circle
+                      >
+                        <Icon v-if="tool.icon" :icon="tool.icon" />
+                        <span v-else>{{ tool.name }}</span>
+                      </ElButton>
+                    </template>
+                    <div class="lowcode-runtime__column-setting">
+                      <div class="lowcode-runtime__column-setting-title">
+                        显示列
+                      </div>
+                      <el-checkbox
+                        v-for="column in configurableColumns"
+                        :key="column.field"
+                        :model-value="isColumnVisible(column.field)"
+                        @change="(value: string | number | boolean) => setColumnVisible(column.field, Boolean(value))"
+                      >
+                        {{ column.title || column.field }}
+                      </el-checkbox>
+                    </div>
+                  </el-popover>
+                  <ElButton
+                    v-else
+                    :type="tool.type || undefined"
+                    :aria-label="tool.name"
+                    :title="tool.name"
+                    circle
+                    :loading="toolbarToolBusyCode === tool.code"
+                    @click="handleToolbarTool(tool)"
+                  >
+                    <Icon v-if="tool.icon" :icon="tool.icon" />
+                    <span v-else>{{ tool.name }}</span>
+                  </ElButton>
+                </template>
+              </el-space>
+            </div>
+          </template>
+        </vxe-grid>
       </div>
     </template>
 
@@ -790,6 +794,8 @@ watch(() => [props.designId, props.designKey], () => {
   gap: 12px;
   align-items: center;
   justify-content: space-between;
+
+  padding-bottom: 12px;
 }
 
 .lowcode-runtime__tools {
