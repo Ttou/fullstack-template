@@ -560,6 +560,14 @@ export function createLowcodeRuntimeRenderer(name: string, definition: ILowcodeW
 
 export function createLowcodeListActionRenderers(): Record<string, Record<string, unknown>> {
   return {
+    [LOWCODE_LIST_ACTION_CODES.DETAIL]: {
+      createListDesignSettingActionButtonConfig: () => ({
+        name: '详情',
+        icon: '',
+        status: 'primary',
+        permissionCode: '',
+      }),
+    },
     [LOWCODE_LIST_ACTION_CODES.EDIT]: {
       createListDesignSettingActionButtonConfig: () => ({
         name: '编辑',

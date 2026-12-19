@@ -157,6 +157,10 @@ export interface ILowcodeApiRequestDescriptor {
   params?: Record<string, unknown>
   data?: unknown
   headers?: Record<string, string>
+  /** 响应类型：blob 用于文件导出 */
+  responseType?: 'blob'
+  /** blob 响应的下载文件名 */
+  fileName?: string
 }
 
 /** 列表设置（vxe-design 列表设计的 formConfig） */

@@ -21,6 +21,7 @@ import { LOWCODE_WIDGET_NAMES, normalizeFormWidgetName } from './form-widget-nam
 
 /** 默认列表操作按钮编码，与前端注册的列表设计操作按钮渲染器一致 */
 export const LOWCODE_LIST_ACTION_CODES = {
+  DETAIL: 'LowcodeDetailAction',
   EDIT: 'LowcodeEditAction',
   DELETE: 'LowcodeDeleteAction',
 } as const

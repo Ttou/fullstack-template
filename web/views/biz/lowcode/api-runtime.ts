@@ -5,6 +5,7 @@ import { Method } from 'alova'
 import { ElMessage } from 'element-plus'
 import { compileLowcodeApiScript, createLowcodeApiContext } from '~shared/utils'
 import { alovaInstance } from '~web/apis'
+import { download } from '~web/utils'
 
 const ALLOWED_METHODS = new Set<MethodType>([
   'GET',
@@ -63,12 +64,22 @@ function normalizeRequestDescriptor(value: unknown): ILowcodeApiRequestDescripto
     throw new Error('发送脚本返回的 headers 必须是对象')
   }
 
+  if (record.responseType !== undefined && record.responseType !== 'blob') {
+    throw new Error(`不支持的响应类型：${String(record.responseType)}`)
+  }
+
+  if (record.fileName !== undefined && typeof record.fileName !== 'string') {
+    throw new Error('发送脚本返回的 fileName 必须是字符串')
+  }
+
   return {
     url,
     method,
     params: record.params as Record<string, unknown> | undefined,
     data: record.data,
     headers: record.headers as Record<string, string> | undefined,
+    responseType: record.responseType as 'blob' | undefined,
+    fileName: record.fileName as string | undefined,
   }
 }
 
@@ -81,6 +92,10 @@ async function sendLowcodeApiRequest(descriptor: ILowcodeApiRequestDescriptor) {
 
   if (descriptor.headers) {
     config.headers = descriptor.headers
+  }
+
+  if (descriptor.responseType) {
+    config.responseType = descriptor.responseType
   }
 
   const request = new Method(
@@ -120,6 +135,10 @@ export async function runLowcodeApi(
   }
 
   const response = await sendLowcodeApiRequest(descriptor)
+
+  if (descriptor.responseType === 'blob' && (response instanceof Response || response instanceof Blob)) {
+    await download(response, descriptor.fileName || 'export')
+  }
 
   try {
     const responseFn = compileLowcodeApiScript(api.responseScript, ['res', 'ctx'])

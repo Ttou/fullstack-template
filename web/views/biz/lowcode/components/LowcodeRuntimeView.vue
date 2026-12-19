@@ -23,9 +23,11 @@ import {
   createLowcodeFormDefaultData,
   createLowcodeFormViewOptions,
   flattenLowcodeWidgets,
+  formatLowcodeWidgetValue,
   LOWCODE_LIST_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_TOOL_CODES,
+  LOWCODE_WIDGET_NAMES,
   normalizeLowcodeApiListResult,
   normalizeLowcodeFormData,
   pickLowcodeFormData,
@@ -67,6 +69,11 @@ interface IRowActionMeta {
 }
 
 const ROW_ACTION_META: Record<string, Omit<IRowActionMeta, 'code'>> = {
+  [LOWCODE_LIST_ACTION_CODES.DETAIL]: {
+    label: '详情',
+    status: 'primary',
+    permissionCode: '',
+  },
   [LOWCODE_LIST_ACTION_CODES.EDIT]: {
     label: '编辑',
     status: 'primary',
@@ -93,6 +100,8 @@ const gridKey = ref(0)
 
 const recordDialogVisible = ref(false)
 const recordSaving = ref(false)
+const detailDialogVisible = ref(false)
+const detailRow = ref<Record<string, unknown> | null>(null)
 const editingId = ref('')
 const formData = ref<ILowcodeFormValue>({})
 
@@ -113,6 +122,25 @@ provide(LOWCODE_API_CONTEXT_KEY, createLowcodeApiRuntimeContext({
 }))
 
 const formOptions = computed(() => createLowcodeFormViewOptions(formSchema.value.formConfig))
+
+const detailEntries = computed(() => {
+  const row = detailRow.value
+
+  if (!row) {
+    return []
+  }
+
+  return flattenLowcodeWidgets(formSchema.value)
+    .filter(widget => Boolean(widget.field))
+    .map(widget => ({
+      field: widget.field,
+      title: widget.title || widget.field,
+      span: widget.name === LOWCODE_WIDGET_NAMES.TEXTAREA
+        ? 2
+        : 1,
+      value: formatLowcodeWidgetValue(widget, row[widget.field]),
+    }))
+})
 
 const defaultPageInfo = {
   page: 1,
@@ -594,8 +622,18 @@ async function removeSelectedRecords(button: ILowcodeListToolbarButton) {
   }
 }
 
+function openDetailDialog(row: Record<string, unknown>) {
+  detailRow.value = row
+  detailDialogVisible.value = true
+}
+
 function handleRowAction(row: Record<string, unknown>, code: string) {
   if (deletingSelected.value || removingId.value) {
+    return
+  }
+
+  if (code === LOWCODE_LIST_ACTION_CODES.DETAIL) {
+    openDetailDialog(row)
     return
   }
 
@@ -707,6 +745,8 @@ async function loadDesign() {
   listSchema.value = createEmptyLowcodeListSchema()
   formSchema.value = createEmptyLowcodeFormSchema()
   selectedRows.value = []
+  detailDialogVisible.value = false
+  detailRow.value = null
   removingId.value = ''
   deletingSelected.value = false
   toolbarBusyCode.value = ''
@@ -850,6 +890,30 @@ watch(() => [props.designId, props.designKey], () => {
     </template>
 
     <el-dialog
+      v-model="detailDialogVisible"
+      title="详情"
+      width="800px"
+      destroy-on-close
+    >
+      <el-descriptions v-if="detailEntries.length > 0" :column="2" border>
+        <el-descriptions-item
+          v-for="entry in detailEntries"
+          :key="entry.field"
+          :label="entry.title"
+          :span="entry.span"
+        >
+          <span class="lowcode-runtime__detail-value">{{ entry.value }}</span>
+        </el-descriptions-item>
+      </el-descriptions>
+      <el-empty v-else description="暂无可展示字段" :image-size="60" />
+      <template #footer>
+        <ElButton @click="detailDialogVisible = false">
+          关闭
+        </ElButton>
+      </template>
+    </el-dialog>
+
+    <el-dialog
       v-model="recordDialogVisible"
       :title="editingId ? '编辑数据' : '新增数据'"
       width="720px"
@@ -925,5 +989,10 @@ watch(() => [props.designId, props.designKey], () => {
 .lowcode-runtime__list {
   flex: 1;
   min-height: 0;
+}
+
+.lowcode-runtime__detail-value {
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 </style>

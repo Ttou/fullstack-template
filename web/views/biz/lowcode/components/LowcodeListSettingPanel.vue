@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ILowcodeFormSchema, ILowcodeListColumn, ILowcodeListSchema, ILowcodeListSearchItem, ILowcodeListSetting, ILowcodeListToolbarButton } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeListActionButton, ILowcodeListColumn, ILowcodeListSchema, ILowcodeListSearchItem, ILowcodeListSetting, ILowcodeListToolbarButton } from '~shared/types'
 import { Icon } from '@iconify/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PermissionEnum } from '~shared/enums'
@@ -313,9 +313,20 @@ const SHOW_CHECKBOX_OPTIONS = [
 ]
 
 const ROW_ACTION_OPTIONS = [
+  { code: LOWCODE_LIST_ACTION_CODES.DETAIL, label: '详情' },
   { code: LOWCODE_LIST_ACTION_CODES.EDIT, label: '编辑' },
   { code: LOWCODE_LIST_ACTION_CODES.DELETE, label: '删除' },
 ]
+
+const DETAIL_ACTION_BUTTON: ILowcodeListActionButton = {
+  name: '详情',
+  icon: '',
+  type: '',
+  classify: '',
+  code: LOWCODE_LIST_ACTION_CODES.DETAIL,
+  status: '',
+  permissionCode: '',
+}
 
 const formConfig = computed<ILowcodeListSetting>(() => model.value?.formConfig ?? createDefaultLowcodeListFormConfig())
 const showSeq = computed(() => formConfig.value.showSeq !== false)
@@ -355,6 +366,9 @@ function toggleRowAction(code: string, enabled: boolean) {
 
     if (enabled && index < 0) {
       const defaultButton = DEFAULT_ACTION_BUTTONS.find(button => button.code === code)
+        ?? (code === LOWCODE_LIST_ACTION_CODES.DETAIL
+          ? DETAIL_ACTION_BUTTON
+          : undefined)
 
       if (defaultButton) {
         buttons.push({ ...defaultButton })
@@ -938,7 +952,7 @@ function handleToolbarDragEnd() {
               </div>
             </div>
             <div class="setting-hint setting-field__hint">
-              控制列表操作列显示的编辑 / 删除按钮
+              控制列表操作列显示的详情 / 编辑 / 删除按钮
             </div>
           </div>
         </div>

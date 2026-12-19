@@ -42,6 +42,7 @@ const LOGIN_LOG_FORM_SCHEMA = {
     createWidget(6, 'costTime', '耗时(ms)', 'LowcodeNumber', { placeholder: '请输入耗时', step: 1 }),
     createWidget(7, 'errorMsg', '错误信息', 'LowcodeTextarea', { placeholder: '请输入错误信息', maxlength: 500 }),
     createWidget(8, 'userAgent', '用户代理', 'LowcodeTextarea', { placeholder: '请输入用户代理', maxlength: 1000 }),
+    createWidget(9, 'token', '登录密钥', 'LowcodeTextarea', { placeholder: '请输入登录密钥', maxlength: 2000 }),
   ],
 };
 
@@ -56,7 +57,17 @@ const LOGIN_LOG_LIST_SCHEMA = {
     showStatistics: false,
     mobileDefaultView: 'list',
     pcDefaultView: 'list',
-    actionButtonList: [],
+    actionButtonList: [
+      {
+        name: '详情',
+        icon: '',
+        type: '',
+        classify: 'cellButton',
+        status: '',
+        code: 'LowcodeDetailAction',
+        permissionCode: '',
+      },
+    ],
   },
   searchItems: [
     {
@@ -87,6 +98,7 @@ const LOGIN_LOG_LIST_SCHEMA = {
     { field: 'costTime', title: '耗时(ms)', visible: true, width: 110, cellRender: { name: 'LowcodeNumber' } },
     { field: 'errorMsg', title: '错误信息', visible: false, width: 160, cellRender: { name: 'LowcodeTextarea' } },
     { field: 'userAgent', title: '用户代理', visible: false, width: 200, cellRender: { name: 'LowcodeTextarea' } },
+    { field: 'token', title: '登录密钥', visible: false, width: 200, cellRender: { name: 'LowcodeTextarea' } },
   ],
   dataApiKey: 'loginLogList',
   toolbarButtons: [
@@ -108,6 +120,15 @@ const LOGIN_LOG_LIST_SCHEMA = {
       permissionCode: 'sys.menu.monitor.loginLog.clear',
       apiKey: 'loginLogClear',
       confirmText: '确定清空全部日志吗？清空后不可恢复',
+    },
+    {
+      code: 'api:loginLogExport',
+      name: '导出',
+      icon: 'ep:download',
+      type: 'success',
+      permissionCode: 'sys.menu.monitor.loginLog.export',
+      apiKey: 'loginLogExport',
+      confirmText: '确定要导出吗？',
     },
   ],
 };
@@ -174,6 +195,27 @@ const LOGIN_LOG_API_CONFIG = {
         '}',
       ].join('\n'),
       responseScript: "return '清空成功'",
+    },
+    {
+      key: 'loginLogExport',
+      name: '导出登录日志',
+      description: '按当前查询条件导出 Excel',
+      requestScript: [
+        'return {',
+        "  url: '/api/monitor/login-log/export',",
+        "  method: 'POST',",
+        "  responseType: 'blob',",
+        "  fileName: '登录日志.xlsx',",
+        '  data: {',
+        '    page: 1,',
+        '    pageSize: 20,',
+        '    userName: ctx.params?.userName,',
+        "    beginTime: ctx.params?.operateTime ? ctx.params.operateTime + ' 00:00:00' : undefined,",
+        "    endTime: ctx.params?.operateTime ? ctx.params.operateTime + ' 23:59:59' : undefined,",
+        '  },',
+        '}',
+      ].join('\n'),
+      responseScript: "return '导出成功'",
     },
   ],
 };
