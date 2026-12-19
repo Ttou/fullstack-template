@@ -7,7 +7,7 @@
  */
 import type { ILowcodeDialogDefinition, ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
 import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, createEmptyLowcodePageApiConfig, createEmptyLowcodePageDialogConfig, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES, syncLowcodeListSchemaWithForm, validateLowcodeApiConfig } from '~shared/utils'
 import { validateLowcodeWidgetConfigs } from '../form-widgets/config-validation'
@@ -40,6 +40,7 @@ const loadedListSchema = ref<ILowcodeListSchema | null>(null)
 const apiConfig = ref<ILowcodePageApiConfig>(createEmptyLowcodePageApiConfig())
 const dialogConfig = ref<ILowcodePageDialogConfig>(createEmptyLowcodePageDialogConfig())
 const selectedDialogKey = ref('')
+const dialogPopoverKey = ref('')
 const formPaneRef = ref<{
   getSchema: () => ILowcodeFormSchema
   setSchema: (schema?: ILowcodeFormSchema | null) => Promise<void>
@@ -201,6 +202,7 @@ async function addDialog() {
     schema: createEmptyLowcodeFormSchema(),
   })
   selectedDialogKey.value = key
+  dialogPopoverKey.value = key
   await nextTick()
   await applyDialogSchema(null, readFormSchema())
 }
@@ -216,6 +218,42 @@ async function selectDialog(key: string) {
   await applyDialogSchema(selectedDialog.value?.schema ?? null, readFormSchema())
 }
 
+async function handleDialogClick(key: string) {
+  if (key !== selectedDialogKey.value) {
+    await selectDialog(key)
+    dialogPopoverKey.value = key
+    return
+  }
+
+  dialogPopoverKey.value = dialogPopoverKey.value === key
+    ? ''
+    : key
+}
+
+function handleDocumentPointerDown(event: PointerEvent) {
+  if (!dialogPopoverKey.value) {
+    return
+  }
+
+  const target = event.target as HTMLElement | null
+
+  if (target?.closest('.lowcode-dialog-list__item')
+    || target?.closest('.lowcode-dialog-props-popover')
+    || target?.closest('.el-popper')) {
+    return
+  }
+
+  dialogPopoverKey.value = ''
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', handleDocumentPointerDown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleDocumentPointerDown)
+})
+
 async function removeDialog(key: string) {
   const index = dialogConfig.value.dialogs.findIndex(dialog => dialog.key === key)
 
@@ -224,6 +262,10 @@ async function removeDialog(key: string) {
   }
 
   dialogConfig.value.dialogs.splice(index, 1)
+
+  if (dialogPopoverKey.value === key) {
+    dialogPopoverKey.value = ''
+  }
 
   if (selectedDialogKey.value === key) {
     const fallback = dialogConfig.value.dialogs[index]
@@ -465,6 +507,7 @@ async function loadDetail(designId: string) {
   const nextDialogConfig = (detail as unknown as { dialogConfig?: ILowcodePageDialogConfig | null }).dialogConfig
   dialogConfig.value = normalizeDialogConfig(nextDialogConfig)
   selectedDialogKey.value = dialogConfig.value.dialogs[0]?.key ?? ''
+  dialogPopoverKey.value = ''
   await applyFormSchema(formSchema)
   await nextTick()
 
@@ -485,6 +528,7 @@ async function open(designId?: string) {
   apiConfig.value = createEmptyLowcodePageApiConfig()
   dialogConfig.value = createEmptyLowcodePageDialogConfig()
   selectedDialogKey.value = ''
+  dialogPopoverKey.value = ''
   await applyFormSchema(null)
   await applyListSchema(createEmptyLowcodeListSchema(), null)
 
@@ -571,51 +615,77 @@ defineExpose({
               <div v-if="dialogConfig.dialogs.length === 0" class="lowcode-dialog-list__empty">
                 暂无弹窗
               </div>
-              <div
+              <el-popover
                 v-for="dialog in dialogConfig.dialogs"
                 :key="dialog.key"
-                class="lowcode-dialog-list__item"
-                :class="{ 'is-active': dialog.key === selectedDialogKey }"
-                @click="selectDialog(dialog.key)"
+                :visible="dialogPopoverKey === dialog.key"
+                placement="right-start"
+                :width="320"
+                :persistent="false"
               >
-                <div class="lowcode-dialog-list__item-info">
-                  <div class="lowcode-dialog-list__item-name">
-                    {{ dialog.name || '未命名弹窗' }}
+                <template #reference>
+                  <div
+                    class="lowcode-dialog-list__item"
+                    :class="{ 'is-active': dialog.key === selectedDialogKey }"
+                    @click.stop="handleDialogClick(dialog.key)"
+                  >
+                    <div class="lowcode-dialog-list__item-info">
+                      <div class="lowcode-dialog-list__item-name">
+                        {{ dialog.name || '未命名弹窗' }}
+                      </div>
+                      <div class="lowcode-dialog-list__item-key">
+                        {{ dialog.key }}
+                      </div>
+                    </div>
+                    <el-button link type="danger" size="small" @click.stop="removeDialog(dialog.key)">
+                      删除
+                    </el-button>
                   </div>
-                  <div class="lowcode-dialog-list__item-key">
-                    {{ dialog.key }}
+                </template>
+                <div class="lowcode-dialog-props-popover">
+                  <div class="lowcode-dialog-props-popover__head">
+                    <span class="lowcode-dialog-props-popover__title">
+                      {{ dialog.name || '未命名弹窗' }} · 弹窗属性
+                    </span>
+                    <span class="lowcode-hint">{{ dialog.key }}</span>
+                  </div>
+                  <div class="lowcode-dialog-props-popover__fields">
+                    <div class="lowcode-dialog-props-row">
+                      <span class="lowcode-dialog-props-row__label">弹窗名称</span>
+                      <el-input v-model="dialog.name" placeholder="如 登录详情" />
+                    </div>
+                    <div class="lowcode-dialog-props-row">
+                      <span class="lowcode-dialog-props-row__label">容器类型</span>
+                      <el-select v-model="dialog.type" style="width: 100%">
+                        <el-option label="弹窗" value="dialog" />
+                        <el-option label="抽屉" value="drawer" />
+                      </el-select>
+                    </div>
+                    <div class="lowcode-dialog-props-row">
+                      <span class="lowcode-dialog-props-row__label">标题</span>
+                      <el-input v-model="dialog.title" placeholder="默认取弹窗名称" />
+                    </div>
+                    <div class="lowcode-dialog-props-row">
+                      <span class="lowcode-dialog-props-row__label">宽度</span>
+                      <el-input-number
+                        v-model="dialog.width"
+                        :min="320"
+                        :max="1200"
+                        :step="20"
+                        controls-position="right"
+                        style="width: 100%"
+                      />
+                      <span class="lowcode-hint">px</span>
+                    </div>
                   </div>
                 </div>
-                <el-button link type="danger" size="small" @click.stop="removeDialog(dialog.key)">
-                  删除
-                </el-button>
-              </div>
+              </el-popover>
             </div>
 
             <div class="lowcode-dialog-editor">
               <template v-if="selectedDialog">
                 <div class="lowcode-hint lowcode-pane__hint">
                   设计弹窗内容与布局，可在列表行操作或工具栏按钮中选择「打开弹窗」，字段值从行数据带入
-                </div>
-                <div class="lowcode-dialog-meta">
-                  <span class="lowcode-dialog-meta__label">弹窗名称</span>
-                  <el-input v-model="selectedDialog.name" placeholder="如 登录详情" style="width: 140px" />
-                  <span class="lowcode-dialog-meta__label">容器类型</span>
-                  <el-select v-model="selectedDialog.type" style="width: 100px">
-                    <el-option label="弹窗" value="dialog" />
-                    <el-option label="抽屉" value="drawer" />
-                  </el-select>
-                  <span class="lowcode-dialog-meta__label">标题</span>
-                  <el-input v-model="selectedDialog.title" placeholder="默认取弹窗名称" style="width: 140px" />
-                  <span class="lowcode-dialog-meta__label">宽度</span>
-                  <el-input-number
-                    v-model="selectedDialog.width"
-                    :min="320"
-                    :max="1200"
-                    :step="20"
-                    controls-position="right"
-                  />
-                  <span class="lowcode-hint">px</span>
                 </div>
                 <LowcodeDialogDesignerPane ref="dialogPaneRef" :api-config="apiConfig" />
               </template>
@@ -763,15 +833,38 @@ defineExpose({
   min-width: 0;
 }
 
-.lowcode-dialog-meta {
+.lowcode-dialog-props-popover__head {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin-bottom: 12px;
+  justify-content: space-between;
+  margin-bottom: 10px;
 }
 
-.lowcode-dialog-meta__label {
+.lowcode-dialog-props-popover__title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--el-text-color-primary);
+}
+
+.lowcode-dialog-props-popover__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lowcode-dialog-props-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.lowcode-dialog-props-row__label {
+  flex: 0 0 64px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
 }
