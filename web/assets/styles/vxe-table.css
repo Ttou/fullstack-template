@@ -31,6 +31,19 @@
   --vxe-ui-table-cell-padding-default: 8px;
 }
 
+/* 单元格内容垂直居中，避免开关等高于行内文本的控件向下偏移 */
+.vxe-table--render-default .vxe-body--column:not(.col--vertical-top) > .vxe-cell {
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.vxe-table--render-default .vxe-body--column.is--pg-top > .vxe-cell,
+.vxe-table--render-default .vxe-body--column.is--pg-bottom > .vxe-cell {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 /* 单元格左右内边距与 Element Plus 表格保持一致 */
 .vxe-table--render-default .vxe-header--column.is--pg-left .vxe-cell,
 .vxe-table--render-default .vxe-body--column.is--pg-left .vxe-cell,
