@@ -1,7 +1,8 @@
+import type { Component } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { pascalCase } from 'es-toolkit'
-import { defineComponent, h } from 'vue'
+import { defineAsyncComponent, defineComponent, h } from 'vue'
 import { MenuTypeEnum, YesOrNoEnum } from '~shared/enums'
 import IframeView from '~web/components/IframeView/IframeView.vue'
 import { DefaultLayout } from '~web/layouts'
@@ -61,6 +62,33 @@ function loadComponent(component: string) {
     .find(v => !!v)
 }
 
+const LOWCODE_RUNTIME_COMPONENT_PREFIX = 'lowcode/runtime/'
+
+/** 低代码页面组件约定：lowcode/runtime/<designKey> */
+function parseLowcodeRuntimeDesignKey(component?: string | null): string | undefined {
+  if (typeof component !== 'string' || !component.startsWith(LOWCODE_RUNTIME_COMPONENT_PREFIX)) {
+    return undefined
+  }
+
+  const designKey = component.slice(LOWCODE_RUNTIME_COMPONENT_PREFIX.length).trim()
+  return designKey || undefined
+}
+
+/** 为每个低代码页面菜单生成独立命名的包装组件，keep-alive 才能按路由分别缓存 */
+function createLowcodeRuntimePage(name: string) {
+  const loader = routeComponents['../views/biz/lowcode/runtime/index.vue']
+  const runtimePage = loader
+    ? defineAsyncComponent(loader as () => Promise<Component>)
+    : null
+
+  return defineComponent({
+    name,
+    setup: () => () => runtimePage
+      ? h(runtimePage)
+      : null,
+  })
+}
+
 /** 外链地址取「跳转地址」，兼容把完整 URL 写在「组件路径」的配置 */
 function resolveFrameUrl(menu: any): string | undefined {
   return [menu.redirect, menu.component].find(
@@ -112,15 +140,18 @@ export async function createMenus(menus: any[]) {
 
     if (menu.parentId === null) {
       temp.component = DefaultLayout
+      const runtimeDesignKey = parseLowcodeRuntimeDesignKey(menu.component)
 
       // 顶层页面菜单（如仪表盘）：布局路由内嵌一个空路径子路由渲染页面
       if (menu.menuType === MenuTypeEnum.MENU && (isFrame ? frameUrl : menu.component)) {
-        const loader = isFrame
+        const loader = isFrame || runtimeDesignKey
           ? undefined
           : loadComponent(menu.component)
         const component = isFrame
           ? createIframePage(temp.name, frameUrl!)
-          : loader
+          : runtimeDesignKey
+            ? createLowcodeRuntimePage(temp.name)
+            : loader
 
         if (component) {
           if (loader) {
@@ -138,6 +169,11 @@ export async function createMenus(menus: any[]) {
               meta: {
                 ...temp.meta,
                 noCache: temp.isCache !== YesOrNoEnum.YES,
+                ...(runtimeDesignKey
+                  ? {
+                      designKey: runtimeDesignKey,
+                    }
+                  : {}),
               },
             },
           ]
@@ -166,19 +202,28 @@ export async function createMenus(menus: any[]) {
       // 新的 vue-router 已经不需要设置二级菜单的组件了
     }
     else {
-      const component = loadComponent(menu.component)!
+      const runtimeDesignKey = parseLowcodeRuntimeDesignKey(menu.component)
 
-      if (component) {
-        const module: any = await component()
-
-        temp.component = component
+      if (runtimeDesignKey) {
+        temp.component = createLowcodeRuntimePage(temp.name)
         temp.meta.noCache = temp.isCache !== YesOrNoEnum.YES
-
-        // 设置异步组件名称以支持缓存
-        module.default.name = temp.name
+        temp.meta.designKey = runtimeDesignKey
       }
       else {
-        console.warn('配置的页面不存在：', menu.component)
+        const component = loadComponent(menu.component)!
+
+        if (component) {
+          const module: any = await component()
+
+          temp.component = component
+          temp.meta.noCache = temp.isCache !== YesOrNoEnum.YES
+
+          // 设置异步组件名称以支持缓存
+          module.default.name = temp.name
+        }
+        else {
+          console.warn('配置的页面不存在：', menu.component)
+        }
       }
     }
 

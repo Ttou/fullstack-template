@@ -78,6 +78,7 @@ export default {
   'Health.ready': ['GET', '/api/health'],
   'LowcodeDesign.create': ['POST', '/api/lowcode/design/create'],
   'LowcodeDesign.findPage': ['POST', '/api/lowcode/design/findPage'],
+  'LowcodeDesign.findDetailByKey': ['GET', '/api/lowcode/design/by-key/{designKey}'],
   'LowcodeDesign.findDetail': ['GET', '/api/lowcode/design/{id}'],
   'LowcodeDesign.update': ['POST', '/api/lowcode/design/update'],
   'LowcodeDesign.remove': ['DELETE', '/api/lowcode/design/remove'],

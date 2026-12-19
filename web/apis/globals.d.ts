@@ -9276,6 +9276,65 @@ declare global {
       /**
        * ---
        *
+       * [GET] 按页面标识查询运行态配置（含表单与列表配置）
+       *
+       * **path:** /api/lowcode/design/by-key/{designKey}
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   designKey: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 页面标识
+       *   designKey: string
+       *   // 页面名称
+       *   designName: string
+       *   // 表单配置（vxe-design 表单设计器产出）
+       *   formSchema: object
+       *   // 列表配置（vxe-design 列表设计器产出）
+       *   listSchema: object
+       *   // 版本号
+       *   version: number
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark: string | null
+       * }
+       * ```
+       */
+      findDetailByKey<
+        Config extends Alova2MethodConfig<LowcodeDesignDetailResDto> & {
+          pathParams: {
+            designKey: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<LowcodeDesignDetailResDto, 'LowcodeDesign.findDetailByKey', Config>;
+      /**
+       * ---
+       *
        * [GET] 查询页面设计详情（含表单与列表配置）
        *
        * **path:** /api/lowcode/design/{id}

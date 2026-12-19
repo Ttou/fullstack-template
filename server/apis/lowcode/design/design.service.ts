@@ -84,6 +84,24 @@ export class LowcodeDesignService {
     return wrap(design).toObject()
   }
 
+  /** 运行态按页面标识加载：只返回启用中的页面 */
+  async findDetailByKey(designKey: string) {
+    const design = await this.em.fork().findOne(SysLowcodeDesignEntity, {
+      designKey,
+      isDelete: YesOrNoEnum.NO,
+    })
+
+    if (!design) {
+      throw new NotFoundException('低代码页面不存在')
+    }
+
+    if (design.isAvailable !== YesOrNoEnum.YES) {
+      throw new BadRequestException('低代码页面已停用')
+    }
+
+    return wrap(design).toObject()
+  }
+
   async create(dto: CreateLowcodeDesignReqDto) {
     validateLowcodeSchemas(dto.formSchema, dto.listSchema)
 

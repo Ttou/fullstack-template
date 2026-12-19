@@ -31,6 +31,14 @@ export class LowcodeDesignController {
     return await this.designService.findPage(dto)
   }
 
+  @ApiOperation({ summary: '按页面标识查询运行态配置（含表单与列表配置）' })
+  @ApiOkResponse({ description: '请求成功', type: LowcodeDesignDetailResDto })
+  @XltCheckPermission(PermissionEnum.LOWCODE_RECORD_FIND_PAGE)
+  @Get('by-key/:designKey')
+  async findDetailByKey(@Param('designKey') designKey: string) {
+    return await this.designService.findDetailByKey(designKey)
+  }
+
   @ApiOperation({ summary: '查询页面设计详情（含表单与列表配置）' })
   @ApiOkResponse({ description: '请求成功', type: LowcodeDesignDetailResDto })
   @XltCheckPermission(PermissionEnum.LOWCODE_DESIGN_FIND_PAGE)
