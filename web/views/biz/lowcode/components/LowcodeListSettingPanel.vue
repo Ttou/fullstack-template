@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ILowcodeFormSchema, ILowcodeListColumn, ILowcodeListSchema, ILowcodeListSearchItem, ILowcodeListSetting, ILowcodeListToolbarButton } from '~shared/types'
 import { Icon } from '@iconify/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PermissionEnum } from '~shared/enums'
 import {
   createDefaultLowcodeListFormConfig,
@@ -62,24 +62,30 @@ const NON_QUERY_WIDGETS = new Set<string>([
 const listColumns = computed(() => model.value?.listColumns ?? [])
 const searchItems = computed(() => model.value?.searchItems ?? [])
 
-const selectedField = ref('')
+const editingField = ref('')
 const draggingField = ref('')
 const dragOverField = ref('')
 
 watch(() => listColumns.value.map(column => column.field).join('|'), () => {
-  if (!listColumns.value.some(column => column.field === selectedField.value)) {
-    selectedField.value = listColumns.value[0]?.field ?? ''
+  if (editingField.value && !listColumns.value.some(column => column.field === editingField.value)) {
+    editingField.value = ''
   }
-}, { immediate: true })
+})
 
-const selectedColumn = computed(() => listColumns.value.find(column => column.field === selectedField.value))
-const selectedSearchItem = computed(() => searchItems.value.find(item => item.field === selectedField.value))
-const selectedWidgetName = computed(() => selectedColumn.value?.cellRender?.name ?? '')
-const canQuerySelected = computed(() => !NON_QUERY_WIDGETS.has(selectedWidgetName.value))
-const queryEnabled = computed(() => Boolean(selectedSearchItem.value))
-const queryFolding = computed(() => selectedSearchItem.value?.folding === true)
-const selectedWidth = computed(() => {
-  const width = selectedColumn.value?.width
+function isQueryField(field: string) {
+  return searchItems.value.some(item => item.field === field)
+}
+
+function isSearchFolding(field: string) {
+  return searchItems.value.some(item => item.field === field && item.folding === true)
+}
+
+function canQueryColumn(column: ILowcodeListColumn) {
+  return !NON_QUERY_WIDGETS.has(column.cellRender?.name ?? '')
+}
+
+function getColumnWidth(column: ILowcodeListColumn) {
+  const width = column.width
   const parsed = typeof width === 'number'
     ? width
     : Number.parseFloat(String(width ?? ''))
@@ -87,11 +93,41 @@ const selectedWidth = computed(() => {
   return Number.isFinite(parsed) && parsed > 0
     ? parsed
     : undefined
+}
+
+let suppressFieldClick = false
+
+function toggleFieldPopover(field: string) {
+  if (suppressFieldClick) {
+    return
+  }
+
+  editingField.value = editingField.value === field
+    ? ''
+    : field
+}
+
+function handleDocumentPointerDown(event: PointerEvent) {
+  if (!editingField.value) {
+    return
+  }
+
+  const target = event.target as HTMLElement | null
+
+  if (target?.closest('.field-row') || target?.closest('.field-popover')) {
+    return
+  }
+
+  editingField.value = ''
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', handleDocumentPointerDown)
 })
 
-function isQueryField(field: string) {
-  return searchItems.value.some(item => item.field === field)
-}
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleDocumentPointerDown)
+})
 
 function sortSearchItemsByColumns(draft: ILowcodeListSchema) {
   const rank = new Map((draft.listColumns ?? []).map((column, index) => [column.field, index]))
@@ -101,10 +137,6 @@ function sortSearchItemsByColumns(draft: ILowcodeListSchema) {
   ].sort(
     (a, b) => (rank.get(a.field) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.field) ?? Number.MAX_SAFE_INTEGER),
   )
-}
-
-function selectField(field: string) {
-  selectedField.value = field
 }
 
 function updateColumn(field: string, patch: Partial<ILowcodeListColumn>) {
@@ -127,18 +159,12 @@ function updateColumn(field: string, patch: Partial<ILowcodeListColumn>) {
   })
 }
 
-function updateSelectedColumn(patch: Partial<ILowcodeListColumn>) {
-  if (selectedField.value) {
-    updateColumn(selectedField.value, patch)
-  }
-}
-
-function updateSelectedWidth(value: string | number | null | undefined) {
+function updateColumnWidth(field: string, value: string | number | null | undefined) {
   const parsed = typeof value === 'number'
     ? value
     : Number.parseFloat(value ?? '')
 
-  updateSelectedColumn({
+  updateColumn(field, {
     width: Number.isFinite(parsed) && parsed > 0
       ? parsed
       : '',
@@ -191,18 +217,6 @@ function setSearchFolding(field: string, enabled: boolean) {
   })
 }
 
-function toggleSelectedSearch(enabled: boolean) {
-  if (selectedField.value && canQuerySelected.value) {
-    setColumnSearch(selectedField.value, enabled)
-  }
-}
-
-function toggleSelectedFolding(enabled: boolean) {
-  if (selectedField.value && queryEnabled.value) {
-    setSearchFolding(selectedField.value, enabled)
-  }
-}
-
 function resetColumnsFromForm() {
   if (!props.formSchema) {
     return
@@ -220,6 +234,8 @@ function resetColumnsFromForm() {
 }
 
 function handleFieldDragStart(event: DragEvent, field: string) {
+  editingField.value = ''
+  suppressFieldClick = true
   draggingField.value = field
 
   if (event.dataTransfer) {
@@ -269,12 +285,14 @@ function handleFieldDrop(field: string) {
     draft.listColumns = next
     sortSearchItemsByColumns(draft)
   })
-  selectedField.value = fromField
 }
 
 function handleFieldDragEnd() {
   draggingField.value = ''
   dragOverField.value = ''
+  setTimeout(() => {
+    suppressFieldClick = false
+  }, 0)
 }
 
 /* ------------------------------ 参数设置 ------------------------------ */
@@ -657,7 +675,7 @@ function handleToolbarDragEnd() {
           <div class="setting-section__head">
             <span class="setting-section__title">字段列表</span>
             <div class="setting-section__actions">
-              <span class="setting-hint">拖拽排序，点击编辑</span>
+              <span class="setting-hint">拖拽排序，点击字段编辑</span>
               <el-button link type="primary" size="small" :disabled="!formSchema" @click="resetColumnsFromForm">
                 按表单重置
               </el-button>
@@ -667,335 +685,340 @@ function handleToolbarDragEnd() {
             <div v-if="listColumns.length === 0" class="setting-empty">
               表单暂无字段
             </div>
-            <div
+            <el-popover
               v-for="column in listColumns"
               :key="column.field"
-              class="field-row"
-              :class="{
-                'is-selected': column.field === selectedField,
-                'is-dragging': column.field === draggingField,
-                'is-drag-over': column.field === dragOverField,
-              }"
-              draggable="true"
-              @click="selectField(column.field)"
-              @dragstart="handleFieldDragStart($event, column.field)"
-              @dragover="handleFieldDragOver($event, column.field)"
-              @drop.prevent="handleFieldDrop(column.field)"
-              @dragend="handleFieldDragEnd"
+              :visible="editingField === column.field"
+              placement="right-start"
+              :width="280"
+              :persistent="false"
             >
-              <Icon icon="ep:rank" class="field-row__drag" />
-              <el-checkbox
-                :model-value="column.visible !== false"
-                @click.stop
-                @change="(value: string | number | boolean) => updateColumn(column.field, { visible: Boolean(value) })"
-              />
-              <span class="field-row__title">{{ column.title || column.field }}</span>
-              <span class="field-row__field">{{ column.field }}</span>
-              <span v-if="isQueryField(column.field)" class="field-row__tag">查询</span>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="selectedColumn" class="setting-detail">
-          <div class="setting-detail__head">
-            <span class="setting-detail__title">{{ selectedColumn.title || selectedColumn.field }}</span>
-            <span class="setting-hint">{{ selectedColumn.field }}</span>
-          </div>
-          <div class="setting-fields">
-            <div class="setting-field">
-              <span class="setting-field__label">列标题</span>
-              <el-input
-                :model-value="selectedColumn.title"
-                placeholder="列标题"
-                @update:model-value="(value: string) => updateSelectedColumn({ title: value })"
-              />
-            </div>
-            <div class="setting-field-row">
-              <div class="setting-field">
-                <span class="setting-field__label">列宽（px）</span>
-                <el-input-number
-                  :model-value="selectedWidth"
-                  :min="60"
-                  :max="600"
-                  :step="10"
-                  controls-position="right"
-                  placeholder="自动"
-                  @update:model-value="updateSelectedWidth"
-                />
-              </div>
-              <div class="setting-field setting-field--switch">
-                <span class="setting-field__label">显示列</span>
-                <el-switch
-                  :model-value="selectedColumn.visible !== false"
-                  @update:model-value="(value: string | number | boolean) => updateSelectedColumn({ visible: Boolean(value) })"
-                />
-              </div>
-            </div>
-            <div class="setting-field-row">
-              <div class="setting-field setting-field--switch">
-                <span class="setting-field__label">查询条件</span>
-                <el-switch
-                  :model-value="queryEnabled"
-                  :disabled="!canQuerySelected"
-                  @update:model-value="(value: string | number | boolean) => toggleSelectedSearch(Boolean(value))"
-                />
-              </div>
-              <div v-if="queryEnabled" class="setting-field setting-field--switch">
-                <span class="setting-field__label">查询折叠</span>
-                <el-switch
-                  :model-value="queryFolding"
-                  @update:model-value="(value: string | number | boolean) => toggleSelectedFolding(Boolean(value))"
-                />
-              </div>
-            </div>
-            <div v-if="!canQuerySelected" class="setting-hint">
-              当前控件不支持作为查询条件
-            </div>
-          </div>
-        </div>
-        <div v-else class="setting-hint">
-          点击字段编辑属性
-        </div>
-      </el-tab-pane>
-
-      <el-tab-pane label="参数设置" name="params">
-        <div class="setting-section">
-          <div class="setting-section__title">
-            列表参数
-          </div>
-          <div class="setting-fields">
-            <div class="setting-field-row">
-              <div class="setting-field setting-field--switch">
-                <span class="setting-field__label">显示序号</span>
-                <el-switch
-                  :model-value="showSeq"
-                  @update:model-value="(value: string | number | boolean) => updateFormConfig('showSeq', Boolean(value))"
-                />
-              </div>
-            </div>
-            <div class="setting-field">
-              <span class="setting-field__label">批量操作（勾选列）</span>
-              <el-select
-                :model-value="showCheckbox"
-                @update:model-value="setShowCheckbox"
-              >
-                <el-option
-                  v-for="item in SHOW_CHECKBOX_OPTIONS"
-                  :key="String(item.value)"
-                  :label="item.label"
-                  :value="item.value"
-                />
-              </el-select>
-            </div>
-          </div>
-        </div>
-
-        <div class="setting-section">
-          <div class="setting-section__title">
-            行操作按钮
-          </div>
-          <div class="setting-fields">
-            <div class="setting-field-row">
-              <div
-                v-for="action in ROW_ACTION_OPTIONS"
-                :key="action.code"
-                class="setting-field setting-field--switch"
-              >
-                <span class="setting-field__label">{{ action.label }}</span>
-                <el-switch
-                  :model-value="hasRowAction(action.code)"
-                  @update:model-value="(value: string | number | boolean) => toggleRowAction(action.code, Boolean(value))"
-                />
-              </div>
-            </div>
-            <div class="setting-hint">
-              控制列表操作列显示的编辑 / 删除按钮
-            </div>
-          </div>
-        </div>
-      </el-tab-pane>
-
-      <el-tab-pane label="工具栏设置" name="toolbar">
-        <div class="setting-section">
-          <div class="setting-section__head">
-            <span class="setting-section__title">顶部工具栏</span>
-            <div class="setting-section__actions">
-              <el-dropdown
-                trigger="click"
-                :disabled="availableButtonActions.length === 0"
-                @command="(command: string | number | object) => handleAddToolbarCommand('buttons', command)"
-              >
-                <el-button size="small" type="primary" plain :disabled="availableButtonActions.length === 0">
-                  <template #icon>
-                    <Icon icon="ep:plus" />
-                  </template>
-                  按钮
-                </el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item
-                      v-for="action in availableButtonActions"
-                      :key="action.code"
-                      :command="action.code"
-                    >
-                      {{ action.label }}
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-              <el-dropdown
-                trigger="click"
-                :disabled="availableToolActions.length === 0"
-                @command="(command: string | number | object) => handleAddToolbarCommand('tools', command)"
-              >
-                <el-button size="small" plain :disabled="availableToolActions.length === 0">
-                  <template #icon>
-                    <Icon icon="ep:plus" />
-                  </template>
-                  工具
-                </el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item
-                      v-for="action in availableToolActions"
-                      :key="action.code"
-                      :command="action.code"
-                    >
-                      {{ action.label }}
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-            </div>
-          </div>
-
-          <div class="toolbar-preview">
-            <div class="toolbar-preview__group">
-              <div class="toolbar-preview__label">
-                左侧按钮
-              </div>
-              <div class="toolbar-preview__items">
-                <span v-if="toolbarButtons.length === 0" class="setting-empty">暂无</span>
+              <template #reference>
                 <div
-                  v-for="button in toolbarButtons"
-                  :key="button.code"
-                  class="toolbar-item"
+                  class="field-row"
                   :class="{
-                    'is-selected': selectedToolbarGroup === 'buttons' && button.code === selectedToolbarCode,
-                    'is-dragging': draggingGroup === 'buttons' && button.code === draggingCode,
-                    'is-drag-over': dragOverGroup === 'buttons' && button.code === dragOverCode,
+                    'is-selected': column.field === editingField,
+                    'is-dragging': column.field === draggingField,
+                    'is-drag-over': column.field === dragOverField,
                   }"
                   draggable="true"
-                  @click="selectToolbarButton('buttons', button.code)"
-                  @dragstart="handleToolbarDragStart($event, 'buttons', button.code)"
-                  @dragover="handleToolbarDragOver($event, 'buttons', button.code)"
-                  @drop.prevent="handleToolbarDrop('buttons', button.code)"
-                  @dragend="handleToolbarDragEnd"
+                  @click.stop="toggleFieldPopover(column.field)"
+                  @dragstart="handleFieldDragStart($event, column.field)"
+                  @dragover="handleFieldDragOver($event, column.field)"
+                  @drop.prevent="handleFieldDrop(column.field)"
+                  @dragend="handleFieldDragEnd"
                 >
-                  <el-button size="small" :type="button.type || undefined">
-                    <template v-if="button.icon" #icon>
-                      <Icon :icon="button.icon" />
-                    </template>
-                    {{ button.name || '未命名' }}
-                  </el-button>
+                  <Icon icon="ep:rank" class="field-row__drag" />
+                  <el-checkbox
+                    :model-value="column.visible !== false"
+                    @click.stop
+                    @change="(value: string | number | boolean) => updateColumn(column.field, { visible: Boolean(value) })"
+                  />
+                  <span class="field-row__title">{{ column.title || column.field }}</span>
+                  <span class="field-row__field">{{ column.field }}</span>
+                  <span v-if="isQueryField(column.field)" class="field-row__tag">查询</span>
+                </div>
+              </template>
+              <div class="field-popover">
+                <div class="field-popover__head">
+                  <span class="field-popover__title">{{ column.title || column.field }}</span>
+                  <span class="setting-hint">{{ column.field }}</span>
+                </div>
+                <div class="setting-fields">
+                  <div class="setting-field">
+                    <span class="setting-field__label">列标题</span>
+                    <el-input
+                      :model-value="column.title"
+                      placeholder="列标题"
+                      @update:model-value="(value: string) => updateColumn(column.field, { title: value })"
+                    />
+                  </div>
+                  <div class="setting-field-row">
+                    <div class="setting-field">
+                      <span class="setting-field__label">列宽（px）</span>
+                      <el-input-number
+                        :model-value="getColumnWidth(column)"
+                        :min="60"
+                        :max="600"
+                        :step="10"
+                        controls-position="right"
+                        placeholder="自动"
+                        @update:model-value="(value: string | number | null | undefined) => updateColumnWidth(column.field, value)"
+                      />
+                    </div>
+                    <div class="setting-field setting-field--switch">
+                      <span class="setting-field__label">显示列</span>
+                      <el-switch
+                        :model-value="column.visible !== false"
+                        @update:model-value="(value: string | number | boolean) => updateColumn(column.field, { visible: Boolean(value) })"
+                      />
+                    </div>
+                  </div>
+                  <div class="setting-field-row">
+                    <div class="setting-field setting-field--switch">
+                      <span class="setting-field__label">查询条件</span>
+                      <el-switch
+                        :model-value="isQueryField(column.field)"
+                        :disabled="!canQueryColumn(column)"
+                        @update:model-value="(value: string | number | boolean) => setColumnSearch(column.field, Boolean(value))"
+                      />
+                    </div>
+                    <div v-if="isQueryField(column.field)" class="setting-field setting-field--switch">
+                      <span class="setting-field__label">查询折叠</span>
+                      <el-switch
+                        :model-value="isSearchFolding(column.field)"
+                        @update:model-value="(value: string | number | boolean) => setSearchFolding(column.field, Boolean(value))"
+                      />
+                    </div>
+                  </div>
+                  <div v-if="!canQueryColumn(column)" class="setting-hint">
+                    当前控件不支持作为查询条件
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="toolbar-preview__group">
-              <div class="toolbar-preview__label">
-                右侧工具
-              </div>
-              <div class="toolbar-preview__items">
-                <span v-if="toolbarTools.length === 0" class="setting-empty">暂无</span>
-                <div
-                  v-for="tool in toolbarTools"
-                  :key="tool.code"
-                  class="toolbar-item"
-                  :class="{
-                    'is-selected': selectedToolbarGroup === 'tools' && tool.code === selectedToolbarCode,
-                    'is-dragging': draggingGroup === 'tools' && tool.code === draggingCode,
-                    'is-drag-over': dragOverGroup === 'tools' && tool.code === dragOverCode,
-                  }"
-                  draggable="true"
-                  @click="selectToolbarButton('tools', tool.code)"
-                  @dragstart="handleToolbarDragStart($event, 'tools', tool.code)"
-                  @dragover="handleToolbarDragOver($event, 'tools', tool.code)"
-                  @drop.prevent="handleToolbarDrop('tools', tool.code)"
-                  @dragend="handleToolbarDragEnd"
-                >
-                  <el-button size="small" :type="tool.type || undefined" :aria-label="tool.name" circle>
-                    <Icon v-if="tool.icon" :icon="tool.icon" />
-                    <span v-else>{{ tool.name || '未命名' }}</span>
-                  </el-button>
-                </div>
-              </div>
-            </div>
+            </el-popover>
           </div>
         </div>
 
-        <div v-if="selectedToolbarButton" class="setting-detail">
-          <div class="setting-detail__head">
-            <span class="setting-detail__title">
-              {{ selectedToolbarAction?.label ?? selectedToolbarButton.code }} · {{ selectedToolbarGroup === 'tools' ? '工具属性' : '按钮属性' }}
-            </span>
-            <el-button link type="danger" size="small" @click="removeSelectedToolbarButton">
-              从工具栏移除
-            </el-button>
-          </div>
-          <div class="setting-fields">
-            <div class="setting-field">
-              <span class="setting-field__label">{{ selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称' }}</span>
-              <el-input
-                :model-value="selectedToolbarButton.name"
-                :placeholder="selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称'"
-                @update:model-value="(value: string) => updateSelectedToolbarButton({ name: value })"
-              />
+        <el-tab-pane label="参数设置" name="params">
+          <div class="setting-section">
+            <div class="setting-section__title">
+              列表参数
             </div>
-            <div class="setting-field-row">
+            <div class="setting-fields">
+              <div class="setting-field-row">
+                <div class="setting-field setting-field--switch">
+                  <span class="setting-field__label">显示序号</span>
+                  <el-switch
+                    :model-value="showSeq"
+                    @update:model-value="(value: string | number | boolean) => updateFormConfig('showSeq', Boolean(value))"
+                  />
+                </div>
+              </div>
               <div class="setting-field">
-                <span class="setting-field__label">按钮样式</span>
+                <span class="setting-field__label">批量操作（勾选列）</span>
                 <el-select
-                  :model-value="selectedToolbarButton.type ?? ''"
-                  @update:model-value="(value: string) => updateSelectedToolbarButton({ type: value as ILowcodeListToolbarButton['type'] })"
+                  :model-value="showCheckbox"
+                  @update:model-value="setShowCheckbox"
                 >
                   <el-option
-                    v-for="item in TOOLBAR_BUTTON_TYPES"
-                    :key="item.value"
+                    v-for="item in SHOW_CHECKBOX_OPTIONS"
+                    :key="String(item.value)"
                     :label="item.label"
                     :value="item.value"
                   />
                 </el-select>
               </div>
             </div>
-            <div class="setting-field">
-              <span class="setting-field__label">权限码</span>
-              <el-select
-                :model-value="selectedToolbarButton.permissionCode ?? ''"
-                clearable
-                placeholder="无权限限制"
-                @update:model-value="(value: string | undefined) => updateSelectedToolbarButton({ permissionCode: value ?? '' })"
-              >
-                <el-option
-                  v-for="item in TOOLBAR_PERMISSION_OPTIONS"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                />
-              </el-select>
+          </div>
+
+          <div class="setting-section">
+            <div class="setting-section__title">
+              行操作按钮
             </div>
-            <div v-if="selectedToolbarAction?.showConfirm" class="setting-field">
-              <span class="setting-field__label">确认文案</span>
-              <el-input
-                :model-value="selectedToolbarButton.confirmText ?? ''"
-                placeholder="支持 {count} 占位符"
-                @update:model-value="(value: string) => updateSelectedToolbarButton({ confirmText: value })"
-              />
+            <div class="setting-fields">
+              <div class="setting-field-row">
+                <div
+                  v-for="action in ROW_ACTION_OPTIONS"
+                  :key="action.code"
+                  class="setting-field setting-field--switch"
+                >
+                  <span class="setting-field__label">{{ action.label }}</span>
+                  <el-switch
+                    :model-value="hasRowAction(action.code)"
+                    @update:model-value="(value: string | number | boolean) => toggleRowAction(action.code, Boolean(value))"
+                  />
+                </div>
+              </div>
+              <div class="setting-hint">
+                控制列表操作列显示的编辑 / 删除按钮
+              </div>
             </div>
           </div>
-        </div>
-        <div v-else class="setting-hint">
-          点击上方按钮或工具编辑属性，拖拽调整同组顺序
-        </div>
+        </el-tab-pane>
+
+        <el-tab-pane label="工具栏设置" name="toolbar">
+          <div class="setting-section">
+            <div class="setting-section__head">
+              <span class="setting-section__title">顶部工具栏</span>
+              <div class="setting-section__actions">
+                <el-dropdown
+                  trigger="click"
+                  :disabled="availableButtonActions.length === 0"
+                  @command="(command: string | number | object) => handleAddToolbarCommand('buttons', command)"
+                >
+                  <el-button size="small" type="primary" plain :disabled="availableButtonActions.length === 0">
+                    <template #icon>
+                      <Icon icon="ep:plus" />
+                    </template>
+                    按钮
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item
+                        v-for="action in availableButtonActions"
+                        :key="action.code"
+                        :command="action.code"
+                      >
+                        {{ action.label }}
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+                <el-dropdown
+                  trigger="click"
+                  :disabled="availableToolActions.length === 0"
+                  @command="(command: string | number | object) => handleAddToolbarCommand('tools', command)"
+                >
+                  <el-button size="small" plain :disabled="availableToolActions.length === 0">
+                    <template #icon>
+                      <Icon icon="ep:plus" />
+                    </template>
+                    工具
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item
+                        v-for="action in availableToolActions"
+                        :key="action.code"
+                        :command="action.code"
+                      >
+                        {{ action.label }}
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </div>
+            </div>
+
+            <div class="toolbar-preview">
+              <div class="toolbar-preview__group">
+                <div class="toolbar-preview__label">
+                  左侧按钮
+                </div>
+                <div class="toolbar-preview__items">
+                  <span v-if="toolbarButtons.length === 0" class="setting-empty">暂无</span>
+                  <div
+                    v-for="button in toolbarButtons"
+                    :key="button.code"
+                    class="toolbar-item"
+                    :class="{
+                      'is-selected': selectedToolbarGroup === 'buttons' && button.code === selectedToolbarCode,
+                      'is-dragging': draggingGroup === 'buttons' && button.code === draggingCode,
+                      'is-drag-over': dragOverGroup === 'buttons' && button.code === dragOverCode,
+                    }"
+                    draggable="true"
+                    @click="selectToolbarButton('buttons', button.code)"
+                    @dragstart="handleToolbarDragStart($event, 'buttons', button.code)"
+                    @dragover="handleToolbarDragOver($event, 'buttons', button.code)"
+                    @drop.prevent="handleToolbarDrop('buttons', button.code)"
+                    @dragend="handleToolbarDragEnd"
+                  >
+                    <el-button size="small" :type="button.type || undefined">
+                      <template v-if="button.icon" #icon>
+                        <Icon :icon="button.icon" />
+                      </template>
+                      {{ button.name || '未命名' }}
+                    </el-button>
+                  </div>
+                </div>
+              </div>
+              <div class="toolbar-preview__group">
+                <div class="toolbar-preview__label">
+                  右侧工具
+                </div>
+                <div class="toolbar-preview__items">
+                  <span v-if="toolbarTools.length === 0" class="setting-empty">暂无</span>
+                  <div
+                    v-for="tool in toolbarTools"
+                    :key="tool.code"
+                    class="toolbar-item"
+                    :class="{
+                      'is-selected': selectedToolbarGroup === 'tools' && tool.code === selectedToolbarCode,
+                      'is-dragging': draggingGroup === 'tools' && tool.code === draggingCode,
+                      'is-drag-over': dragOverGroup === 'tools' && tool.code === dragOverCode,
+                    }"
+                    draggable="true"
+                    @click="selectToolbarButton('tools', tool.code)"
+                    @dragstart="handleToolbarDragStart($event, 'tools', tool.code)"
+                    @dragover="handleToolbarDragOver($event, 'tools', tool.code)"
+                    @drop.prevent="handleToolbarDrop('tools', tool.code)"
+                    @dragend="handleToolbarDragEnd"
+                  >
+                    <el-button size="small" :type="tool.type || undefined" :aria-label="tool.name" circle>
+                      <Icon v-if="tool.icon" :icon="tool.icon" />
+                      <span v-else>{{ tool.name || '未命名' }}</span>
+                    </el-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="selectedToolbarButton" class="setting-detail">
+            <div class="setting-detail__head">
+              <span class="setting-detail__title">
+                {{ selectedToolbarAction?.label ?? selectedToolbarButton.code }} · {{ selectedToolbarGroup === 'tools' ? '工具属性' : '按钮属性' }}
+              </span>
+              <el-button link type="danger" size="small" @click="removeSelectedToolbarButton">
+                从工具栏移除
+              </el-button>
+            </div>
+            <div class="setting-fields">
+              <div class="setting-field">
+                <span class="setting-field__label">{{ selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称' }}</span>
+                <el-input
+                  :model-value="selectedToolbarButton.name"
+                  :placeholder="selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称'"
+                  @update:model-value="(value: string) => updateSelectedToolbarButton({ name: value })"
+                />
+              </div>
+              <div class="setting-field-row">
+                <div class="setting-field">
+                  <span class="setting-field__label">按钮样式</span>
+                  <el-select
+                    :model-value="selectedToolbarButton.type ?? ''"
+                    @update:model-value="(value: string) => updateSelectedToolbarButton({ type: value as ILowcodeListToolbarButton['type'] })"
+                  >
+                    <el-option
+                      v-for="item in TOOLBAR_BUTTON_TYPES"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.value"
+                    />
+                  </el-select>
+                </div>
+              </div>
+              <div class="setting-field">
+                <span class="setting-field__label">权限码</span>
+                <el-select
+                  :model-value="selectedToolbarButton.permissionCode ?? ''"
+                  clearable
+                  placeholder="无权限限制"
+                  @update:model-value="(value: string | undefined) => updateSelectedToolbarButton({ permissionCode: value ?? '' })"
+                >
+                  <el-option
+                    v-for="item in TOOLBAR_PERMISSION_OPTIONS"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </div>
+              <div v-if="selectedToolbarAction?.showConfirm" class="setting-field">
+                <span class="setting-field__label">确认文案</span>
+                <el-input
+                  :model-value="selectedToolbarButton.confirmText ?? ''"
+                  placeholder="支持 {count} 占位符"
+                  @update:model-value="(value: string) => updateSelectedToolbarButton({ confirmText: value })"
+                />
+              </div>
+            </div>
+          </div>
+          <div v-else class="setting-hint">
+            点击上方按钮或工具编辑属性，拖拽调整同组顺序
+          </div>
+        </el-tab-pane>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -1159,6 +1182,23 @@ function handleToolbarDragEnd() {
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
   border-radius: 8px;
+}
+
+.field-popover__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.field-popover__title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--el-text-color-primary);
 }
 
 .setting-detail {
