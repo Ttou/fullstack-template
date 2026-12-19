@@ -1326,11 +1326,25 @@ class LowcodeLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: lowcodeFolder.id,
     })
+    const exampleMenu = createMenu(em, context, {
+      menuName: PermissionEnum.label(PermissionEnum.LOWCODE_EXAMPLE),
+      menuKey: PermissionEnum.LOWCODE_EXAMPLE,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 3,
+      path: 'example',
+      component: 'lowcode/runtime/example',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: lowcodeFolder.id,
+    })
 
     context.menus.push(
       lowcodeFolder,
       formMenu,
       designMenu,
+      exampleMenu,
       button(PermissionEnum.LOWCODE_FORM_FIND_PAGE, 1, formMenu.id),
       button(PermissionEnum.LOWCODE_FORM_CREATE, 2, formMenu.id),
       button(PermissionEnum.LOWCODE_FORM_UPDATE, 3, formMenu.id),

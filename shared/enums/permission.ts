@@ -39,6 +39,7 @@ export const PermissionEnum = Enum({
   LOWCODE: { label: '低代码', value: 'sys.menu.lowcode' },
   LOWCODE_FORM: { label: '表单设计', value: 'sys.menu.lowcode.form' },
   LOWCODE_DESIGN: { label: '页面设计', value: 'sys.menu.lowcode.design' },
+  LOWCODE_EXAMPLE: { label: '功能示例', value: 'sys.menu.lowcode.example' },
 
   SYSTEM_USER_FIND_PAGE: { label: '用户分页', value: 'sys.menu.system.user.findPage' },
   SYSTEM_USER_CREATE: { label: '用户新增', value: 'sys.menu.system.user.create' },

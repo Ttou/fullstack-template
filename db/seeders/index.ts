@@ -7,6 +7,7 @@ import { SysDeptSeeder } from './sys-dept.seeder.ts'
 import { SysDictDataSeeder } from './sys-dict-data.seeder.ts'
 import { SysDictTypeSeeder } from './sys-dict-type.seeder.ts'
 import { SysJobSeeder } from './sys-job.seeder.ts'
+import { SysLowcodeDemoSeeder } from './sys-lowcode-demo.seeder.ts'
 import { SysMenuSeeder } from './sys-menu.seeder.ts'
 import { SysPostSeeder } from './sys-post.seeder.ts'
 import { SysRoleSeeder } from './sys-role.seeder.ts'
@@ -31,6 +32,7 @@ export class DatabaseSeeders extends Seeder {
       SysDeptSeeder,
       SysUserSeeder,
       SysApprovalTemplateSeeder,
+      SysLowcodeDemoSeeder,
     ])
   }
 }
