@@ -52,17 +52,6 @@ const TOOLBAR_ACTIONS: IToolbarActionOption[] = [
       confirmText: '确定删除选中的 {count} 条数据吗？',
     },
   },
-  {
-    code: LOWCODE_LIST_TOOLBAR_ACTION_CODES.REFRESH,
-    label: '刷新',
-    showConfirm: false,
-    defaultButton: {
-      code: LOWCODE_LIST_TOOLBAR_ACTION_CODES.REFRESH,
-      name: '刷新',
-      icon: 'ep:refresh',
-      type: '',
-    },
-  },
 ]
 
 const TOOLBAR_TOOL_ACTIONS: IToolbarActionOption[] = [
