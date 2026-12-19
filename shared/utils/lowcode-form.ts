@@ -584,6 +584,10 @@ function readNumberOption(widget: ILowcodeFormWidget, key: string): number | und
 }
 
 function assertOptionsValue(widget: ILowcodeFormWidget, values: unknown[], label: string, errors: string[]) {
+  if (widget.options?.optionsSource === 'api') {
+    return
+  }
+
   const options = flattenLowcodeOptions(widget.options?.options)
 
   if (options.length > 0 && values.some(item => !options.some(option => String(option.value) === String(item)))) {

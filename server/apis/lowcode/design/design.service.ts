@@ -7,6 +7,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { SysLowcodeDesignEntity, SysLowcodeRecordEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
+import { createEmptyLowcodePageApiConfig } from '~shared/utils'
 import { validateLowcodeSchemas } from './design.validator'
 
 /**
@@ -103,7 +104,8 @@ export class LowcodeDesignService {
   }
 
   async create(dto: CreateLowcodeDesignReqDto) {
-    validateLowcodeSchemas(dto.formSchema, dto.listSchema)
+    const apiConfig = dto.apiConfig ?? createEmptyLowcodePageApiConfig()
+    validateLowcodeSchemas(dto.formSchema, dto.listSchema, apiConfig)
 
     const duplicate = await this.em.findOne(SysLowcodeDesignEntity, {
       designKey: dto.designKey,
@@ -118,6 +120,7 @@ export class LowcodeDesignService {
       designName: dto.designName,
       formSchema: dto.formSchema,
       listSchema: dto.listSchema,
+      apiConfig,
       remark: dto.remark ?? null,
       isAvailable: dto.isAvailable === false
         ? YesOrNoEnum.NO
@@ -131,8 +134,6 @@ export class LowcodeDesignService {
   }
 
   async update(dto: UpdateLowcodeDesignReqDto) {
-    validateLowcodeSchemas(dto.formSchema, dto.listSchema)
-
     const design = await this.em.findOne(SysLowcodeDesignEntity, {
       id: dto.id,
       isDelete: YesOrNoEnum.NO,
@@ -141,6 +142,9 @@ export class LowcodeDesignService {
     if (!design) {
       throw new NotFoundException('低代码页面设计不存在')
     }
+
+    const apiConfig = dto.apiConfig ?? design.apiConfig ?? createEmptyLowcodePageApiConfig()
+    validateLowcodeSchemas(dto.formSchema, dto.listSchema, apiConfig)
 
     const duplicate = await this.em.findOne(SysLowcodeDesignEntity, {
       designKey: dto.designKey,
@@ -156,6 +160,7 @@ export class LowcodeDesignService {
       designName: dto.designName,
       formSchema: dto.formSchema as ILowcodeFormSchema,
       listSchema: dto.listSchema as ILowcodeListSchema,
+      apiConfig,
       remark: dto.remark ?? null,
       version: design.version + 1,
       isAvailable: dto.isAvailable === false

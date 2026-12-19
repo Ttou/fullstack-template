@@ -5,14 +5,15 @@
  * 表单与列表配置由 vxe-design 设计器产出并原样存库；列表列由表单字段同步派生，
  * 保留同名字段宽度 / 显隐，保存前再次同步一次，避免表单字段变更后列表配置过期。
  */
-import type { ILowcodeFormSchema, ILowcodeListSchema } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig } from '~shared/types'
 import type { LowcodeFormDetailResDto } from '~web/apis/globals'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
-import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES, syncLowcodeListSchemaWithForm } from '~shared/utils'
+import { createEmptyLowcodeFormSchema, createEmptyLowcodeListSchema, createEmptyLowcodePageApiConfig, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES, syncLowcodeListSchemaWithForm, validateLowcodeApiConfig } from '~shared/utils'
 import { validateLowcodeWidgetConfigs } from '../form-widgets/config-validation'
 import { waitForDesigner } from './designer-loader'
+import LowcodeApiConfigPanel from './LowcodeApiConfigPanel.vue'
 import LowcodeFormDesignerPane from './LowcodeFormDesignerPane.vue'
 import LowcodeListDesignerPane from './LowcodeListDesignerPane.vue'
 
@@ -36,6 +37,7 @@ const basicForm = reactive({
   isAvailable: true,
 })
 const loadedListSchema = ref<ILowcodeListSchema | null>(null)
+const apiConfig = ref<ILowcodePageApiConfig>(createEmptyLowcodePageApiConfig())
 const formPaneRef = ref<{
   getSchema: () => ILowcodeFormSchema
   setSchema: (schema?: ILowcodeFormSchema | null) => Promise<void>
@@ -156,6 +158,7 @@ function currentSignature() {
     basicForm,
     formSchema: readFormSchema(),
     listSchema: readListSchema(),
+    apiConfig: apiConfig.value,
   })
 }
 
@@ -236,6 +239,12 @@ function validateForm(): string | null {
     return configError
   }
 
+  const apiError = validateLowcodeApiConfig(apiConfig.value, schema, readListSchema())
+
+  if (apiError) {
+    return apiError
+  }
+
   return null
 }
 
@@ -260,6 +269,7 @@ async function confirm() {
       listSchema,
       remark: basicForm.remark.trim() || undefined,
       isAvailable: basicForm.isAvailable,
+      apiConfig: apiConfig.value,
     }
 
     if (isEdit.value) {
@@ -304,6 +314,10 @@ async function loadDetail(designId: string) {
   const listSchema = (detail.listSchema ?? createEmptyLowcodeListSchema()) as unknown as ILowcodeListSchema
 
   loadedListSchema.value = listSchema
+  const nextApiConfig = (detail as unknown as { apiConfig?: ILowcodePageApiConfig | null }).apiConfig
+  apiConfig.value = nextApiConfig
+    ? JSON.parse(JSON.stringify(nextApiConfig)) as ILowcodePageApiConfig
+    : createEmptyLowcodePageApiConfig()
   await applyFormSchema(formSchema)
   await applyListSchema(listSchema, formSchema)
 }
@@ -315,6 +329,7 @@ async function open(designId?: string) {
   editId.value = designId ?? ''
   resetBasicForm()
   loadedListSchema.value = null
+  apiConfig.value = createEmptyLowcodePageApiConfig()
   selectedReusableFormId.value = ''
   await applyFormSchema(null)
   await applyListSchema(createEmptyLowcodeListSchema(), null)
@@ -406,11 +421,15 @@ defineExpose({
               />
             </el-select>
           </div>
-          <LowcodeFormDesignerPane ref="formPaneRef" />
+          <LowcodeFormDesignerPane ref="formPaneRef" :api-config="apiConfig" />
         </el-tab-pane>
 
         <el-tab-pane label="列表设计" name="list">
-          <LowcodeListDesignerPane ref="listPaneRef" />
+          <LowcodeListDesignerPane ref="listPaneRef" :api-config="apiConfig" />
+        </el-tab-pane>
+
+        <el-tab-pane label="接口配置" name="api">
+          <LowcodeApiConfigPanel v-model:api-config="apiConfig" />
         </el-tab-pane>
       </el-tabs>
     </div>

@@ -1,5 +1,5 @@
 import type { IYesOrNoEnum } from '~shared/enums'
-import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodePageApiConfig } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsBoolean, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator'
 import { SysLowcodeDesignEntityDto, SysLowcodeFormEntityDto } from '~shared/dtos/for-db'
@@ -93,6 +93,14 @@ export class CreateLowcodeDesignReqDto {
   })
   @IsObject({ message: '列表配置必须是对象' })
   listSchema!: ILowcodeListSchema
+
+  @ApiPropertyOptional({
+    description: '页面接口配置（命名接口与脚本）',
+    type: Object,
+  })
+  @IsOptional()
+  @IsObject({ message: '接口配置必须是对象' })
+  apiConfig?: ILowcodePageApiConfig
 
   @ApiPropertyOptional({ description: '备注' })
   @IsOptional()

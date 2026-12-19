@@ -287,11 +287,11 @@ export interface FindMyApprovalInstancePageReqDto {
    */
   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
   /**
-   * 开始时间
+   * 申请时间（createdAt）开始，按业务时区解析
    */
   beginTime?: string;
   /**
-   * 结束时间
+   * 申请时间（createdAt）结束，按业务时区解析
    */
   endTime?: string;
 }
@@ -309,11 +309,11 @@ export interface FindApprovalTaskPageReqDto {
    */
   title?: string;
   /**
-   * 开始时间
+   * 申请时间（createdAt）开始，按业务时区解析
    */
   beginTime?: string;
   /**
-   * 结束时间
+   * 申请时间（createdAt）结束，按业务时区解析
    */
   endTime?: string;
 }
@@ -335,11 +335,11 @@ export interface FindMyApprovalCcPageReqDto {
    */
   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
   /**
-   * 开始时间
+   * 申请时间（createdAt）开始，按业务时区解析
    */
   beginTime?: string;
   /**
-   * 结束时间
+   * 申请时间（createdAt）结束，按业务时区解析
    */
   endTime?: string;
   /**
@@ -365,11 +365,11 @@ export interface FindAllApprovalInstancePageReqDto {
    */
   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
   /**
-   * 开始时间
+   * 申请时间（createdAt）开始，按业务时区解析
    */
   beginTime?: string;
   /**
-   * 结束时间
+   * 申请时间（createdAt）结束，按业务时区解析
    */
   endTime?: string;
 }
@@ -403,11 +403,11 @@ export interface FindApprovalPendingPageReqDto {
 }
 export interface FindApprovalStatisticsReqDto {
   /**
-   * 开始时间
+   * 提交时间（submittedAt）开始，按业务时区解析
    */
   beginTime?: string;
   /**
-   * 结束时间
+   * 提交时间（submittedAt）结束，按业务时区解析
    */
   endTime?: string;
 }
@@ -633,6 +633,10 @@ export interface CreateLowcodeDesignReqDto {
    */
   listSchema: object;
   /**
+   * 页面接口配置（命名接口与脚本）
+   */
+  apiConfig?: object;
+  /**
    * 备注
    */
   remark?: string;
@@ -680,6 +684,10 @@ export interface UpdateLowcodeDesignReqDto {
    * 列表配置（vxe-design 列表设计器产出）
    */
   listSchema: object;
+  /**
+   * 页面接口配置（命名接口与脚本）
+   */
+  apiConfig?: object;
   /**
    * 备注
    */
@@ -4393,6 +4401,10 @@ export interface LowcodeDesignDetailResDto {
    */
   listSchema: object;
   /**
+   * 页面接口配置（命名接口与脚本）
+   */
+  apiConfig?: object | null;
+  /**
    * 版本号
    */
   version: number;
@@ -6652,9 +6664,9 @@ declare global {
        *   title?: string
        *   // 实例状态
        *   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
-       *   // 开始时间
+       *   // 申请时间（createdAt）开始，按业务时区解析
        *   beginTime?: string
-       *   // 结束时间
+       *   // 申请时间（createdAt）结束，按业务时区解析
        *   endTime?: string
        * }
        * ```
@@ -6727,9 +6739,9 @@ declare global {
        *   pageSize: number
        *   // 标题
        *   title?: string
-       *   // 开始时间
+       *   // 申请时间（createdAt）开始，按业务时区解析
        *   beginTime?: string
-       *   // 结束时间
+       *   // 申请时间（createdAt）结束，按业务时区解析
        *   endTime?: string
        * }
        * ```
@@ -6838,9 +6850,9 @@ declare global {
        *   pageSize: number
        *   // 标题
        *   title?: string
-       *   // 开始时间
+       *   // 申请时间（createdAt）开始，按业务时区解析
        *   beginTime?: string
-       *   // 结束时间
+       *   // 申请时间（createdAt）结束，按业务时区解析
        *   endTime?: string
        * }
        * ```
@@ -6929,9 +6941,9 @@ declare global {
        *   title?: string
        *   // 实例状态
        *   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
-       *   // 开始时间
+       *   // 申请时间（createdAt）开始，按业务时区解析
        *   beginTime?: string
-       *   // 结束时间
+       *   // 申请时间（createdAt）结束，按业务时区解析
        *   endTime?: string
        *   // 是否已读
        *   isRead?: '0' | '1'
@@ -7012,9 +7024,9 @@ declare global {
        *   title?: string
        *   // 实例状态
        *   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
-       *   // 开始时间
+       *   // 申请时间（createdAt）开始，按业务时区解析
        *   beginTime?: string
-       *   // 结束时间
+       *   // 申请时间（createdAt）结束，按业务时区解析
        *   endTime?: string
        * }
        * ```
@@ -7868,9 +7880,9 @@ declare global {
        * **RequestBody**
        * ```ts
        * type RequestBody = {
-       *   // 开始时间
+       *   // 提交时间（submittedAt）开始，按业务时区解析
        *   beginTime?: string
-       *   // 结束时间
+       *   // 提交时间（submittedAt）结束，按业务时区解析
        *   endTime?: string
        * }
        * ```
@@ -9185,6 +9197,8 @@ declare global {
        *   formSchema: object
        *   // 列表配置（vxe-design 列表设计器产出）
        *   listSchema: object
+       *   // 页面接口配置（命名接口与脚本）
+       *   apiConfig?: object
        *   // 备注
        *   remark?: string
        *   // 是否启用
@@ -9312,6 +9326,8 @@ declare global {
        *   formSchema: object
        *   // 列表配置（vxe-design 列表设计器产出）
        *   listSchema: object
+       *   // 页面接口配置（命名接口与脚本）
+       *   apiConfig?: object | null
        *   // 版本号
        *   version: number
        *   // 是否启用
@@ -9372,6 +9388,8 @@ declare global {
        *   formSchema: object
        *   // 列表配置（vxe-design 列表设计器产出）
        *   listSchema: object
+       *   // 页面接口配置（命名接口与脚本）
+       *   apiConfig?: object | null
        *   // 版本号
        *   version: number
        *   // 是否启用
@@ -9415,6 +9433,8 @@ declare global {
        *   formSchema: object
        *   // 列表配置（vxe-design 列表设计器产出）
        *   listSchema: object
+       *   // 页面接口配置（命名接口与脚本）
+       *   apiConfig?: object
        *   // 备注
        *   remark?: string
        *   // 是否启用

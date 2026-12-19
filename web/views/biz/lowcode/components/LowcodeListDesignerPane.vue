@@ -4,8 +4,8 @@
  *
  * 列表配置由右侧面板维护并同步到预览，表单字段变更时自动按新字段同步列与查询条件。
  */
-import type { ILowcodeFormSchema, ILowcodeListSchema } from '~shared/types'
-import { onBeforeUnmount, ref } from 'vue'
+import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig } from '~shared/types'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { createEmptyLowcodeListSchema, syncLowcodeListSchemaWithForm } from '~shared/utils'
 import { loadLowcodeListDesigner } from '../form-widgets'
 import { useDesignerLoader, waitForDesigner } from './designer-loader'
@@ -16,10 +16,19 @@ interface IListDesignerInstance {
   reloadConfig: (config: Partial<ILowcodeListSchema>) => Promise<unknown>
 }
 
+const props = defineProps<{
+  apiConfig?: ILowcodePageApiConfig | null
+}>()
+
 const designerRef = ref<IListDesignerInstance>()
 const { designerComp } = useDesignerLoader(loadLowcodeListDesigner)
 const listSchema = ref<ILowcodeListSchema>(createEmptyLowcodeListSchema())
 const formSchema = ref<ILowcodeFormSchema | null>(null)
+const apiOptions = computed(() => (props.apiConfig?.apis ?? []).map(api => ({
+  label: `${api.name || api.key}（${api.key}）`,
+  value: api.key,
+  name: api.name || api.key,
+})))
 
 function cloneSchema<T>(schema: T): T {
   return JSON.parse(JSON.stringify(schema)) as T
@@ -95,6 +104,7 @@ defineExpose({
     <LowcodeListSettingPanel
       v-model="listSchema"
       :form-schema="formSchema"
+      :api-options="apiOptions"
       @change="schedulePreviewSync"
     />
     <div class="lowcode-list-workspace__canvas">

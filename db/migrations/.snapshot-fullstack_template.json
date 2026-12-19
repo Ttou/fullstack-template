@@ -5620,6 +5620,23 @@
     {
       "name": "sys_lowcode_design",
       "columns": {
+        "api_config": {
+          "name": "api_config",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "create_by": {
           "name": "create_by",
           "type": "varchar(255)",

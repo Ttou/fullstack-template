@@ -19,6 +19,7 @@ defineOptions({
 
 const props = defineProps<{
   formSchema?: ILowcodeFormSchema | null
+  apiOptions?: { label: string, value: string, name?: string }[]
 }>()
 
 const emit = defineEmits<{
@@ -441,6 +442,19 @@ const TOOLBAR_TOOL_ACTIONS: IToolbarActionOption[] = [
   },
 ]
 
+const apiToolbarActions = computed<IToolbarActionOption[]>(() => (props.apiOptions ?? []).map(api => ({
+  code: `api:${api.value}`,
+  label: `${api.name || api.label}（接口）`,
+  showConfirm: false,
+  defaultButton: {
+    code: `api:${api.value}`,
+    name: api.name || api.label,
+    icon: 'ep:connection',
+    type: 'primary',
+    apiKey: api.value,
+  },
+})))
+
 const TOOLBAR_BUTTON_TYPE_LABELS: Record<string, string> = {
   '': '默认',
   'primary': '主要',
@@ -475,7 +489,11 @@ const dragOverCode = ref('')
 const selectedToolbarButton = computed(() => findToolbarButton(selectedToolbarGroup.value, selectedToolbarCode.value))
 const selectedToolbarAction = computed(() => toolbarActions(selectedToolbarGroup.value)
   .find(action => action.code === selectedToolbarCode.value))
-const availableButtonActions = computed(() => TOOLBAR_ACTIONS.filter(action => !isToolbarEnabled('buttons', action.code)))
+const availableButtonActions = computed(() => [
+  ...TOOLBAR_ACTIONS,
+  ...apiToolbarActions.value,
+]
+  .filter(action => !isToolbarEnabled('buttons', action.code)))
 const availableToolActions = computed(() => TOOLBAR_TOOL_ACTIONS.filter(action => !isToolbarEnabled('tools', action.code)))
 
 watch(activeTab, (tab) => {
@@ -516,7 +534,10 @@ function setToolbarList(group: TToolbarGroup, items: ILowcodeListToolbarButton[]
 
 function toolbarActions(group: TToolbarGroup): IToolbarActionOption[] {
   return group === 'buttons'
-    ? TOOLBAR_ACTIONS
+    ? [
+        ...TOOLBAR_ACTIONS,
+        ...apiToolbarActions.value,
+      ]
     : TOOLBAR_TOOL_ACTIONS
 }
 
@@ -993,7 +1014,7 @@ function handleToolbarDragEnd() {
         <div v-if="selectedToolbarButton" class="setting-detail">
           <div class="setting-detail__head">
             <span class="setting-detail__title">
-              {{ selectedToolbarAction?.label ?? selectedToolbarButton.code }} · {{ selectedToolbarGroup === 'tools' ? '工具属性' : '按钮属性' }}
+              {{ selectedToolbarAction?.label ?? selectedToolbarButton.name ?? selectedToolbarButton.code }} · {{ selectedToolbarGroup === 'tools' ? '工具属性' : '按钮属性' }}
             </span>
             <el-button link type="danger" size="small" @click="removeSelectedToolbarButton">
               从工具栏移除
@@ -1042,6 +1063,12 @@ function handleToolbarDragEnd() {
                     :value="item.value"
                   />
                 </el-select>
+              </div>
+            </div>
+            <div v-if="selectedToolbarButton.apiKey" class="setting-field">
+              <span class="setting-field__label">调用接口</span>
+              <div class="setting-field__control">
+                <el-input :model-value="selectedToolbarButton.apiKey" disabled />
               </div>
             </div>
             <div v-if="selectedToolbarAction?.showConfirm" class="setting-field">

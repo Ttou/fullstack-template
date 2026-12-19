@@ -49,6 +49,10 @@ export interface ILowcodeFormWidgetOptions {
   step?: number
   precision?: number
   multiple?: boolean
+  /** 选项来源：静态配置或接口获取，默认静态配置 */
+  optionsSource?: 'static' | 'api'
+  /** 选项来源为接口时引用的页面接口标识 */
+  optionsApiKey?: string
   options?: ILowcodeFormWidgetOption[]
   dateType?: 'date' | 'datetime' | 'time'
   /** 评分是否允许半星 */
@@ -109,6 +113,58 @@ export interface ILowcodeListToolbarButton {
   type?: '' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
   permissionCode?: string
   confirmText?: string
+  /** 自定义接口按钮绑定的接口标识；code 约定为 api:<apiKey> */
+  apiKey?: string
+}
+
+/** 低代码页面接口定义：请求与响应均由前端 JS 脚本转换 */
+export interface ILowcodeApiDefinition {
+  key: string
+  name: string
+  description?: string
+  requestScript: string
+  responseScript: string
+}
+
+/** 页面动作与命名接口的绑定；空表示使用内置记录接口 */
+export interface ILowcodeApiBindings {
+  listQuery?: string
+  create?: string
+  update?: string
+  remove?: string
+}
+
+/** 低代码页面接口配置 */
+export interface ILowcodePageApiConfig {
+  apis: ILowcodeApiDefinition[]
+  bindings?: ILowcodeApiBindings
+}
+
+/** 接口脚本执行上下文 */
+export interface ILowcodeApiActionContext {
+  action: 'query' | 'create' | 'update' | 'remove' | 'options' | 'toolbar'
+  apiKey: string
+  designId: string
+  designKey: string
+  page?: number
+  pageSize?: number
+  params?: Record<string, unknown>
+  formData?: Record<string, unknown>
+  row?: Record<string, unknown> | null
+  rows?: Record<string, unknown>[]
+  ids?: string[]
+  field?: string
+  widget?: Partial<ILowcodeFormWidget> | null
+  button?: ILowcodeListToolbarButton | null
+}
+
+/** 请求脚本返回的描述 */
+export interface ILowcodeApiRequestDescriptor {
+  url: string
+  method?: string
+  params?: Record<string, unknown>
+  data?: unknown
+  headers?: Record<string, string>
 }
 
 /** 列表设置（vxe-design 列表设计的 formConfig） */

@@ -23,6 +23,21 @@ const NUMBER_WIDGET_NAMES = new Set<string>([
   LOWCODE_WIDGET_NAMES.AMOUNT,
 ])
 
+const API_OPTIONS_WIDGET_NAMES = new Set<string>([
+  ...OPTION_WIDGET_NAMES,
+  LOWCODE_WIDGET_NAMES.TREE_SELECT,
+])
+
+const OPTIONS_SOURCE_OPTIONS = [
+  { label: '静态配置', value: 'static' },
+  { label: '接口获取', value: 'api' },
+]
+
+export interface ILowcodeApiOptionItem {
+  label: string
+  value: string
+}
+
 function normalizeOptions(options: ILowcodeFormWidgetOption[] | undefined): ILowcodeFormWidgetOption[] {
   return (options ?? []).map(item => ({
     label: `${item.label ?? item.value ?? ''}`,
@@ -373,6 +388,10 @@ export const LowcodeWidgetConfigPanel = defineComponent({
       type: Object as PropType<{ widget: ILowcodeFormWidget }>,
       default: () => ({}) as { widget: ILowcodeFormWidget },
     },
+    apiOptions: {
+      type: Array as PropType<ILowcodeApiOptionItem[]>,
+      default: () => [],
+    },
   },
   setup(props) {
     const Form = VxeUI.getComponent('VxeForm')
@@ -488,18 +507,50 @@ export const LowcodeWidgetConfigPanel = defineComponent({
         }))
       }
 
-      if (OPTION_WIDGET_NAMES.has(type)) {
+      const supportApiOptions = API_OPTIONS_WIDGET_NAMES.has(type)
+
+      if (supportApiOptions && !widget.options.optionsSource) {
+        widget.options.optionsSource = 'static'
+      }
+
+      const useApiOptions = supportApiOptions && widget.options.optionsSource === 'api'
+
+      if (supportApiOptions) {
+        items.push(buildFieldItem('options.optionsSource', '选项来源', {
+          name: 'ElSelect',
+          props: { placeholder: '请选择选项来源' },
+          options: OPTIONS_SOURCE_OPTIONS,
+        }))
+      }
+
+      if (useApiOptions) {
+        items.push(buildFieldItem('options.optionsApiKey', '选项接口', {
+          name: 'ElSelect',
+          props: {
+            placeholder: props.apiOptions.length > 0
+              ? '请选择接口'
+              : '请先在接口配置中新增接口',
+            clearable: true,
+            filterable: true,
+          },
+          options: props.apiOptions,
+        }))
+      }
+
+      if (OPTION_WIDGET_NAMES.has(type) && !useApiOptions) {
         items.push(buildOptionsEditor(widget))
       }
 
-      if (type === LOWCODE_WIDGET_NAMES.TREE_SELECT) {
+      if (type === LOWCODE_WIDGET_NAMES.TREE_SELECT && !useApiOptions) {
         items.push(buildTreeOptionsEditor(widget))
       }
 
-      const defaultValueItem = buildDefaultValueItem(widget)
+      if (!useApiOptions) {
+        const defaultValueItem = buildDefaultValueItem(widget)
 
-      if (defaultValueItem) {
-        items.push(defaultValueItem)
+        if (defaultValueItem) {
+          items.push(defaultValueItem)
+        }
       }
 
       return h(Form, {

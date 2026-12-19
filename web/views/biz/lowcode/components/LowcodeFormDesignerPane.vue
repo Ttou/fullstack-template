@@ -3,7 +3,7 @@
  * 低代码表单设计区：左侧表单属性面板，右侧 vxe-design 表单设计器；
  * 点击画布控件时在控件旁弹出控件属性 Popover。
  */
-import type { ILowcodeFormConfig, ILowcodeFormSchema, ILowcodeFormWidget } from '~shared/types'
+import type { ILowcodeFormConfig, ILowcodeFormSchema, ILowcodeFormWidget, ILowcodePageApiConfig } from '~shared/types'
 import { Icon } from '@iconify/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { createEmptyLowcodeFormSchema, LOWCODE_WIDGET_NAMES } from '~shared/utils'
@@ -23,6 +23,10 @@ interface IWidgetEventParams {
   $event?: Event
 }
 
+const props = defineProps<{
+  apiConfig?: ILowcodePageApiConfig | null
+}>()
+
 const CONFIGURABLE_WIDGET_NAMES = new Set<string>(Object.values(LOWCODE_WIDGET_NAMES))
 
 const designerRef = ref<IDesignerInstance>()
@@ -37,6 +41,11 @@ const isConfigurableWidget = computed(() => Boolean(activeWidget.value && CONFIG
 const widgetParams = computed(() => ({
   widget: activeWidget.value,
 }))
+const apiOptions = computed(() => (props.apiConfig?.apis ?? []).map(api => ({
+  label: `${api.name || api.key}（${api.key}）`,
+  value: api.key,
+  name: api.name || api.key,
+})))
 
 function cloneSchema<T>(schema: T): T {
   return JSON.parse(JSON.stringify(schema)) as T
@@ -248,6 +257,7 @@ defineExpose({
           v-if="isConfigurableWidget"
           :render-opts="{}"
           :render-params="widgetParams"
+          :api-options="apiOptions"
         />
         <el-empty v-else description="布局控件请在画布中直接调整" :image-size="60" />
       </div>

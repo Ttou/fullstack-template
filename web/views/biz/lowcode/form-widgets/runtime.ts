@@ -1,4 +1,4 @@
-import type { ILowcodeFormWidgetOptions } from '~shared/types'
+import type { ILowcodeFormWidgetOption, ILowcodeFormWidgetOptions } from '~shared/types'
 import {
   ElCheckbox,
   ElCheckboxGroup,
@@ -14,10 +14,11 @@ import {
   ElSwitch,
   ElTreeSelect,
 } from 'element-plus'
-import { defineAsyncComponent, h } from 'vue'
+import { computed, defineAsyncComponent, defineComponent, h, inject, onMounted, ref, watch } from 'vue'
 import { VxeUI } from 'vxe-pc-ui/es/ui'
 import { PermissionEnum } from '~shared/enums'
-import { formatLowcodeWidgetValue, getLowcodeWidgetDefaultValue, LOWCODE_LIST_ACTION_CODES, LOWCODE_WIDGET_NAMES } from '~shared/utils'
+import { formatLowcodeWidgetValue, getLowcodeWidgetDefaultValue, LOWCODE_LIST_ACTION_CODES, LOWCODE_WIDGET_NAMES, normalizeLowcodeApiOptions } from '~shared/utils'
+import { LOWCODE_API_CONTEXT_KEY } from '../api-runtime'
 import { LowcodeWidgetView } from './LowcodeWidgetView'
 
 /** 设计器左侧控件分组：基础控件 + 布局控件 */
@@ -197,6 +198,153 @@ function readNumber(value: unknown): number | undefined {
     : undefined
 }
 
+const API_OPTION_WIDGET_NAMES = new Set<string>([
+  LOWCODE_WIDGET_NAMES.SELECT,
+  LOWCODE_WIDGET_NAMES.TREE_SELECT,
+  LOWCODE_WIDGET_NAMES.RADIO,
+  LOWCODE_WIDGET_NAMES.CHECKBOX,
+])
+
+const LowcodeApiOptionsField = defineComponent({
+  name: 'LowcodeApiOptionsField',
+  props: {
+    widgetName: {
+      type: String,
+      required: true,
+    },
+    options: {
+      type: Object as () => ILowcodeFormWidgetOptions & { disabled?: boolean },
+      required: true,
+    },
+    field: {
+      type: String,
+      required: true,
+    },
+    modelValue: {
+      type: null,
+      default: undefined,
+    },
+    formData: {
+      type: Object as () => Record<string, unknown> | undefined,
+      default: undefined,
+    },
+    disabled: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  emits: ['update:modelValue'],
+  setup(props, { emit }) {
+    const apiRuntime = inject(LOWCODE_API_CONTEXT_KEY, null)
+    const remoteOptions = ref<ILowcodeFormWidgetOption[]>([])
+    const loading = ref(false)
+    const innerValue = ref<unknown>(props.modelValue)
+    let loadRequestId = 0
+    const apiKey = computed(() => props.options.optionsApiKey ?? '')
+
+    watch(() => props.modelValue, (value) => {
+      innerValue.value = value
+    })
+
+    async function loadOptions() {
+      const requestId = ++loadRequestId
+
+      if (!apiRuntime || !apiKey.value) {
+        remoteOptions.value = []
+        loading.value = false
+        return
+      }
+
+      loading.value = true
+
+      try {
+        const result = await apiRuntime.runApi(apiKey.value, {
+          action: 'options',
+          field: props.field,
+          widget: {
+            field: props.field,
+            name: props.widgetName,
+            options: props.options,
+          },
+          formData: props.formData,
+        })
+
+        if (requestId === loadRequestId) {
+          remoteOptions.value = normalizeLowcodeApiOptions(result)
+        }
+      }
+      catch {
+        if (requestId === loadRequestId) {
+          remoteOptions.value = []
+        }
+      }
+      finally {
+        if (requestId === loadRequestId) {
+          loading.value = false
+        }
+      }
+    }
+
+    onMounted(loadOptions)
+    watch(apiKey, loadOptions)
+
+    return () => {
+      const common = {
+        'modelValue': innerValue.value,
+        'onUpdate:modelValue': (next: unknown) => {
+          innerValue.value = next
+          emit('update:modelValue', next)
+        },
+        'disabled': props.disabled,
+      }
+      const list = remoteOptions.value
+
+      switch (props.widgetName) {
+        case LOWCODE_WIDGET_NAMES.SELECT:
+          return h(ElSelect as any, {
+            ...common,
+            placeholder: props.options.placeholder || '请选择',
+            multiple: props.options.multiple === true,
+            clearable: true,
+            loading: loading.value,
+          }, {
+            default: () => list.map(option => h(ElOption as any, {
+              key: String(option.value),
+              label: option.label,
+              value: option.value,
+            })),
+          })
+        case LOWCODE_WIDGET_NAMES.TREE_SELECT:
+          return h(ElTreeSelect as any, {
+            ...common,
+            placeholder: props.options.placeholder || '请选择',
+            data: list,
+            nodeKey: 'value',
+            props: { label: 'label', children: 'children' },
+            clearable: true,
+            loading: loading.value,
+          })
+        case LOWCODE_WIDGET_NAMES.RADIO:
+          return h(ElRadioGroup as any, common, {
+            default: () => list.map(option => h(ElRadio as any, {
+              key: String(option.value),
+              value: option.value,
+            }, () => option.label)),
+          })
+        case LOWCODE_WIDGET_NAMES.CHECKBOX:
+          return h(ElCheckboxGroup as any, common, {
+            default: () => list.map(option => h(ElCheckbox as any, {
+              key: String(option.value),
+              value: option.value,
+            }, () => option.label)),
+          })
+        default:
+          return null
+      }
+    }
+  },
+})
+
 function buildDateProps(options: ILowcodeFormWidgetOptions) {
   const placeholder = options.placeholder || '请选择'
 
@@ -242,6 +390,20 @@ export function createLowcodeFormItemRender(widgetName: string) {
       'modelValue': value,
       'onUpdate:modelValue': updateValue,
       disabled,
+    }
+
+    if (options.optionsSource === 'api' && API_OPTION_WIDGET_NAMES.has(widgetName)) {
+      return [
+        h(LowcodeApiOptionsField, {
+          'widgetName': widgetName,
+          'options': options,
+          'field': field,
+          'modelValue': value,
+          'onUpdate:modelValue': updateValue,
+          'formData': data,
+          'disabled': disabled,
+        }),
+      ]
     }
 
     switch (widgetName) {

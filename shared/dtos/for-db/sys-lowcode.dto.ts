@@ -1,9 +1,9 @@
 import type { SysLowcodeDesignEntity } from '~db/entities/sys-lowcode-design.entity'
 import type { SysLowcodeRecordEntity } from '~db/entities/sys-lowcode-record.entity'
 import type { IYesOrNoEnum } from '~shared/enums'
-import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodePageApiConfig } from '~shared/types'
 import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { YesOrNoEnumMap } from '~shared/enums'
 import { BaseEntityDto } from './base.dto'
 
@@ -28,6 +28,13 @@ export class SysLowcodeDesignEntityDto extends BaseEntityDto implements EntityDt
     type: Object,
   })
   listSchema!: ILowcodeListSchema
+
+  @ApiPropertyOptional({
+    description: '页面接口配置（命名接口与脚本）',
+    type: Object,
+    nullable: true,
+  })
+  apiConfig?: ILowcodePageApiConfig | null
 
   @ApiProperty({ description: '版本号' })
   version!: number

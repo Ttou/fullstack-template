@@ -1,4 +1,4 @@
-import type { ILowcodeFormSchema, ILowcodeListSchema } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig } from '~shared/types'
 import { Buffer } from 'node:buffer'
 import { BadRequestException } from '@nestjs/common'
 import { PermissionEnumValues } from '~shared/enums'
@@ -11,6 +11,7 @@ import {
   LOWCODE_LIST_TOOLBAR_BUTTON_TYPES,
   LOWCODE_LIST_TOOLBAR_TOOL_CODES,
   LOWCODE_WIDGET_NAMES,
+  validateLowcodeApiConfig,
 } from '~shared/utils'
 
 /** 单份配置最大序列化体积：避免超大设计器 JSON 写入数据库 */
@@ -129,8 +130,17 @@ function validateToolbarItems(
   const codes = new Set<string>()
 
   for (const item of items) {
-    if (!item || typeof item.code !== 'string' || !allowedCodes.has(item.code)) {
+    const isCustomApiAction = label === '工具栏动作'
+      && typeof item?.code === 'string'
+      && item.code.startsWith('api:')
+      && item.code.length > 4
+
+    if (!item || typeof item.code !== 'string' || (!allowedCodes.has(item.code) && !isCustomApiAction)) {
       throw new BadRequestException(`不支持的${label}：${item?.code ?? ''}`)
+    }
+
+    if (item.apiKey !== undefined && typeof item.apiKey !== 'string') {
+      throw new BadRequestException(`${label}「${item.code}」的接口标识不正确`)
     }
 
     if (codes.has(item.code)) {
@@ -163,10 +173,20 @@ export function validateLowcodeFormSchema(formSchema: ILowcodeFormSchema) {
   validateFormSchema(formSchema)
 }
 
-/** 保存前校验表单 / 列表配置：结构、体积、控件类型、字段唯一性与列表字段来源 */
-export function validateLowcodeSchemas(formSchema: ILowcodeFormSchema, listSchema: ILowcodeListSchema) {
+/** 保存前校验表单 / 列表 / 接口配置：结构、体积、控件类型、字段唯一性与列表字段来源 */
+export function validateLowcodeSchemas(
+  formSchema: ILowcodeFormSchema,
+  listSchema: ILowcodeListSchema,
+  apiConfig?: ILowcodePageApiConfig | null,
+) {
   assertSchemaSize('表单配置', formSchema)
   assertSchemaSize('列表配置', listSchema)
   validateFormSchema(formSchema)
   validateListSchema(listSchema, formSchema)
+
+  const apiError = validateLowcodeApiConfig(apiConfig, formSchema, listSchema)
+
+  if (apiError) {
+    throw new BadRequestException(apiError)
+  }
 }
