@@ -4,8 +4,10 @@
  * 流程图是模板配置与运行时推进的唯一来源；节点表由服务端按图派生，不再有双向同步。
  */
 import type { IApprovalFlowGraph, IApprovalFlowNode, IApprovalFlowNodeData } from '~shared/types'
+import type { ApprovalConditionFieldKind } from '~shared/utils'
 import dagre from '@dagrejs/dagre'
 import { ApprovalMultiModeEnum } from '~shared/enums'
+import { APPROVAL_FLOW_GRAPH_VERSION } from '~shared/types'
 import { generateId, validateApprovalFlowGraph } from '~shared/utils'
 
 /** 与流程图画布上的节点卡片尺寸保持一致，供自动布局使用 */
@@ -58,7 +60,7 @@ export function createEmptyFlowGraph(): IApprovalFlowGraph {
   ]
 
   return {
-    version: 1,
+    version: APPROVAL_FLOW_GRAPH_VERSION,
     nodes,
     edges: [
       {
@@ -87,8 +89,15 @@ export function nextApprovalPosition(graph: IApprovalFlowGraph) {
 }
 
 /** 校验流程图：后端为最终权威，前端提前提示 */
-export function validateFlowGraph(graph: IApprovalFlowGraph, formFields: Set<string>): string | null {
-  return validateApprovalFlowGraph(graph, { formFields })
+export function validateFlowGraph(
+  graph: IApprovalFlowGraph,
+  formFields: Set<string>,
+  fieldKinds?: Map<string, ApprovalConditionFieldKind>,
+): string | null {
+  return validateApprovalFlowGraph(graph, {
+    formFields,
+    formFieldKinds: fieldKinds,
+  })
 }
 
 /** 自动布局：dagre 分层，从左到右 */

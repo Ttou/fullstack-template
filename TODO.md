@@ -82,18 +82,6 @@
 - **建议**：提交页根据当前表单值用共享条件求值预判路径并只展示 / 校验生效的自选节点，或在服务端校验阶段明确提示未使用的选择。
 - **预期收益**：条件分支体验一致，避免无效必填和用户困惑。
 
-### AP-15 查询筛选和时间范围存在边界遗漏
-- **位置**：`server/apis/approval/instance/instance-query.service.ts:572-594`
-- **问题**：`titleAndTimeFilter` 只在 `beginTime` 存在时才构造 `createdAt` 条件，只传 `endTime` 会被静默忽略；时间边界默认依赖 dayjs 本地格式化，跨时区部署易产生一天偏移。
-- **建议**：`beginTime` / `endTime` 任一存在都应生效；统一筛选 DTO 与时间字段语义；后端显式按配置时区或 UTC 处理并补边界测试。
-- **预期收益**：筛选行为可预测，跨环境部署时统计 / 列表不偏移。
-
-### AP-16 流程图校验与条件编辑器细节不一致
-- **位置**：`shared/utils/approval-flow.ts:47`、`shared/types/approval-flow.ts:60`、`web/views/biz/approval/components/template/flow/FlowConditionEditor.vue:40-95`
-- **问题**：`APPROVAL_FLOW_GRAPH_VERSION` 定义了版本但校验未检查 `graph.version`；条件字段候选项只从 `widget.options?.options` 扁平生成，树形选择（嵌套 `children`）的选项丢失；条件编辑器未按字段类型限制运算符，用户可对开关 / 文本配置数值比较，只能在保存时报错。
-- **建议**：保存前校验 `graph.version === APPROVAL_FLOW_GRAPH_VERSION`；条件字段候选项复用共享的树形选项拍平 / 类型信息；按控件类型收窄运算符与比较值控件。
-- **预期收益**：设计期即可发现非法配置，树形字段也能正确参与条件分支。
-
 ### AP-17 归档清理的文件引用范围只覆盖审批实例
 - **位置**：`server/apis/approval/archive/approval-archive.service.ts:199-215`
 - **问题**：清理附件前只查询 `sys_approval_instance` 是否仍引用文件 id；低代码记录 `sys_lowcode_record.data` 或其他业务模块可能保存同一文件记录，归档会误删仍被引用的底层存储对象与文件记录。

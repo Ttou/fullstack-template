@@ -1,6 +1,8 @@
 import type { IApprovalFlowEdge, IApprovalFlowGraph, IApprovalFlowNode, IApprovalFormValue, IApprovalNodeCondition } from '../types/index.ts'
+import type { ApprovalConditionFieldKind } from './approval-condition.ts'
 import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum, ApprovalMultiModeEnum } from '../enums/index.ts'
-import { evaluateApprovalNodeCondition } from './approval-condition.ts'
+import { APPROVAL_FLOW_GRAPH_VERSION } from '../types/approval-flow.ts'
+import { evaluateApprovalNodeCondition, getApprovalConditionOperators } from './approval-condition.ts'
 
 /** 画布节点 / 边上限：超过说明模板拆分不合理，保存时直接拦截 */
 const MAX_FLOW_NODES = 201
@@ -14,6 +16,8 @@ const NODE_TYPES: string[] = ['start', 'approval', 'cc', 'end']
 export interface IApprovalFlowValidationOptions {
   /** 当前表单里的字段名集合；不传时跳过条件字段存在性校验 */
   formFields?: Set<string>
+  /** 条件字段类型映射：用于校验运算符与字段类型是否匹配 */
+  formFieldKinds?: Map<string, ApprovalConditionFieldKind>
 }
 
 /** 图索引：节点表 + 按源分组的出边 */
@@ -54,6 +58,10 @@ export function validateApprovalFlowGraph(
 
   if (!Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) {
     return '流程图结构不正确'
+  }
+
+  if (graph.version !== APPROVAL_FLOW_GRAPH_VERSION) {
+    return `流程图版本不正确，请重新保存模板（当前支持版本 ${APPROVAL_FLOW_GRAPH_VERSION}）`
   }
 
   if (graph.nodes.length === 0) {
@@ -244,7 +252,11 @@ export function validateApprovalFlowGraph(
 
       const target = nodeMap.get(edge.target)
       const edgeLabel = `连线「${node.data.name.trim() || node.id} → ${target?.data.name.trim() || edge.target}」`
-      const conditionError = validateCondition(edge.data?.condition, edgeLabel, options.formFields)
+      const condition = edge.data?.condition
+      const fieldKind = condition?.field
+        ? options.formFieldKinds?.get(condition.field)
+        : undefined
+      const conditionError = validateCondition(condition, edgeLabel, options.formFields, fieldKind)
 
       if (conditionError) {
         return conditionError
@@ -342,6 +354,7 @@ function validateCondition(
   condition: IApprovalNodeCondition | null | undefined,
   label: string,
   formFields?: Set<string>,
+  fieldKind?: ApprovalConditionFieldKind,
 ): string | null {
   if (!condition) {
     return null
@@ -357,6 +370,10 @@ function validateCondition(
 
   if (!condition.operator || !ApprovalConditionOperatorEnum.values.includes(condition.operator)) {
     return `${label}的条件运算符不正确`
+  }
+
+  if (fieldKind && !getApprovalConditionOperators(fieldKind).includes(condition.operator)) {
+    return `${label}的条件运算符与字段类型不匹配`
   }
 
   const values = (Array.isArray(condition.value)
@@ -395,7 +412,7 @@ function validateCondition(
     ApprovalConditionOperatorEnum.LTE,
   ]
 
-  if (numericOperators.includes(condition.operator) && !Number.isFinite(Number(value))) {
+  if ((numericOperators.includes(condition.operator) || fieldKind === 'number') && !Number.isFinite(Number(value))) {
     return `${label}的条件比较值必须是数字`
   }
 

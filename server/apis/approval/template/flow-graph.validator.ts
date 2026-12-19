@@ -1,7 +1,7 @@
 import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeSnapshot } from '~shared/types'
 import { BadRequestException } from '@nestjs/common'
 import { ApprovalApproverTypeEnum, ApprovalMultiModeEnum } from '~shared/enums'
-import { collectApprovalNodes, flattenApprovalWidgets, validateApprovalFlowGraph } from '~shared/utils'
+import { collectApprovalNodes, flattenApprovalWidgets, getApprovalConditionFieldKind, validateApprovalFlowGraph } from '~shared/utils'
 
 /**
  * 校验流程图并归一化成节点表数据。
@@ -13,10 +13,17 @@ export function normalizeFlowGraphToNodeInputs(
   graph: IApprovalFlowGraph,
   formSchema: IApprovalFormSchema,
 ): IApprovalNodeSnapshot[] {
-  const formFields = new Set(flattenApprovalWidgets(formSchema)
-    .map(widget => widget.field)
-    .filter((field): field is string => Boolean(field)))
-  const error = validateApprovalFlowGraph(graph, { formFields })
+  const widgets = flattenApprovalWidgets(formSchema)
+    .filter(widget => Boolean(widget.field))
+  const formFields = new Set(widgets.map(widget => widget.field))
+  const formFieldKinds = new Map(widgets.map(widget => [
+    widget.field,
+    getApprovalConditionFieldKind(widget.name),
+  ]))
+  const error = validateApprovalFlowGraph(graph, {
+    formFields,
+    formFieldKinds,
+  })
 
   if (error) {
     throw new BadRequestException(error)

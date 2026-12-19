@@ -4,8 +4,124 @@
  * 条件只在提交时求值一次（表单值提交后不再变化），不满足的节点直接从快照里剔除；
  * 前后端共用同一实现，前端用于配置提示，服务端是最终判定。
  */
-import type { IApprovalFormValue, IApprovalNodeCondition } from '../types/approval.ts'
+import type { IApprovalConditionOperatorEnum } from '../enums/approval.ts'
+import type { IApprovalFormValue, IApprovalFormWidget, IApprovalNodeCondition } from '../types/approval.ts'
+import { ApprovalConditionOperatorEnum } from '../enums/approval.ts'
 import { isApprovalValueEmpty } from './approval-form.ts'
+import { LOWCODE_WIDGET_NAMES, normalizeFormWidgetName } from './form-widget-names.ts'
+import { flattenLowcodeOptions } from './lowcode-form.ts'
+
+/** 条件字段类型：决定可选运算符与比较值控件 */
+export type ApprovalConditionFieldKind = 'text' | 'number' | 'boolean' | 'choice' | 'date'
+
+const CONDITION_FIELD_KIND_MAP: Record<string, ApprovalConditionFieldKind> = {
+  [LOWCODE_WIDGET_NAMES.INPUT]: 'text',
+  [LOWCODE_WIDGET_NAMES.TEXTAREA]: 'text',
+  [LOWCODE_WIDGET_NAMES.UPLOAD]: 'text',
+  [LOWCODE_WIDGET_NAMES.IMAGE]: 'text',
+  [LOWCODE_WIDGET_NAMES.NUMBER]: 'number',
+  [LOWCODE_WIDGET_NAMES.AMOUNT]: 'number',
+  [LOWCODE_WIDGET_NAMES.RATE]: 'number',
+  [LOWCODE_WIDGET_NAMES.SLIDER]: 'number',
+  [LOWCODE_WIDGET_NAMES.SELECT]: 'choice',
+  [LOWCODE_WIDGET_NAMES.RADIO]: 'choice',
+  [LOWCODE_WIDGET_NAMES.CHECKBOX]: 'choice',
+  [LOWCODE_WIDGET_NAMES.TREE_SELECT]: 'choice',
+  [LOWCODE_WIDGET_NAMES.SWITCH]: 'boolean',
+  [LOWCODE_WIDGET_NAMES.DATE]: 'date',
+}
+
+const OPERATORS_BY_KIND: Record<ApprovalConditionFieldKind, IApprovalConditionOperatorEnum[]> = {
+  text: [
+    ApprovalConditionOperatorEnum.EQ,
+    ApprovalConditionOperatorEnum.NE,
+    ApprovalConditionOperatorEnum.IN,
+    ApprovalConditionOperatorEnum.NOT_IN,
+    ApprovalConditionOperatorEnum.EMPTY,
+    ApprovalConditionOperatorEnum.NOT_EMPTY,
+  ],
+  number: [
+    ApprovalConditionOperatorEnum.EQ,
+    ApprovalConditionOperatorEnum.NE,
+    ApprovalConditionOperatorEnum.GT,
+    ApprovalConditionOperatorEnum.GTE,
+    ApprovalConditionOperatorEnum.LT,
+    ApprovalConditionOperatorEnum.LTE,
+    ApprovalConditionOperatorEnum.EMPTY,
+    ApprovalConditionOperatorEnum.NOT_EMPTY,
+  ],
+  boolean: [
+    ApprovalConditionOperatorEnum.EQ,
+    ApprovalConditionOperatorEnum.NE,
+    ApprovalConditionOperatorEnum.EMPTY,
+    ApprovalConditionOperatorEnum.NOT_EMPTY,
+  ],
+  choice: [
+    ApprovalConditionOperatorEnum.EQ,
+    ApprovalConditionOperatorEnum.NE,
+    ApprovalConditionOperatorEnum.IN,
+    ApprovalConditionOperatorEnum.NOT_IN,
+    ApprovalConditionOperatorEnum.EMPTY,
+    ApprovalConditionOperatorEnum.NOT_EMPTY,
+  ],
+  date: [
+    ApprovalConditionOperatorEnum.EQ,
+    ApprovalConditionOperatorEnum.NE,
+    ApprovalConditionOperatorEnum.EMPTY,
+    ApprovalConditionOperatorEnum.NOT_EMPTY,
+  ],
+}
+
+const ALL_CONDITION_OPERATORS = ApprovalConditionOperatorEnum.items.map(item => item.value)
+
+/** 按控件类型识别条件字段类型，兼容历史 Approval* 控件名 */
+export function getApprovalConditionFieldKind(widgetName?: string | null): ApprovalConditionFieldKind {
+  const normalized = normalizeFormWidgetName(widgetName) || LOWCODE_WIDGET_NAMES.INPUT
+
+  return CONDITION_FIELD_KIND_MAP[normalized] ?? 'text'
+}
+
+/** 字段类型可用的条件运算符；未提供类型时返回全部运算符 */
+export function getApprovalConditionOperators(kind?: ApprovalConditionFieldKind): IApprovalConditionOperatorEnum[] {
+  return kind
+    ? OPERATORS_BY_KIND[kind]
+    : ALL_CONDITION_OPERATORS
+}
+
+/** 条件字段候选：附字段类型、日期类型与拍平后的选项 */
+export interface ApprovalConditionFieldDescriptor {
+  label: string
+  value: string
+  kind: ApprovalConditionFieldKind
+  dateType?: 'date' | 'datetime' | 'time'
+  options: Array<{ label: string, value: string }>
+}
+
+/** 根据表单控件构造条件字段候选：树形选项递归拍平，开关补齐是 / 否选项 */
+export function createApprovalConditionFieldOptions(widgets: IApprovalFormWidget[]): ApprovalConditionFieldDescriptor[] {
+  return widgets
+    .filter(widget => Boolean(widget.field))
+    .map((widget) => {
+      const kind = getApprovalConditionFieldKind(widget.name)
+      const options = kind === 'boolean'
+        ? [
+            { label: '是', value: 'true' },
+            { label: '否', value: 'false' },
+          ]
+        : flattenLowcodeOptions(widget.options?.options).map(option => ({
+            label: option.label ?? String(option.value),
+            value: String(option.value),
+          }))
+
+      return {
+        label: widget.title || widget.field,
+        value: widget.field,
+        kind,
+        dateType: widget.options?.dateType,
+        options,
+      }
+    })
+}
 
 /** 条件值统一成字符串数组，便于 in / notIn 比较 */
 function toValueList(value: string | string[] | undefined): string[] {

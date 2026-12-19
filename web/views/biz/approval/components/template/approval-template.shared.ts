@@ -1,4 +1,5 @@
 import type { IApprovalConditionOperatorEnum } from '~shared/enums'
+import type { ApprovalConditionFieldKind } from '~shared/utils'
 import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum } from '~shared/enums'
 
 /** 模板基本信息表单 */
@@ -17,10 +18,12 @@ export interface PeriodicForm {
   applicantId: string
 }
 
-/** 条件字段候选：附选项，带选项的字段用下拉选择比较值 */
+/** 条件字段候选：附字段类型与拍平后的选项，用于收窄运算符与比较值控件 */
 export interface ConditionFieldOption {
   label: string
   value: string
+  kind: ApprovalConditionFieldKind
+  dateType?: 'date' | 'datetime' | 'time'
   options: SelectOption[]
 }
 

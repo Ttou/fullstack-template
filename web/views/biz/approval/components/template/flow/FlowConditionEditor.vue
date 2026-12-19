@@ -7,7 +7,9 @@
 import type { IApprovalConditionOperatorEnum } from '~shared/enums'
 import type { IApprovalNodeCondition } from '~shared/types'
 import type { ConditionFieldOption } from '../approval-template.shared'
+import { computed } from 'vue'
 import { ApprovalConditionOperatorEnum } from '~shared/enums'
+import { getApprovalConditionOperators } from '~shared/utils'
 import {
   isMultiValueOperator,
   isNumericOperator,
@@ -23,6 +25,33 @@ const props = defineProps<{
 const emit = defineEmits<{
   update: [condition: IApprovalNodeCondition | null]
 }>()
+
+const currentFieldOption = computed(() => props.fieldOptions.find(item => item.value === props.condition?.field))
+const operatorOptions = computed(() => {
+  const allowed = getApprovalConditionOperators(currentFieldOption.value?.kind)
+
+  return ApprovalConditionOperatorEnum.items.filter(item => allowed.includes(item.value))
+})
+const datePickerType = computed(() => {
+  const dateType = currentFieldOption.value?.dateType
+
+  return dateType === 'time'
+    ? 'time'
+    : dateType === 'datetime'
+      ? 'datetime'
+      : 'date'
+})
+const dateValueFormat = computed(() => {
+  const dateType = currentFieldOption.value?.dateType
+
+  return dateType === 'time'
+    ? 'HH:mm'
+    : dateType === 'datetime'
+      ? 'YYYY-MM-DD HH:mm:ss'
+      : 'YYYY-MM-DD'
+})
+const numericValueInput = computed(() => currentFieldOption.value?.kind === 'number'
+  || isNumericOperator(props.condition?.operator ?? ''))
 
 /** 当前字段的可选值：单选 / 多选 / 下拉控件才有 */
 function conditionValueOptions(field?: string) {
@@ -155,7 +184,7 @@ function conditionTextValue() {
         @update:model-value="handleConditionOperator($event)"
       >
         <el-option
-          v-for="item in ApprovalConditionOperatorEnum.items"
+          v-for="item in operatorOptions"
           :key="item.value"
           :label="item.label"
           :value="item.value"
@@ -179,11 +208,20 @@ function conditionTextValue() {
           :value="item.value"
         />
       </el-select>
+      <el-date-picker
+        v-else-if="currentFieldOption?.kind === 'date'"
+        :model-value="conditionTextValue()"
+        :type="datePickerType"
+        :value-format="dateValueFormat"
+        :format="dateValueFormat"
+        placeholder="选择比较值"
+        @update:model-value="handleConditionValue($event)"
+      />
       <el-input
         v-else
         :model-value="conditionTextValue()"
-        :type="isNumericOperator(condition?.operator ?? '') ? 'number' : 'text'"
-        :placeholder="isNumericOperator(condition?.operator ?? '') ? '数字' : '比较值，多值用逗号分隔'"
+        :type="numericValueInput ? 'number' : 'text'"
+        :placeholder="numericValueInput ? '数字' : '比较值，多值用逗号分隔'"
         @update:model-value="handleConditionValue($event)"
       />
     </el-form-item>

@@ -4,7 +4,6 @@ import type { IApprovalTaskStatusEnum } from '~shared/enums'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
-import dayjs from 'dayjs'
 import {
   SysApprovalCcEntity,
   SysApprovalInstanceEntity,
@@ -17,6 +16,7 @@ import {
 import { ContextService } from '~server/modules/context'
 import { ApprovalApproverTypeEnum, ApprovalTaskStatusEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { ApprovalStreamService } from '../approval-stream.service'
+import { buildApprovalCreatedAtFilter, formatApprovalTime } from '../approval-time'
 import { ApprovalCandidateService } from '../candidate.service'
 import { ApprovalTemplateService } from '../template/template.service'
 
@@ -222,12 +222,12 @@ export class ApprovalInstanceQueryService {
 
     if (rest.beginTime) {
       conditions.push('i.created_at >= ?')
-      params.push(dayjs(rest.beginTime).format('YYYY-MM-DD HH:mm:ss'))
+      params.push(formatApprovalTime(rest.beginTime))
     }
 
     if (rest.endTime) {
       conditions.push('i.created_at <= ?')
-      params.push(dayjs(rest.endTime).format('YYYY-MM-DD HH:mm:ss'))
+      params.push(formatApprovalTime(rest.endTime))
     }
 
     const whereSql = conditions.join(' and ')
@@ -456,12 +456,12 @@ export class ApprovalInstanceQueryService {
 
     if (rest.beginTime) {
       conditions.push('i.created_at >= ?')
-      params.push(dayjs(rest.beginTime).format('YYYY-MM-DD HH:mm:ss'))
+      params.push(formatApprovalTime(rest.beginTime))
     }
 
     if (rest.endTime) {
       conditions.push('i.created_at <= ?')
-      params.push(dayjs(rest.endTime).format('YYYY-MM-DD HH:mm:ss'))
+      params.push(formatApprovalTime(rest.endTime))
     }
 
     const whereSql = conditions.join(' and ')
@@ -568,8 +568,10 @@ export class ApprovalInstanceQueryService {
     }
   }
 
-  /** 标题模糊 + 创建时间范围过滤，实例与任务列表共用 */
+  /** 标题模糊 + 申请时间（createdAt）范围过滤，实例与任务列表共用，开始 / 结束时间任一存在都生效 */
   private titleAndTimeFilter(rest: { title?: string, beginTime?: string, endTime?: string }) {
+    const createdAt = buildApprovalCreatedAtFilter(rest)
+
     return {
       ...(rest.title
         ? {
@@ -578,16 +580,9 @@ export class ApprovalInstanceQueryService {
             },
           }
         : {}),
-      ...(rest.beginTime
+      ...(createdAt
         ? {
-            createdAt: {
-              $gte: dayjs(rest.beginTime).toDate(),
-              ...(rest.endTime
-                ? {
-                    $lte: dayjs(rest.endTime).toDate(),
-                  }
-                : {}),
-            },
+            createdAt,
           }
         : {}),
     }

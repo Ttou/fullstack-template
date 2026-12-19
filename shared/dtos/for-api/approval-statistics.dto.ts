@@ -5,12 +5,12 @@ import { IsDateString, IsOptional } from 'class-validator'
  * 审批效率统计查询：按实例提交时间过滤
  */
 export class FindApprovalStatisticsReqDto {
-  @ApiPropertyOptional({ description: '开始时间' })
+  @ApiPropertyOptional({ description: '提交时间（submittedAt）开始，按业务时区解析' })
   @IsOptional()
   @IsDateString({}, { message: '开始时间格式不正确' })
   beginTime?: string
 
-  @ApiPropertyOptional({ description: '结束时间' })
+  @ApiPropertyOptional({ description: '提交时间（submittedAt）结束，按业务时区解析' })
   @IsOptional()
   @IsDateString({}, { message: '结束时间格式不正确' })
   endTime?: string

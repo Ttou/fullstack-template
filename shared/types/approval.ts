@@ -13,10 +13,11 @@ export interface IApprovalFormConfig {
   [key: string]: unknown
 }
 
-/** 选项控件的一项配置：label 展示，value 提交 */
+/** 选项控件的一项配置：label 展示，value 提交；树形选择通过 children 嵌套 */
 export interface IApprovalFormWidgetOption {
   label: string
   value: string | number | boolean
+  children?: IApprovalFormWidgetOption[]
 }
 
 /** 控件专属配置，按控件类型取用其中字段 */

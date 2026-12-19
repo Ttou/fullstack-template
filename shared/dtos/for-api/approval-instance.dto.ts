@@ -126,19 +126,19 @@ export class FindMyApprovalInstancePageReqDto extends PageReqDto {
   @IsEnumValues(ApprovalInstanceStatusEnumValues, { message: '实例状态不正确' })
   status?: IApprovalInstanceStatusEnum
 
-  @ApiPropertyOptional({ description: '开始时间' })
+  @ApiPropertyOptional({ description: '申请时间（createdAt）开始，按业务时区解析' })
   @IsOptional()
   @IsDateString({}, { message: '开始时间格式不正确' })
   beginTime?: string
 
-  @ApiPropertyOptional({ description: '结束时间' })
+  @ApiPropertyOptional({ description: '申请时间（createdAt）结束，按业务时区解析' })
   @IsOptional()
   @IsDateString({}, { message: '结束时间格式不正确' })
   endTime?: string
 }
 
 /**
- * 待我审批 / 我审批的分页查询：标题与时间过滤的是实例
+ * 待我审批 / 我审批的分页查询：标题与申请时间（createdAt）过滤的是实例
  */
 export class FindApprovalTaskPageReqDto extends PageReqDto {
   @ApiPropertyOptional({ description: '标题' })
@@ -146,12 +146,12 @@ export class FindApprovalTaskPageReqDto extends PageReqDto {
   @IsString()
   title?: string
 
-  @ApiPropertyOptional({ description: '开始时间' })
+  @ApiPropertyOptional({ description: '申请时间（createdAt）开始，按业务时区解析' })
   @IsOptional()
   @IsDateString({}, { message: '开始时间格式不正确' })
   beginTime?: string
 
-  @ApiPropertyOptional({ description: '结束时间' })
+  @ApiPropertyOptional({ description: '申请时间（createdAt）结束，按业务时区解析' })
   @IsOptional()
   @IsDateString({}, { message: '结束时间格式不正确' })
   endTime?: string

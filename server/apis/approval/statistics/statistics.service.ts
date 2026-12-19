@@ -2,6 +2,7 @@ import type { FindApprovalStatisticsReqDto } from '~shared/dtos'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import dayjs from 'dayjs'
+import { approvalNow, parseApprovalTime } from '../approval-time'
 
 /** 默认统计最近 90 天，避免无时间条件时全表扫描 */
 const DEFAULT_RANGE_DAYS = 90
@@ -29,10 +30,10 @@ export class ApprovalStatisticsService {
 
   async summary(dto: FindApprovalStatisticsReqDto) {
     const end = dto.endTime
-      ? dayjs(dto.endTime)
-      : dayjs()
+      ? parseApprovalTime(dto.endTime)
+      : approvalNow()
     const begin = dto.beginTime
-      ? dayjs(dto.beginTime)
+      ? parseApprovalTime(dto.beginTime)
       : end.subtract(DEFAULT_RANGE_DAYS, 'day')
 
     if (!begin.isValid() || !end.isValid() || begin.isAfter(end)) {
@@ -44,7 +45,7 @@ export class ApprovalStatisticsService {
     }
 
     const em = this.em.fork()
-    // 统一按本地时间字符串比较，避免 mysql2 把 Date 按 UTC 序列化后与 datetime 列错位
+    // 统一按业务时区格式化后的本地时间字符串比较，避免跨时区部署时与 datetime 列错位
     const params = [
       begin.format('YYYY-MM-DD HH:mm:ss'),
       end.format('YYYY-MM-DD HH:mm:ss'),

@@ -12,7 +12,7 @@ import type { BasicForm, ConditionFieldOption, PeriodicForm, SelectOption } from
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
-import { collectApprovalNodes, createEmptyApprovalFormSchema, flattenApprovalWidgets } from '~shared/utils'
+import { collectApprovalNodes, createApprovalConditionFieldOptions, createEmptyApprovalFormSchema, flattenApprovalWidgets } from '~shared/utils'
 import { useDict } from '~web/hooks'
 import { normalizeCronExpression } from './template/approval-template.shared'
 import ApprovalTemplateBasicPane from './template/ApprovalTemplateBasicPane.vue'
@@ -137,14 +137,7 @@ function readSelectedFormSchema(): IApprovalFormSchema {
 }
 
 function refreshConditionFields() {
-  conditionFieldOptions.value = flattenApprovalWidgets(readSelectedFormSchema()).map(widget => ({
-    label: widget.title || widget.field,
-    value: widget.field,
-    options: (widget.options?.options ?? []).map(option => ({
-      label: option.label ?? String(option.value),
-      value: String(option.value),
-    })),
-  }))
+  conditionFieldOptions.value = createApprovalConditionFieldOptions(flattenApprovalWidgets(readSelectedFormSchema()))
 }
 
 watch(selectedFormId, () => {
@@ -368,7 +361,8 @@ async function confirm() {
   const formFields = new Set(flattenApprovalWidgets(readSelectedFormSchema())
     .map(widget => widget.field)
     .filter((field): field is string => Boolean(field)))
-  const graphError = validateFlowGraph(flowGraph.value, formFields)
+  const fieldKinds = new Map(conditionFieldOptions.value.map(item => [item.value, item.kind]))
+  const graphError = validateFlowGraph(flowGraph.value, formFields, fieldKinds)
 
   if (graphError) {
     ElMessage.warning(graphError)
