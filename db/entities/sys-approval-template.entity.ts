@@ -1,6 +1,6 @@
 import type { Opt } from '@mikro-orm/core'
 import type { IYesOrNoEnum } from '../../shared/enums/index.ts'
-import type { IApprovalFlowGraph, IApprovalFormSchema } from '../../shared/types/index.ts'
+import type { IApprovalFlowGraph, IApprovalFormSchema, ILowcodePageApiConfig } from '../../shared/types/index.ts'
 import { Entity, Enum, Property } from '@mikro-orm/decorators/legacy'
 import { YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
@@ -38,6 +38,10 @@ export class SysApprovalTemplateEntity extends BaseEntity {
   /** 表单配置（vxe-design 设计器产出）：前端据此渲染，服务端据此二次校验 */
   @Property({ type: 'json' })
   formSchema!: IApprovalFormSchema
+
+  /** 来源表单的接口配置快照，用于发起页远程加载控件选项 */
+  @Property({ type: 'json', nullable: true })
+  apiConfig?: ILowcodePageApiConfig | null
 
   /** 流程图（流程设计器产出）：模板配置与运行态推进的唯一依据 */
   @Property({ type: 'json', nullable: true })

@@ -6,12 +6,13 @@
  * 表单配置由模板保存（设计器产出），这里只负责渲染、前端校验与取值；
  * 服务端会按同一份配置再做一次兜底校验。
  */
-import type { IApprovalFormSchema, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
+import type { IApprovalFormSchema, IApprovalFormValue, IApprovalTemplateSnapshot, ILowcodePageApiConfig } from '~shared/types'
 import type { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, SysApprovalInstanceEntityDto } from '~web/apis/globals'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
-import { computed, ref } from 'vue'
+import { computed, provide, ref } from 'vue'
 import VxeFormView from 'vxe-design/es/form-view'
 import { APPROVAL_WIDGET_NAMES, createEmptyApprovalFormSchema, flattenApprovalWidgets, generateId, LOWCODE_WIDGET_NAMES } from '~shared/utils'
+import { createLowcodeApiRuntimeContext, LOWCODE_API_CONTEXT_KEY } from '../../lowcode/api-runtime'
 import { normalizeApprovalUploadValue } from '../upload'
 
 defineOptions({
@@ -50,6 +51,12 @@ const formOptions = {
 }
 
 const template = computed(() => templates.value.find(item => item.id === selectedTemplateId.value))
+
+provide(LOWCODE_API_CONTEXT_KEY, createLowcodeApiRuntimeContext({
+  getConfig: () => template.value?.apiConfig as unknown as ILowcodePageApiConfig | null | undefined,
+  getDesignId: () => '',
+  getDesignKey: () => '',
+}))
 
 /** 当前模板里需要申请人自选审批人的节点 */
 const selfSelectNodes = computed(() => template.value?.selfSelectNodes ?? [])

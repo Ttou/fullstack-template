@@ -1,6 +1,6 @@
 import type { FilterQuery } from '@mikro-orm/mysql'
 import type { CreateApprovalTemplateReqDto, FindApprovalTemplatePageReqDto, RemoveReqDto, UpdateApprovalTemplateReqDto } from '~shared/dtos'
-import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeSnapshot, ILowcodeFormSchema } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeSnapshot, ILowcodeFormSchema, ILowcodePageApiConfig } from '~shared/types'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
@@ -169,6 +169,7 @@ export class ApprovalTemplateService {
         formId: form.formId,
         formVersion: form.formVersion,
         formSchema: form.formSchema,
+        apiConfig: form.apiConfig,
         flowGraph: dto.flowGraph,
         ccUserIds,
         remark: dto.remark ?? null,
@@ -246,6 +247,7 @@ export class ApprovalTemplateService {
         formId: form.formId,
         formVersion: form.formVersion,
         formSchema: form.formSchema,
+        apiConfig: form.apiConfig,
         flowGraph: dto.flowGraph,
         ccUserIds,
         remark: dto.remark ?? null,
@@ -376,7 +378,7 @@ export class ApprovalTemplateService {
   /** 解析模板表单：优先按所选表单 ID 读取服务端配置，兼容直接传 formSchema 的旧调用 */
   private async resolveForm(
     dto: CreateApprovalTemplateReqDto | UpdateApprovalTemplateReqDto,
-  ): Promise<{ formId: string | null, formVersion: number | null, formSchema: IApprovalFormSchema }> {
+  ): Promise<{ formId: string | null, formVersion: number | null, formSchema: IApprovalFormSchema, apiConfig: ILowcodePageApiConfig | null }> {
     if (dto.formId) {
       const form = await this.em.fork().findOne(SysLowcodeFormEntity, {
         id: dto.formId,
@@ -391,6 +393,7 @@ export class ApprovalTemplateService {
         formId: form.id,
         formVersion: form.version,
         formSchema: normalizeLowcodeFormSchema(form.formSchema) as unknown as IApprovalFormSchema,
+        apiConfig: form.apiConfig ?? null,
       }
     }
 
@@ -399,6 +402,7 @@ export class ApprovalTemplateService {
         formId: null,
         formVersion: null,
         formSchema: normalizeLowcodeFormSchema(dto.formSchema as unknown as ILowcodeFormSchema) as unknown as IApprovalFormSchema,
+        apiConfig: null,
       }
     }
 

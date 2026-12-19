@@ -34,6 +34,10 @@ export interface IApprovalFormWidgetOptions {
   multiple?: boolean
   /** 下拉 / 单选框 / 多选框的选项 */
   options?: IApprovalFormWidgetOption[]
+  /** 选项来源：静态配置或接口获取，默认静态配置 */
+  optionsSource?: 'static' | 'api'
+  /** 选项来源为接口时引用的接口标识 */
+  optionsApiKey?: string
   /** 附件最多上传数量 */
   limit?: number
   /** 日期控件类型：日期 / 日期时间 / 时间 */

@@ -2179,6 +2179,10 @@ export interface SysApprovalTemplateEntityDto {
    */
   formSchema: object;
   /**
+   * 接口配置快照（表单控件远程选项）
+   */
+  apiConfig?: object | null;
+  /**
    * 流程图（Vue Flow 设计器产出），为空时使用节点表
    */
   flowGraph: object | null;
@@ -2278,6 +2282,10 @@ export interface ApprovalAvailableTemplateDto {
    * 表单配置（vxe-design 设计器产出）
    */
   formSchema: object;
+  /**
+   * 接口配置快照（表单控件远程选项）
+   */
+  apiConfig?: object | null;
   /**
    * 流程图（Vue Flow 设计器产出），为空时使用节点表
    */
@@ -3310,6 +3318,10 @@ export interface ApprovalTemplateDetailResDto {
    * 表单配置（vxe-design 设计器产出）
    */
   formSchema: object;
+  /**
+   * 接口配置快照（表单控件远程选项）
+   */
+  apiConfig?: object | null;
   /**
    * 流程图（Vue Flow 设计器产出），为空时使用节点表
    */
@@ -6214,6 +6226,8 @@ declare global {
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）
        *   formSchema: object
+       *   // 接口配置快照（表单控件远程选项）
+       *   apiConfig?: object | null
        *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
        *   flowGraph: object | null
        *   // 抄送人用户 ID
@@ -6288,6 +6302,8 @@ declare global {
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）
        *   formSchema: object
+       *   // 接口配置快照（表单控件远程选项）
+       *   apiConfig?: object | null
        *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
        *   flowGraph: object | null
        *   // 抄送人用户 ID
@@ -6524,6 +6540,8 @@ declare global {
        *   icon: string | null
        *   // 表单配置（vxe-design 设计器产出）
        *   formSchema: object
+       *   // 接口配置快照（表单控件远程选项）
+       *   apiConfig?: object | null
        *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
        *   flowGraph: object | null
        *   // 抄送人用户 ID

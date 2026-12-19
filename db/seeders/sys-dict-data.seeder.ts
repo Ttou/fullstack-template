@@ -53,5 +53,20 @@ export class SysDictDataSeeder extends Seeder {
         isAvailable: YesOrNoEnum.YES,
       })
     }
+
+    for (const item of [
+      { dictLabel: '事假', dictValue: 'personal' },
+      { dictLabel: '病假', dictValue: 'sick' },
+      { dictLabel: '年假', dictValue: 'annual' },
+      { dictLabel: '调休', dictValue: 'compensatory' },
+      { dictLabel: '婚假', dictValue: 'marriage' },
+      { dictLabel: '产假', dictValue: 'maternity' },
+    ]) {
+      await ensureDictData(em, {
+        ...item,
+        dictType: context.leaveTypeDictType.dictType,
+        isAvailable: YesOrNoEnum.YES,
+      })
+    }
   }
 }

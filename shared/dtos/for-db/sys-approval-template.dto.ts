@@ -1,9 +1,9 @@
 import type { SysApprovalTemplateNodeEntity } from '~db/entities/sys-approval-template-node.entity'
 import type { SysApprovalTemplateEntity } from '~db/entities/sys-approval-template.entity'
 import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum, IYesOrNoEnum } from '~shared/enums'
-import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeCondition } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormSchema, IApprovalNodeCondition, ILowcodePageApiConfig } from '~shared/types'
 import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { ApprovalApproverTypeEnumValues, ApprovalMultiModeEnumValues, YesOrNoEnumMap } from '~shared/enums'
 import { BaseEntityDto } from './base.dto'
 
@@ -34,6 +34,13 @@ export class SysApprovalTemplateEntityDto extends BaseEntityDto implements Entit
     type: Object,
   })
   formSchema!: IApprovalFormSchema
+
+  @ApiPropertyOptional({
+    description: '接口配置快照（表单控件远程选项）',
+    type: Object,
+    nullable: true,
+  })
+  apiConfig?: ILowcodePageApiConfig | null
 
   @ApiProperty({
     description: '流程图（Vue Flow 设计器产出），为空时使用节点表',

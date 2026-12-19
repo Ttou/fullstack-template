@@ -1,4 +1,4 @@
-import type { IApprovalFlowGraph, IApprovalFlowNode, IApprovalFormSchema, IApprovalFormWidget, IApprovalFormWidgetOptions, IApprovalNodeCondition } from '../../shared/types/index.ts'
+import type { IApprovalFlowGraph, IApprovalFlowNode, IApprovalFormSchema, IApprovalFormWidget, IApprovalFormWidgetOptions, IApprovalNodeCondition, ILowcodePageApiConfig } from '../../shared/types/index.ts'
 import {
   ApprovalApproverTypeEnum,
   ApprovalConditionOperatorEnum,
@@ -25,6 +25,7 @@ export interface IApprovalTemplatePreset {
   icon: string
   remark: string
   formSchema: IApprovalFormSchema
+  apiConfig?: ILowcodePageApiConfig
   flowGraph: IApprovalFlowGraph
 }
 
@@ -240,6 +241,7 @@ function selectRule(
   title: string,
   options: Array<{ label: string, value: string }>,
   required = true,
+  extraOptions: Partial<IApprovalFormWidgetOptions> = {},
 ): PresetWidget {
   return createWidget(
     field,
@@ -249,6 +251,7 @@ function selectRule(
       placeholder: `请选择${title}`,
       multiple: false,
       options,
+      ...extraOptions,
     },
     required,
   )
@@ -277,6 +280,19 @@ function uploadRule(field: string, title: string, limit = 5): PresetWidget {
   }, false)
 }
 
+/** 请假类型字典选项接口 */
+const LEAVE_TYPE_API_CONFIG: ILowcodePageApiConfig = {
+  apis: [
+    {
+      key: 'leaveTypeOptions',
+      name: '请假类型选项',
+      description: '远程读取字典 leave_type',
+      requestScript: 'return { url: \'/api/system/dict/type/findByKey\', method: \'GET\', params: { dictType: \'leave_type\' } }',
+      responseScript: 'const list = Array.isArray(res) ? res : []; return list.map(item => ({ label: item.dictLabel ?? item.dictValue, value: item.dictValue }))',
+    },
+  ],
+}
+
 /**
  * 常用审批模板预置数据。
  *
@@ -298,12 +314,16 @@ export const APPROVAL_TEMPLATE_PRESETS: IApprovalTemplatePreset[] = [
         { label: '调休', value: 'compensatory' },
         { label: '婚假', value: 'marriage' },
         { label: '产假', value: 'maternity' },
-      ]),
+      ], true, {
+        optionsSource: 'api',
+        optionsApiKey: 'leaveTypeOptions',
+      }),
       dateRule('startDate', '开始日期'),
       dateRule('endDate', '结束日期'),
       numberRule('days', '请假天数', { min: 0.5, max: 365, step: 0.5 }),
       textRule('reason', '请假事由', { textarea: true, maxlength: 500 }),
     ]),
+    apiConfig: LEAVE_TYPE_API_CONFIG,
     flowGraph: buildLinearFlowGraph([
       { id: 'leave-leader', name: '直属主管审批' },
     ]),
