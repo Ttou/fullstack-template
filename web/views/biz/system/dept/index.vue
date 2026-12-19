@@ -156,6 +156,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => [
     field: 'deptName',
     title: '部门名称',
     treeNode: true,
+    minWidth: 220,
   },
   {
     field: 'deptKey',
