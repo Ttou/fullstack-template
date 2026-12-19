@@ -88,12 +88,6 @@
 - **建议**：与 AP-04 一并处理：建立统一文件引用查询或在业务写入时维护引用关系，删除前同时检查审批实例、低代码记录等 JSON 数据。
 - **预期收益**：跨模块共享文件不会被审批归档误清理。
 
-### AP-18 前端列表批量 / 单条操作缺少防重复与局部 loading
-- **位置**：`web/views/biz/approval/instance/index.vue:283-325`、`web/views/biz/approval/todo/index.vue:316-370`
-- **问题**：列表页的撤回 / 重试 / 催办与批量同意没有统一的 loading 锁，`batchApprove` 执行期间按钮仍可重复点击；异常反馈依赖全局拦截器。
-- **建议**：给列表操作增加请求级 loading / 禁用状态与 try/finally；批量接口执行时禁用按钮并保留失败明细查看。
-- **预期收益**：慢网或重复点击下不会产生并发请求与误导性状态。
-
 ### LC-12 软删除与唯一索引冲突，删除审计不完整
 - **位置**：`db/entities/sys-lowcode-design.entity.ts:15`、`db/entities/sys-lowcode-form.entity.ts:16`、`db/migrations/Migration20261218104213.ts:27`、`db/migrations/Migration20261218110538.ts:37`、`server/apis/lowcode/design/design.service.ts:178-198`
 - **问题**：`designKey` / `formKey` 是整表唯一索引，但创建 / 修改查重不区分 `isDelete`，软删除后无法重新使用同一标识；删除设计时 `nativeUpdate` 批量标记记录 `isDelete`，未维护 `updateBy` / `updatedAt` 审计字段。
