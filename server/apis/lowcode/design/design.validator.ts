@@ -9,6 +9,7 @@ import {
   LOWCODE_LIST_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_BUTTON_TYPES,
+  LOWCODE_LIST_TOOLBAR_TOOL_CODES,
   LOWCODE_WIDGET_NAMES,
 } from '~shared/utils'
 
@@ -19,6 +20,7 @@ const SUPPORTED_WIDGET_NAMES = new Set<string>(LOWCODE_ALLOWED_WIDGET_NAMES)
 const SUPPORTED_CELL_RENDER_NAMES = new Set<string>(Object.values(LOWCODE_WIDGET_NAMES))
 const SUPPORTED_ACTION_CODES = new Set<string>(Object.values(LOWCODE_LIST_ACTION_CODES))
 const SUPPORTED_TOOLBAR_CODES = new Set<string>(Object.values(LOWCODE_LIST_TOOLBAR_ACTION_CODES))
+const SUPPORTED_TOOLBAR_TOOL_CODES = new Set<string>(Object.values(LOWCODE_LIST_TOOLBAR_TOOL_CODES))
 const SUPPORTED_TOOLBAR_TYPES = new Set<string>(LOWCODE_LIST_TOOLBAR_BUTTON_TYPES)
 const SUPPORTED_PERMISSION_CODES = new Set<string>(PermissionEnumValues)
 
@@ -103,39 +105,50 @@ function validateListSchema(schema: ILowcodeListSchema, formSchema: ILowcodeForm
     }
   }
 
-  const toolbarButtons = schema.toolbarButtons
+  validateToolbarItems('工具栏动作', schema.toolbarButtons, SUPPORTED_TOOLBAR_CODES)
+  validateToolbarItems('工具栏工具', schema.toolbarTools, SUPPORTED_TOOLBAR_TOOL_CODES)
+}
 
-  if (toolbarButtons !== undefined && !Array.isArray(toolbarButtons)) {
-    throw new BadRequestException('列表工具栏配置不正确')
+function validateToolbarItems(
+  label: string,
+  items: unknown,
+  allowedCodes: Set<string>,
+) {
+  if (items === undefined) {
+    return
   }
 
-  const toolbarCodes = new Set<string>()
+  if (!Array.isArray(items)) {
+    throw new BadRequestException(`列表${label}配置不正确`)
+  }
 
-  for (const button of toolbarButtons ?? []) {
-    if (!button || typeof button.code !== 'string' || !SUPPORTED_TOOLBAR_CODES.has(button.code)) {
-      throw new BadRequestException(`不支持的工具栏动作：${button?.code ?? ''}`)
+  const codes = new Set<string>()
+
+  for (const item of items) {
+    if (!item || typeof item.code !== 'string' || !allowedCodes.has(item.code)) {
+      throw new BadRequestException(`不支持的${label}：${item?.code ?? ''}`)
     }
 
-    if (toolbarCodes.has(button.code)) {
-      throw new BadRequestException(`工具栏动作「${button.code}」重复`)
+    if (codes.has(item.code)) {
+      throw new BadRequestException(`${label}「${item.code}」重复`)
     }
 
-    toolbarCodes.add(button.code)
+    codes.add(item.code)
 
-    if (typeof button.name !== 'string' || !button.name.trim()) {
-      throw new BadRequestException(`工具栏动作「${button.code}」缺少按钮名称`)
+    if (typeof item.name !== 'string' || !item.name.trim()) {
+      throw new BadRequestException(`${label}「${item.code}」缺少名称`)
     }
 
-    if (button.type && !SUPPORTED_TOOLBAR_TYPES.has(button.type)) {
-      throw new BadRequestException(`工具栏动作「${button.code}」的按钮样式不受支持`)
+    if (item.type && !SUPPORTED_TOOLBAR_TYPES.has(item.type)) {
+      throw new BadRequestException(`${label}「${item.code}」的按钮样式不受支持`)
     }
 
-    if (button.permissionCode && !SUPPORTED_PERMISSION_CODES.has(button.permissionCode)) {
-      throw new BadRequestException(`工具栏动作「${button.code}」的权限码不存在`)
+    if (item.permissionCode && !SUPPORTED_PERMISSION_CODES.has(item.permissionCode)) {
+      throw new BadRequestException(`${label}「${item.code}」的权限码不存在`)
     }
 
-    if (button.confirmText !== undefined && typeof button.confirmText !== 'string') {
-      throw new BadRequestException(`工具栏动作「${button.code}」的确认文案不正确`)
+    if (item.confirmText !== undefined && typeof item.confirmText !== 'string') {
+      throw new BadRequestException(`${label}「${item.code}」的确认文案不正确`)
     }
   }
 }

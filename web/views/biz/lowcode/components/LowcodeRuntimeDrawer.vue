@@ -9,18 +9,21 @@ import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
 import type { IPermissionEnum } from '~shared/enums'
 import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodeListToolbarButton } from '~shared/types'
 import { Icon } from '@iconify/vue'
+import { useFullscreen } from '@vueuse/core'
 import { ElButton, ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, h, ref, watch } from 'vue'
 import VxeFormView from 'vxe-design/es/form-view'
 import { PermissionEnum } from '~shared/enums'
 import {
   createDefaultLowcodeListToolbarButtons,
+  createDefaultLowcodeListToolbarTools,
   createEmptyLowcodeFormSchema,
   createEmptyLowcodeListSchema,
   createLowcodeFormDefaultData,
   flattenLowcodeWidgets,
   LOWCODE_LIST_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_ACTION_CODES,
+  LOWCODE_LIST_TOOLBAR_TOOL_CODES,
   normalizeLowcodeFormData,
   pickLowcodeFormData,
   syncLowcodeListSchemaWithForm,
@@ -34,6 +37,8 @@ defineOptions({
 
 interface IGridInstance {
   commitProxy: (code: string, ...args: unknown[]) => Promise<unknown>
+  showColumn?: (field: string) => void
+  hideColumn?: (field: string) => void
 }
 
 interface IFormViewInstance {
@@ -79,6 +84,9 @@ const selectedRows = ref<Record<string, unknown>[]>([])
 const removingId = ref('')
 const deletingSelected = ref(false)
 const toolbarBusyCode = ref('')
+const toolbarToolBusyCode = ref('')
+const hiddenColumnFields = ref<Record<string, boolean>>({})
+const { toggle: toggleFullscreen } = useFullscreen()
 
 const searchFormData = ref<Record<string, unknown>>({})
 
@@ -108,6 +116,15 @@ const toolbarButtons = computed<ILowcodeListToolbarButton[]>(() => {
 
   return configured.filter(button => canUsePermission(button.permissionCode))
 })
+
+const toolbarTools = computed<ILowcodeListToolbarButton[]>(() => {
+  const configured = listSchema.value.toolbarTools ?? createDefaultLowcodeListToolbarTools()
+
+  return configured.filter(tool => canUsePermission(tool.permissionCode))
+})
+
+const configurableColumns = computed(() => (listSchema.value.listColumns ?? [])
+  .filter(column => column.visible !== false))
 
 const selectedIds = computed(() => selectedRows.value
   .map(row => row.id)
@@ -204,7 +221,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
     columns.push({
       field: column.field,
       title: column.title,
-      visible: column.visible !== false,
+      visible: column.visible !== false && !hiddenColumnFields.value[column.field],
       width: column.width || undefined,
       cellRender: column.cellRender,
     })
@@ -326,6 +343,49 @@ function handleSelectionChange(params: { records?: Record<string, unknown>[] }) 
 
 function refreshList() {
   return gridRef.value?.commitProxy('reload')
+}
+
+function isColumnVisible(field: string) {
+  return !hiddenColumnFields.value[field]
+}
+
+function setColumnVisible(field: string, visible: boolean) {
+  const next = {
+    ...hiddenColumnFields.value,
+  }
+
+  if (visible) {
+    delete next[field]
+    gridRef.value?.showColumn?.(field)
+  }
+  else {
+    next[field] = true
+    gridRef.value?.hideColumn?.(field)
+  }
+
+  hiddenColumnFields.value = next
+}
+
+async function handleToolbarTool(tool: ILowcodeListToolbarButton) {
+  if (toolbarToolBusyCode.value) {
+    return
+  }
+
+  if (tool.code === LOWCODE_LIST_TOOLBAR_TOOL_CODES.REFRESH) {
+    try {
+      toolbarToolBusyCode.value = tool.code
+      await refreshList()
+    }
+    catch {}
+    finally {
+      toolbarToolBusyCode.value = ''
+    }
+    return
+  }
+
+  if (tool.code === LOWCODE_LIST_TOOLBAR_TOOL_CODES.FULLSCREEN) {
+    await toggleFullscreen()
+  }
 }
 
 function openRecordDialog(row?: Record<string, unknown>) {
@@ -513,6 +573,8 @@ async function open(designId: string) {
   removingId.value = ''
   deletingSelected.value = false
   toolbarBusyCode.value = ''
+  toolbarToolBusyCode.value = ''
+  hiddenColumnFields.value = {}
 
   try {
     const detail = await Apis.LowcodeDesign.findDetail({
@@ -576,6 +638,53 @@ defineExpose({
             已选 {{ selectedIds.length }} 条
           </span>
         </el-space>
+        <el-space v-if="toolbarTools.length > 0" class="lowcode-runtime__tools">
+          <template v-for="tool in toolbarTools" :key="tool.code">
+            <el-popover
+              v-if="tool.code === LOWCODE_LIST_TOOLBAR_TOOL_CODES.COLUMN_SETTING"
+              placement="bottom-end"
+              :width="180"
+              trigger="click"
+            >
+              <template #reference>
+                <ElButton
+                  :type="tool.type || undefined"
+                  :aria-label="tool.name"
+                  :title="tool.name"
+                  circle
+                >
+                  <Icon v-if="tool.icon" :icon="tool.icon" />
+                  <span v-else>{{ tool.name }}</span>
+                </ElButton>
+              </template>
+              <div class="lowcode-runtime__column-setting">
+                <div class="lowcode-runtime__column-setting-title">
+                  显示列
+                </div>
+                <el-checkbox
+                  v-for="column in configurableColumns"
+                  :key="column.field"
+                  :model-value="isColumnVisible(column.field)"
+                  @change="(value: string | number | boolean) => setColumnVisible(column.field, Boolean(value))"
+                >
+                  {{ column.title || column.field }}
+                </el-checkbox>
+              </div>
+            </el-popover>
+            <ElButton
+              v-else
+              :type="tool.type || undefined"
+              :aria-label="tool.name"
+              :title="tool.name"
+              circle
+              :loading="toolbarToolBusyCode === tool.code"
+              @click="handleToolbarTool(tool)"
+            >
+              <Icon v-if="tool.icon" :icon="tool.icon" />
+              <span v-else>{{ tool.name }}</span>
+            </ElButton>
+          </template>
+        </el-space>
       </div>
       <div class="lowcode-runtime__list">
         <vxe-grid
@@ -627,7 +736,30 @@ defineExpose({
 
 .lowcode-runtime__toolbar {
   display: flex;
-  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lowcode-runtime__tools {
+  margin-left: auto;
+}
+
+.lowcode-runtime__column-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lowcode-runtime__column-setting-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--el-text-color-secondary);
+}
+
+.lowcode-runtime__column-setting :deep(.el-checkbox) {
+  margin-right: 0;
 }
 
 .lowcode-runtime__selection {

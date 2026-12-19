@@ -30,6 +30,13 @@ export const LOWCODE_LIST_TOOLBAR_ACTION_CODES = {
   REFRESH: 'refresh',
 } as const
 
+/** 顶部工具栏右侧内置工具码白名单 */
+export const LOWCODE_LIST_TOOLBAR_TOOL_CODES = {
+  REFRESH: 'refresh',
+  FULLSCREEN: 'fullscreen',
+  COLUMN_SETTING: 'columnSetting',
+} as const
+
 export const LOWCODE_LIST_TOOLBAR_BUTTON_TYPES = [
   '',
   'primary',
@@ -92,6 +99,29 @@ export function createDefaultLowcodeListToolbarButtons(): ILowcodeListToolbarBut
   ]
 }
 
+export function createDefaultLowcodeListToolbarTools(): ILowcodeListToolbarButton[] {
+  return [
+    {
+      code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.REFRESH,
+      name: '刷新',
+      icon: 'ep:refresh',
+      type: '',
+    },
+    {
+      code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.FULLSCREEN,
+      name: '全屏',
+      icon: 'ep:full-screen',
+      type: '',
+    },
+    {
+      code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.COLUMN_SETTING,
+      name: '列设置',
+      icon: 'ep:setting',
+      type: '',
+    },
+  ]
+}
+
 export function createEmptyLowcodeFormSchema(): ILowcodeFormSchema {
   return {
     formConfig: {},
@@ -139,6 +169,7 @@ export function createEmptyLowcodeListSchema(): ILowcodeListSchema {
     searchItems: [],
     listColumns: [],
     toolbarButtons: createDefaultLowcodeListToolbarButtons(),
+    toolbarTools: createDefaultLowcodeListToolbarTools(),
   }
 }
 
@@ -463,6 +494,7 @@ export function syncLowcodeListSchemaWithForm(listSchema: ILowcodeListSchema | n
     searchItems: nextSearchItems,
     listColumns: nextColumns,
     toolbarButtons: base.toolbarButtons ?? createDefaultLowcodeListToolbarButtons(),
+    toolbarTools: base.toolbarTools ?? createDefaultLowcodeListToolbarTools(),
   }
 }
 

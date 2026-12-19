@@ -8,7 +8,7 @@ import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodeListToolbarButton 
 import { Icon } from '@iconify/vue'
 import { computed, ref } from 'vue'
 import { PermissionEnum } from '~shared/enums'
-import { createDefaultLowcodeListToolbarButtons, createEmptyLowcodeListSchema, LOWCODE_LIST_TOOLBAR_ACTION_CODES, LOWCODE_LIST_TOOLBAR_BUTTON_TYPES, syncLowcodeListSchemaWithForm } from '~shared/utils'
+import { createDefaultLowcodeListToolbarButtons, createDefaultLowcodeListToolbarTools, createEmptyLowcodeListSchema, LOWCODE_LIST_TOOLBAR_ACTION_CODES, LOWCODE_LIST_TOOLBAR_BUTTON_TYPES, LOWCODE_LIST_TOOLBAR_TOOL_CODES, syncLowcodeListSchemaWithForm } from '~shared/utils'
 import { loadLowcodeListDesigner } from '../form-widgets'
 import { useDesignerLoader, waitForDesigner } from './designer-loader'
 
@@ -23,6 +23,8 @@ interface IToolbarActionOption {
   defaultButton: ILowcodeListToolbarButton
   showConfirm: boolean
 }
+
+type TToolbarGroup = 'buttons' | 'tools'
 
 const TOOLBAR_ACTIONS: IToolbarActionOption[] = [
   {
@@ -63,6 +65,42 @@ const TOOLBAR_ACTIONS: IToolbarActionOption[] = [
   },
 ]
 
+const TOOLBAR_TOOL_ACTIONS: IToolbarActionOption[] = [
+  {
+    code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.REFRESH,
+    label: '刷新',
+    showConfirm: false,
+    defaultButton: {
+      code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.REFRESH,
+      name: '刷新',
+      icon: 'ep:refresh',
+      type: '',
+    },
+  },
+  {
+    code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.FULLSCREEN,
+    label: '全屏',
+    showConfirm: false,
+    defaultButton: {
+      code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.FULLSCREEN,
+      name: '全屏',
+      icon: 'ep:full-screen',
+      type: '',
+    },
+  },
+  {
+    code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.COLUMN_SETTING,
+    label: '列设置',
+    showConfirm: false,
+    defaultButton: {
+      code: LOWCODE_LIST_TOOLBAR_TOOL_CODES.COLUMN_SETTING,
+      name: '列设置',
+      icon: 'ep:setting',
+      type: '',
+    },
+  },
+]
+
 const TOOLBAR_BUTTON_TYPE_LABELS: Record<string, string> = {
   '': '默认',
   'primary': '主要',
@@ -87,73 +125,116 @@ const TOOLBAR_PERMISSION_OPTIONS = [
 const designerRef = ref<IListDesignerInstance>()
 const { designerComp } = useDesignerLoader(loadLowcodeListDesigner)
 const toolbarButtons = ref<ILowcodeListToolbarButton[]>([])
+const toolbarTools = ref<ILowcodeListToolbarButton[]>([])
+const selectedToolbarGroup = ref<TToolbarGroup>('buttons')
 const selectedToolbarCode = ref('')
+const draggingGroup = ref<TToolbarGroup | ''>('')
 const draggingCode = ref('')
+const dragOverGroup = ref<TToolbarGroup | ''>('')
 const dragOverCode = ref('')
 
-const selectedToolbarButton = computed(() => toolbarButtons.value.find(button => button.code === selectedToolbarCode.value))
-const selectedToolbarAction = computed(() => TOOLBAR_ACTIONS.find(action => action.code === selectedToolbarCode.value))
-const availableToolbarActions = computed(() => TOOLBAR_ACTIONS.filter(action => !isToolbarEnabled(action.code)))
-const hasAvailableToolbarActions = computed(() => availableToolbarActions.value.length > 0)
+const selectedToolbarButton = computed(() => findToolbarButton(selectedToolbarGroup.value, selectedToolbarCode.value))
+const selectedToolbarAction = computed(() => toolbarActions(selectedToolbarGroup.value)
+  .find(action => action.code === selectedToolbarCode.value))
+const availableButtonActions = computed(() => TOOLBAR_ACTIONS.filter(action => !isToolbarEnabled('buttons', action.code)))
+const availableToolActions = computed(() => TOOLBAR_TOOL_ACTIONS.filter(action => !isToolbarEnabled('tools', action.code)))
 
 function cloneSchema<T>(schema: T): T {
   return JSON.parse(JSON.stringify(schema)) as T
 }
 
-function findToolbarButton(code: string): ILowcodeListToolbarButton | undefined {
-  return toolbarButtons.value.find(button => button.code === code)
+function toolbarList(group: TToolbarGroup): ILowcodeListToolbarButton[] {
+  return group === 'buttons'
+    ? toolbarButtons.value
+    : toolbarTools.value
 }
 
-function isToolbarEnabled(code: string): boolean {
-  return Boolean(findToolbarButton(code))
+function setToolbarList(group: TToolbarGroup, list: ILowcodeListToolbarButton[]) {
+  if (group === 'buttons') {
+    toolbarButtons.value = list
+  }
+  else {
+    toolbarTools.value = list
+  }
 }
 
-function selectToolbarButton(code: string) {
+function toolbarActions(group: TToolbarGroup): IToolbarActionOption[] {
+  return group === 'buttons'
+    ? TOOLBAR_ACTIONS
+    : TOOLBAR_TOOL_ACTIONS
+}
+
+function findToolbarButton(group: TToolbarGroup, code: string): ILowcodeListToolbarButton | undefined {
+  return toolbarList(group).find(button => button.code === code)
+}
+
+function isToolbarEnabled(group: TToolbarGroup, code: string): boolean {
+  return Boolean(findToolbarButton(group, code))
+}
+
+function selectToolbarButton(group: TToolbarGroup, code: string) {
+  selectedToolbarGroup.value = group
   selectedToolbarCode.value = code
 }
 
-function addToolbarButton(action: IToolbarActionOption) {
-  if (!findToolbarButton(action.code)) {
-    toolbarButtons.value = [
-      ...toolbarButtons.value,
+function addToolbarButton(group: TToolbarGroup, action: IToolbarActionOption) {
+  if (!isToolbarEnabled(group, action.code)) {
+    setToolbarList(group, [
+      ...toolbarList(group),
       cloneSchema(action.defaultButton),
-    ]
+    ])
   }
 
-  selectedToolbarCode.value = action.code
+  selectToolbarButton(group, action.code)
 }
 
-function removeToolbarButton(code: string) {
-  const index = toolbarButtons.value.findIndex(button => button.code === code)
+function removeToolbarButton(group: TToolbarGroup, code: string) {
+  const list = toolbarList(group)
+  const index = list.findIndex(button => button.code === code)
 
   if (index < 0) {
     return
   }
 
-  toolbarButtons.value = toolbarButtons.value.filter(button => button.code !== code)
+  const next = list.filter(button => button.code !== code)
+  setToolbarList(group, next)
 
-  if (selectedToolbarCode.value === code) {
-    const fallback = toolbarButtons.value[index] ?? toolbarButtons.value[index - 1]
-    selectedToolbarCode.value = fallback?.code ?? ''
+  if (selectedToolbarGroup.value === group && selectedToolbarCode.value === code) {
+    const fallback = next[index] ?? next[index - 1]
+
+    if (fallback) {
+      selectedToolbarCode.value = fallback.code
+    }
+    else {
+      const otherGroup: TToolbarGroup = group === 'buttons'
+        ? 'tools'
+        : 'buttons'
+      const otherList = toolbarList(otherGroup)
+
+      selectedToolbarGroup.value = otherList.length > 0
+        ? otherGroup
+        : group
+      selectedToolbarCode.value = otherList[0]?.code ?? ''
+    }
   }
 }
 
 function removeSelectedToolbarButton() {
   if (selectedToolbarCode.value) {
-    removeToolbarButton(selectedToolbarCode.value)
+    removeToolbarButton(selectedToolbarGroup.value, selectedToolbarCode.value)
   }
 }
 
-function handleAddToolbarCommand(command: string | number | object) {
-  const action = TOOLBAR_ACTIONS.find(item => item.code === String(command))
+function handleAddToolbarCommand(group: TToolbarGroup, command: string | number | object) {
+  const action = toolbarActions(group).find(item => item.code === String(command))
 
   if (action) {
-    addToolbarButton(action)
+    addToolbarButton(group, action)
   }
 }
 
-function updateToolbarButton(code: string, patch: Partial<ILowcodeListToolbarButton>) {
-  const target = findToolbarButton(code)
+function updateToolbarButton(group: TToolbarGroup, code: string, patch: Partial<ILowcodeListToolbarButton>) {
+  const target = findToolbarButton(group, code)
 
   if (target) {
     Object.assign(target, patch)
@@ -162,21 +243,22 @@ function updateToolbarButton(code: string, patch: Partial<ILowcodeListToolbarBut
 
 function updateSelectedToolbarButton(patch: Partial<ILowcodeListToolbarButton>) {
   if (selectedToolbarCode.value) {
-    updateToolbarButton(selectedToolbarCode.value, patch)
+    updateToolbarButton(selectedToolbarGroup.value, selectedToolbarCode.value, patch)
   }
 }
 
-function handleToolbarDragStart(event: DragEvent, code: string) {
+function handleToolbarDragStart(event: DragEvent, group: TToolbarGroup, code: string) {
+  draggingGroup.value = group
   draggingCode.value = code
 
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', code)
+    event.dataTransfer.setData('text/plain', `${group}:${code}`)
   }
 }
 
-function handleToolbarDragOver(event: DragEvent, code: string) {
-  if (!draggingCode.value || draggingCode.value === code) {
+function handleToolbarDragOver(event: DragEvent, group: TToolbarGroup, code: string) {
+  if (draggingGroup.value !== group || !draggingCode.value || draggingCode.value === code) {
     return
   }
 
@@ -186,19 +268,25 @@ function handleToolbarDragOver(event: DragEvent, code: string) {
     event.dataTransfer.dropEffect = 'move'
   }
 
+  dragOverGroup.value = group
   dragOverCode.value = code
 }
 
-function handleToolbarDrop(code: string) {
+function handleToolbarDrop(group: TToolbarGroup, code: string) {
+  const fromGroup = draggingGroup.value
   const fromCode = draggingCode.value
+  draggingGroup.value = ''
   draggingCode.value = ''
+  dragOverGroup.value = ''
   dragOverCode.value = ''
 
-  if (!fromCode || fromCode === code) {
+  if (fromGroup !== group || !fromCode || fromCode === code) {
     return
   }
 
-  const next = [...toolbarButtons.value]
+  const next = [
+    ...toolbarList(group),
+  ]
   const fromIndex = next.findIndex(button => button.code === fromCode)
   const toIndex = next.findIndex(button => button.code === code)
 
@@ -212,12 +300,14 @@ function handleToolbarDrop(code: string) {
     next.splice(toIndex, 0, moved)
   }
 
-  toolbarButtons.value = next
-  selectedToolbarCode.value = fromCode
+  setToolbarList(group, next)
+  selectToolbarButton(group, fromCode)
 }
 
 function handleToolbarDragEnd() {
+  draggingGroup.value = ''
   draggingCode.value = ''
+  dragOverGroup.value = ''
   dragOverCode.value = ''
 }
 
@@ -227,6 +317,7 @@ function getSchema(): ILowcodeListSchema {
   return cloneSchema({
     ...schema,
     toolbarButtons: toolbarButtons.value,
+    toolbarTools: toolbarTools.value,
   })
 }
 
@@ -242,9 +333,16 @@ async function setSchema(schema?: ILowcodeListSchema | null, formSchema?: ILowco
 
   const merged = syncLowcodeListSchemaWithForm(schema, formSchema)
   toolbarButtons.value = cloneSchema(merged.toolbarButtons ?? createDefaultLowcodeListToolbarButtons())
+  toolbarTools.value = cloneSchema(merged.toolbarTools ?? createDefaultLowcodeListToolbarTools())
 
-  if (!findToolbarButton(selectedToolbarCode.value)) {
-    selectedToolbarCode.value = toolbarButtons.value[0]?.code ?? ''
+  if (!findToolbarButton(selectedToolbarGroup.value, selectedToolbarCode.value)) {
+    const fallbackGroup: TToolbarGroup = toolbarButtons.value.length > 0
+      ? 'buttons'
+      : 'tools'
+    const fallbackList = toolbarList(fallbackGroup)
+
+    selectedToolbarGroup.value = fallbackGroup
+    selectedToolbarCode.value = fallbackList[0]?.code ?? ''
   }
 
   await editor.reloadConfig(merged)
@@ -264,6 +362,7 @@ async function syncFormSchema(formSchema?: ILowcodeFormSchema | null) {
   await editor.reloadConfig(syncLowcodeListSchemaWithForm({
     ...current,
     toolbarButtons: toolbarButtons.value,
+    toolbarTools: toolbarTools.value,
   }, formSchema))
 }
 
@@ -281,51 +380,77 @@ defineExpose({
   <div class="lowcode-toolbar-config">
     <div class="lowcode-toolbar-config__header">
       <div class="lowcode-toolbar-config__heading">
-        <span class="lowcode-toolbar-config__title">顶部工具栏按钮</span>
-        <span class="lowcode-toolbar-config__hint">点击按钮编辑属性，拖拽调整顺序</span>
+        <span class="lowcode-toolbar-config__title">顶部工具栏</span>
+        <span class="lowcode-toolbar-config__hint">点击编辑属性，拖拽调整同组顺序</span>
       </div>
-      <el-dropdown
-        trigger="click"
-        :disabled="!hasAvailableToolbarActions"
-        @command="handleAddToolbarCommand"
-      >
-        <el-button size="small" type="primary" plain :disabled="!hasAvailableToolbarActions">
-          <template #icon>
-            <Icon icon="ep:plus" />
+      <div class="lowcode-toolbar-config__adds">
+        <el-dropdown
+          trigger="click"
+          :disabled="availableButtonActions.length === 0"
+          @command="(command: string | number | object) => handleAddToolbarCommand('buttons', command)"
+        >
+          <el-button size="small" type="primary" plain :disabled="availableButtonActions.length === 0">
+            <template #icon>
+              <Icon icon="ep:plus" />
+            </template>
+            添加按钮
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="action in availableButtonActions"
+                :key="action.code"
+                :command="action.code"
+              >
+                {{ action.label }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
           </template>
-          添加按钮
-        </el-button>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item
-              v-for="action in availableToolbarActions"
-              :key="action.code"
-              :command="action.code"
-            >
-              {{ action.label }}
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+        </el-dropdown>
+        <el-dropdown
+          trigger="click"
+          :disabled="availableToolActions.length === 0"
+          @command="(command: string | number | object) => handleAddToolbarCommand('tools', command)"
+        >
+          <el-button size="small" plain :disabled="availableToolActions.length === 0">
+            <template #icon>
+              <Icon icon="ep:plus" />
+            </template>
+            添加工具
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="action in availableToolActions"
+                :key="action.code"
+                :command="action.code"
+              >
+                {{ action.label }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
     </div>
 
     <div class="lowcode-toolbar-config__preview">
-      <template v-if="toolbarButtons.length > 0">
+      <div class="lowcode-toolbar-config__section">
+        <span v-if="toolbarButtons.length === 0" class="lowcode-toolbar-config__empty">未添加左侧按钮</span>
         <div
           v-for="button in toolbarButtons"
           :key="button.code"
           class="lowcode-toolbar-config__item"
           :class="{
-            'is-selected': button.code === selectedToolbarCode,
-            'is-dragging': button.code === draggingCode,
-            'is-drag-over': button.code === dragOverCode,
+            'is-selected': selectedToolbarGroup === 'buttons' && button.code === selectedToolbarCode,
+            'is-dragging': draggingGroup === 'buttons' && button.code === draggingCode,
+            'is-drag-over': dragOverGroup === 'buttons' && button.code === dragOverCode,
           }"
           draggable="true"
           title="点击编辑，拖拽调整顺序"
-          @click="selectToolbarButton(button.code)"
-          @dragstart="handleToolbarDragStart($event, button.code)"
-          @dragover="handleToolbarDragOver($event, button.code)"
-          @drop.prevent="handleToolbarDrop(button.code)"
+          @click="selectToolbarButton('buttons', button.code)"
+          @dragstart="handleToolbarDragStart($event, 'buttons', button.code)"
+          @dragover="handleToolbarDragOver($event, 'buttons', button.code)"
+          @drop.prevent="handleToolbarDrop('buttons', button.code)"
           @dragend="handleToolbarDragEnd"
         >
           <el-button :type="button.type || undefined">
@@ -335,14 +460,38 @@ defineExpose({
             {{ button.name || '未命名' }}
           </el-button>
         </div>
-      </template>
-      <span v-else class="lowcode-toolbar-config__empty">工具栏暂无按钮，点击「添加按钮」添加</span>
+      </div>
+      <div class="lowcode-toolbar-config__section lowcode-toolbar-config__section--tools">
+        <span v-if="toolbarTools.length === 0" class="lowcode-toolbar-config__empty">未添加右侧工具</span>
+        <div
+          v-for="tool in toolbarTools"
+          :key="tool.code"
+          class="lowcode-toolbar-config__item"
+          :class="{
+            'is-selected': selectedToolbarGroup === 'tools' && tool.code === selectedToolbarCode,
+            'is-dragging': draggingGroup === 'tools' && tool.code === draggingCode,
+            'is-drag-over': dragOverGroup === 'tools' && tool.code === dragOverCode,
+          }"
+          draggable="true"
+          title="点击编辑，拖拽调整顺序"
+          @click="selectToolbarButton('tools', tool.code)"
+          @dragstart="handleToolbarDragStart($event, 'tools', tool.code)"
+          @dragover="handleToolbarDragOver($event, 'tools', tool.code)"
+          @drop.prevent="handleToolbarDrop('tools', tool.code)"
+          @dragend="handleToolbarDragEnd"
+        >
+          <el-button :type="tool.type || undefined" :aria-label="tool.name" circle>
+            <Icon v-if="tool.icon" :icon="tool.icon" />
+            <span v-else>{{ tool.name || '未命名' }}</span>
+          </el-button>
+        </div>
+      </div>
     </div>
 
     <div v-if="selectedToolbarButton" class="lowcode-toolbar-config__panel">
       <div class="lowcode-toolbar-config__panel-head">
         <span class="lowcode-toolbar-config__panel-title">
-          {{ selectedToolbarAction?.label ?? selectedToolbarButton.code }} · 按钮属性
+          {{ selectedToolbarAction?.label ?? selectedToolbarButton.code }} · {{ selectedToolbarGroup === 'tools' ? '工具属性' : '按钮属性' }}
         </span>
         <el-button link type="danger" size="small" @click="removeSelectedToolbarButton">
           从工具栏移除
@@ -350,10 +499,10 @@ defineExpose({
       </div>
       <div class="lowcode-toolbar-config__fields">
         <div class="lowcode-toolbar-field">
-          <span class="lowcode-toolbar-field__label">按钮名称</span>
+          <span class="lowcode-toolbar-field__label">{{ selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称' }}</span>
           <el-input
             :model-value="selectedToolbarButton.name"
-            placeholder="按钮名称"
+            :placeholder="selectedToolbarGroup === 'tools' ? '工具名称' : '按钮名称'"
             @update:model-value="(value: string) => updateSelectedToolbarButton({ name: value })"
           />
         </div>
@@ -454,16 +603,35 @@ defineExpose({
   color: var(--el-text-color-secondary);
 }
 
+.lowcode-toolbar-config__adds {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .lowcode-toolbar-config__preview {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 12px;
   align-items: center;
+  justify-content: space-between;
 
   min-height: 44px;
   padding: 6px 10px;
   border: 1px dashed var(--el-border-color);
   border-radius: 4px;
+}
+
+.lowcode-toolbar-config__section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+}
+
+.lowcode-toolbar-config__section--tools {
+  margin-left: auto;
 }
 
 .lowcode-toolbar-config__empty {

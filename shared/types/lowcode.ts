@@ -76,7 +76,7 @@ export interface ILowcodeListActionButton {
   permissionCode: string
 }
 
-/** 列表顶部工具栏按钮：内置动作码 + 可选权限码 + 删除确认文案 */
+/** 列表顶部工具栏按钮：左侧动作与右侧工具共用结构，内置动作码 + 可选权限码 + 删除确认文案 */
 export interface ILowcodeListToolbarButton {
   code: string
   name: string
@@ -127,6 +127,8 @@ export interface ILowcodeListSchema {
   formConfig: ILowcodeListSetting
   searchItems: ILowcodeListSearchItem[]
   listColumns: ILowcodeListColumn[]
-  /** 顶部工具栏按钮；未配置时按兼容默认值渲染 */
+  /** 顶部工具栏左侧按钮；未配置时按兼容默认值渲染 */
   toolbarButtons?: ILowcodeListToolbarButton[]
+  /** 顶部工具栏右侧图标工具；未配置时按兼容默认值渲染 */
+  toolbarTools?: ILowcodeListToolbarButton[]
 }
