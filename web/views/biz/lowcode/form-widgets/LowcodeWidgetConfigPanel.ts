@@ -196,7 +196,8 @@ function buildOptionValueEditor(option: ILowcodeFormWidgetOption): VNode {
       modelValue: option.value as number,
       controlsPosition: 'right',
       style: {
-        width: '130px',
+        width: '92px',
+        flexShrink: '0',
       },
       onUpdate: (value: number | undefined) => {
         option.value = typeof value === 'number' && Number.isFinite(value)
@@ -211,7 +212,8 @@ function buildOptionValueEditor(option: ILowcodeFormWidgetOption): VNode {
       'modelValue': option.value,
       'teleported': false,
       'style': {
-        width: '110px',
+        width: '84px',
+        flexShrink: '0',
       },
       'onUpdate:modelValue': (value: boolean) => {
         option.value = value === true
@@ -227,6 +229,10 @@ function buildOptionValueEditor(option: ILowcodeFormWidgetOption): VNode {
   return h(ElInput, {
     'modelValue': `${option.value ?? ''}`,
     'placeholder': '提交值',
+    'style': {
+      flex: '1',
+      minWidth: '0',
+    },
     'onUpdate:modelValue': (value: string) => {
       option.value = value
     },
@@ -261,6 +267,10 @@ function buildOptionRows(widget: ILowcodeFormWidget): VNode[] {
       h(ElInput, {
         'modelValue': option.label,
         'placeholder': '显示文本',
+        'style': {
+          flex: '1',
+          minWidth: '0',
+        },
         'onUpdate:modelValue': (value: string) => {
           option.label = value
         },
@@ -269,7 +279,8 @@ function buildOptionRows(widget: ILowcodeFormWidget): VNode[] {
         'modelValue': readOptionValueType(option),
         'teleported': false,
         'style': {
-          width: '92px',
+          width: '84px',
+          flexShrink: '0',
         },
         'onUpdate:modelValue': (value: OptionValueType) => {
           option.value = convertOptionValue(option.value, value)
@@ -393,7 +404,7 @@ const OptionsConfigField = defineComponent({
       return h(ElPopover, {
         trigger: 'click',
         placement: 'bottom-start',
-        width: 360,
+        width: 420,
         persistent: false,
       }, {
         reference: () => h(ElButton, {
