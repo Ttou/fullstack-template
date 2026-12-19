@@ -210,6 +210,10 @@ export function validateLowcodeSchemas(
   validateFormSchema(formSchema)
   validateListSchema(listSchema, formSchema)
 
+  if (dialogConfig?.type !== undefined && !['dialog', 'drawer'].includes(dialogConfig.type)) {
+    throw new BadRequestException('弹窗类型不受支持')
+  }
+
   const dialogSchema = dialogConfig?.schema
 
   if (dialogSchema?.widgetData?.length) {

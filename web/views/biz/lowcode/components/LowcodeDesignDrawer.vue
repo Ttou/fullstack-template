@@ -514,9 +514,14 @@ defineExpose({
             独立设计弹窗内容与布局，可在列表行操作或工具栏按钮中选择「打开弹窗」，字段值从行数据带入
           </div>
           <div class="lowcode-dialog-meta">
-            <span class="lowcode-dialog-meta__label">弹窗标题</span>
-            <el-input v-model="dialogConfig.title" placeholder="默认：弹窗" style="width: 200px" />
-            <span class="lowcode-dialog-meta__label">弹窗宽度</span>
+            <span class="lowcode-dialog-meta__label">容器类型</span>
+            <el-select v-model="dialogConfig.type" style="width: 110px">
+              <el-option label="弹窗" value="dialog" />
+              <el-option label="抽屉" value="drawer" />
+            </el-select>
+            <span class="lowcode-dialog-meta__label">标题</span>
+            <el-input v-model="dialogConfig.title" placeholder="默认：弹窗" style="width: 180px" />
+            <span class="lowcode-dialog-meta__label">宽度</span>
             <el-input-number
               v-model="dialogConfig.width"
               :min="320"

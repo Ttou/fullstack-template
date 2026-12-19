@@ -138,6 +138,8 @@ export interface ILowcodePageApiConfig {
 
 /** 低代码页面弹窗配置：独立设计的弹窗内容与外观 */
 export interface ILowcodePageDialogConfig {
+  /** 容器类型：弹窗或抽屉，默认弹窗 */
+  type?: 'dialog' | 'drawer'
   title?: string
   width?: number
   schema: ILowcodeFormSchema

@@ -1050,7 +1050,32 @@ watch(() => [props.designId, props.designKey], () => {
       </div>
     </template>
 
+    <el-drawer
+      v-if="dialogConfig?.type === 'drawer'"
+      v-model="designDialogVisible"
+      :title="dialogConfig?.title || '弹窗'"
+      :size="dialogConfig?.width ? `${dialogConfig.width}px` : '720px'"
+      destroy-on-close
+    >
+      <div class="lowcode-runtime__design-dialog-body">
+        <VxeFormView
+          v-if="designDialogSchema.widgetData.length > 0"
+          :key="designDialogVisible ? 'design-drawer' : 'closed'"
+          v-model="designDialogFormData"
+          :config="designDialogSchema"
+          :form-options="designDialogFormOptions"
+        />
+        <el-empty v-else description="弹窗尚未设计内容" :image-size="60" />
+      </div>
+      <template #footer>
+        <ElButton @click="designDialogVisible = false">
+          关闭
+        </ElButton>
+      </template>
+    </el-drawer>
+
     <el-dialog
+      v-else
       v-model="designDialogVisible"
       :title="dialogConfig?.title || '弹窗'"
       :width="dialogConfig?.width ? `${dialogConfig.width}px` : '720px'"
@@ -1177,5 +1202,10 @@ watch(() => [props.designId, props.designKey], () => {
 .lowcode-runtime__detail-value {
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+.lowcode-runtime__design-dialog-body {
+  height: 100%;
+  overflow: auto;
 }
 </style>
