@@ -349,6 +349,16 @@ const ROW_ACTION_OPTIONS: IRowActionOption[] = [
 ]
 
 const formConfig = computed<ILowcodeListSetting>(() => model.value?.formConfig ?? createDefaultLowcodeListFormConfig())
+const actionColumn = computed(() => model.value?.actionColumn ?? {})
+
+function updateActionColumn(patch: Partial<NonNullable<ILowcodeListSchema['actionColumn']>>) {
+  updateSchema((draft) => {
+    draft.actionColumn = {
+      ...(draft.actionColumn ?? {}),
+      ...patch,
+    }
+  })
+}
 const showSeq = computed(() => formConfig.value.showSeq !== false)
 const showCheckbox = computed(() => formConfig.value.showCheckbox ?? 'auto')
 
@@ -1083,6 +1093,51 @@ function handleToolbarDragEnd() {
           </div>
           <div class="setting-hint setting-field__hint">
             配置操作列按钮，可添加内置动作或接口按钮
+          </div>
+        </div>
+
+        <div class="setting-section">
+          <div class="setting-section__title">
+            操作列属性
+          </div>
+          <div class="setting-fields">
+            <div class="setting-field">
+              <span class="setting-field__label">列标题</span>
+              <div class="setting-field__control">
+                <el-input
+                  :model-value="actionColumn.title ?? ''"
+                  placeholder="操作"
+                  @update:model-value="(value: string) => updateActionColumn({ title: value })"
+                />
+              </div>
+            </div>
+            <div class="setting-field">
+              <span class="setting-field__label">列宽（px）</span>
+              <div class="setting-field__control">
+                <el-input-number
+                  :model-value="actionColumn.width"
+                  :min="60"
+                  :max="600"
+                  :step="10"
+                  controls-position="right"
+                  placeholder="自动"
+                  @update:model-value="(value: string | number | null | undefined) => updateActionColumn({ width: typeof value === 'number' ? value : undefined })"
+                />
+              </div>
+            </div>
+            <div class="setting-field">
+              <span class="setting-field__label">固定位置</span>
+              <div class="setting-field__control">
+                <el-select
+                  :model-value="actionColumn.fixed ?? 'right'"
+                  @update:model-value="(value: string) => updateActionColumn({ fixed: value as NonNullable<ILowcodeListSchema['actionColumn']>['fixed'] })"
+                >
+                  <el-option label="不固定" value="" />
+                  <el-option label="左侧固定" value="left" />
+                  <el-option label="右侧固定" value="right" />
+                </el-select>
+              </div>
+            </div>
           </div>
         </div>
 

@@ -206,10 +206,18 @@ export interface ILowcodeListSearchItem {
 }
 
 /** 列表配置：vxe-design ListDesignConfig */
+export interface ILowcodeListActionColumnConfig {
+  title?: string
+  width?: number
+  fixed?: '' | 'left' | 'right'
+}
+
 export interface ILowcodeListSchema {
   formConfig: ILowcodeListSetting
   searchItems: ILowcodeListSearchItem[]
   listColumns: ILowcodeListColumn[]
+  /** 操作列配置：标题 / 宽度 / 固定位置 */
+  actionColumn?: ILowcodeListActionColumnConfig
   /** 列表数据接口标识；为空时使用内置低代码记录接口 */
   dataApiKey?: string
   /** 顶部工具栏左侧按钮；未配置时按兼容默认值渲染 */

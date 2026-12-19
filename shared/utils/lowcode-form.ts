@@ -525,6 +525,7 @@ export function syncLowcodeListSchemaWithForm(listSchema: ILowcodeListSchema | n
     },
     searchItems: nextSearchItems,
     listColumns: nextColumns,
+    actionColumn: base.actionColumn,
     dataApiKey: base.dataApiKey,
     toolbarButtons: base.toolbarButtons ?? createDefaultLowcodeListToolbarButtons(),
     toolbarTools: base.toolbarTools ?? createDefaultLowcodeListToolbarTools(),

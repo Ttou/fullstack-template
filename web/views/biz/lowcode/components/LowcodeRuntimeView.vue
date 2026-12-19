@@ -348,11 +348,24 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
     .filter((button): button is IRowActionMeta => Boolean(button))
 
   if (actionButtons.length > 0) {
+    const actionColumn = schema.actionColumn ?? {}
+    const actionColumnWidth = actionColumn.width && actionColumn.width > 0
+      ? actionColumn.width
+      : undefined
+
     columns.push({
       field: '_active',
-      title: '操作',
-      fixed: 'right',
-      minWidth: Math.max(120, actionButtons.length * 64 + 32),
+      title: actionColumn.title?.trim() || '操作',
+      fixed: actionColumn.fixed === ''
+        ? undefined
+        : actionColumn.fixed || 'right',
+      align: 'center',
+      headerAlign: 'center',
+      ...(actionColumnWidth
+        ? { width: actionColumnWidth }
+        : {
+            minWidth: Math.max(120, actionButtons.length * 64 + 32),
+          }),
       slots: {
         default: ({ row }) => {
           const actionRow = row as Record<string, unknown>
