@@ -398,6 +398,10 @@ defineExpose({
           </el-form>
         </el-tab-pane>
 
+        <el-tab-pane label="接口配置" name="api">
+          <LowcodeApiConfigPanel v-model:api-config="apiConfig" />
+        </el-tab-pane>
+
         <el-tab-pane label="表单设计" name="form">
           <div class="lowcode-hint lowcode-form-source-hint">
             页面表单配置为当前页面专属；可导入「表单设计」中的全局表单作为起点，导入后独立维护，不随全局表单更新
@@ -426,10 +430,6 @@ defineExpose({
 
         <el-tab-pane label="列表设计" name="list">
           <LowcodeListDesignerPane ref="listPaneRef" :api-config="apiConfig" />
-        </el-tab-pane>
-
-        <el-tab-pane label="接口配置" name="api">
-          <LowcodeApiConfigPanel v-model:api-config="apiConfig" />
         </el-tab-pane>
       </el-tabs>
     </div>
