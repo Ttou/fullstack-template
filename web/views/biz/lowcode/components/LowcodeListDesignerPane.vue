@@ -135,6 +135,8 @@ defineExpose({
 
 .lowcode-list-workspace {
   display: flex;
+  width: 100%;
+  min-width: 0;
   gap: 12px;
   align-items: flex-start;
 }
