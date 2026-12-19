@@ -6,6 +6,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { SysApprovalTemplateEntity, SysLowcodeFormEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
+import { createEmptyLowcodePageApiConfig } from '~shared/utils'
 import { validateLowcodeFormSchema } from '../design/design.validator'
 
 /**
@@ -96,7 +97,8 @@ export class LowcodeFormService {
   }
 
   async create(dto: CreateLowcodeFormReqDto) {
-    validateLowcodeFormSchema(dto.formSchema)
+    const apiConfig = dto.apiConfig ?? createEmptyLowcodePageApiConfig()
+    validateLowcodeFormSchema(dto.formSchema, apiConfig)
 
     const duplicate = await this.em.findOne(SysLowcodeFormEntity, {
       formKey: dto.formKey,
@@ -110,6 +112,7 @@ export class LowcodeFormService {
       formKey: dto.formKey,
       formName: dto.formName,
       formSchema: dto.formSchema,
+      apiConfig,
       remark: dto.remark ?? null,
       isAvailable: dto.isAvailable === false
         ? YesOrNoEnum.NO
@@ -123,8 +126,6 @@ export class LowcodeFormService {
   }
 
   async update(dto: UpdateLowcodeFormReqDto) {
-    validateLowcodeFormSchema(dto.formSchema)
-
     const form = await this.em.findOne(SysLowcodeFormEntity, {
       id: dto.id,
       isDelete: YesOrNoEnum.NO,
@@ -133,6 +134,9 @@ export class LowcodeFormService {
     if (!form) {
       throw new NotFoundException('低代码表单不存在')
     }
+
+    const apiConfig = dto.apiConfig ?? form.apiConfig ?? createEmptyLowcodePageApiConfig()
+    validateLowcodeFormSchema(dto.formSchema, apiConfig)
 
     const duplicate = await this.em.findOne(SysLowcodeFormEntity, {
       formKey: dto.formKey,
@@ -147,6 +151,7 @@ export class LowcodeFormService {
       formKey: dto.formKey,
       formName: dto.formName,
       formSchema: dto.formSchema,
+      apiConfig,
       remark: dto.remark ?? null,
       version: form.version + 1,
       isAvailable: dto.isAvailable === false

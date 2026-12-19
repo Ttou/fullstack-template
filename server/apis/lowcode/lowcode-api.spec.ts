@@ -6,7 +6,6 @@ import {
   compileLowcodeApiScript,
   createEmptyLowcodePageApiConfig,
   createLowcodeApiContext,
-  normalizeLowcodeApiListResult,
   normalizeLowcodeApiOptions,
   validateLowcodeApiConfig,
 } from '../../../shared/utils/lowcode-api.ts'
@@ -68,9 +67,7 @@ const listSchema = {
 describe('lowcode page api config', () => {
   it('accepts valid configs and rejects broken references or scripts', () => {
     assert.equal(validateLowcodeApiConfig(null), null)
-    assert.equal(validateLowcodeApiConfig(createApiConfig({
-      bindings: { listQuery: 'userList' },
-    }), formSchema, listSchema), null)
+    assert.equal(validateLowcodeApiConfig(createApiConfig(), formSchema, listSchema), null)
 
     assert.match(validateLowcodeApiConfig(createApiConfig({
       apis: [
@@ -99,10 +96,6 @@ describe('lowcode page api config', () => {
       ],
     })) ?? '', /不能为空/)
 
-    assert.match(validateLowcodeApiConfig(createApiConfig({
-      bindings: { create: 'missing' },
-    })) ?? '', /不存在/)
-
     const missingWidgetApi = {
       ...formSchema,
       widgetData: [
@@ -128,7 +121,7 @@ describe('lowcode page api config', () => {
   it('compiles scripts into async functions and sanitizes context', async () => {
     const fn = compileLowcodeApiScript('return { url: "/api/" + ctx.designKey + "/list", page: ctx.page }', ['ctx'])
     const context = createLowcodeApiContext({
-      action: 'query',
+      action: 'toolbar',
       apiKey: 'userList',
       designId: 'd1',
       designKey: 'demo',
@@ -138,28 +131,7 @@ describe('lowcode page api config', () => {
     assert.deepEqual(await fn(context), { url: '/api/demo/list', page: 2 })
   })
 
-  it('normalizes list and option results', () => {
-    assert.deepEqual(normalizeLowcodeApiListResult([
-      { id: '1' },
-    ]), {
-      data: [
-        { id: '1' },
-      ],
-      total: 1,
-    })
-    assert.deepEqual(normalizeLowcodeApiListResult({
-      data: [
-        { id: '1' },
-      ],
-      total: 8,
-    }), {
-      data: [
-        { id: '1' },
-      ],
-      total: 8,
-    })
-    assert.throws(() => normalizeLowcodeApiListResult({ rows: [] }), /返回格式不正确/)
-
+  it('normalizes option results', () => {
     assert.deepEqual(normalizeLowcodeApiOptions({
       options: [
         { label: '启用', value: 1 },

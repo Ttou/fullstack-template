@@ -1,6 +1,6 @@
 import type { Opt } from '@mikro-orm/core'
 import type { IYesOrNoEnum } from '../../shared/enums/index.ts'
-import type { ILowcodeFormSchema } from '../../shared/types/index.ts'
+import type { ILowcodeFormSchema, ILowcodePageApiConfig } from '../../shared/types/index.ts'
 import { Entity, Enum, Property } from '@mikro-orm/decorators/legacy'
 import { YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
@@ -22,6 +22,10 @@ export class SysLowcodeFormEntity extends BaseEntity {
   /** 表单配置（vxe-design 表单设计器产出） */
   @Property({ type: 'json' })
   formSchema!: ILowcodeFormSchema
+
+  /** 表单接口配置（下拉等选项远程加载） */
+  @Property({ type: 'json', nullable: true })
+  apiConfig?: ILowcodePageApiConfig | null
 
   /** 每次保存 +1 */
   @Property({ type: 'integer', default: 1 })

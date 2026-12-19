@@ -205,6 +205,14 @@ export class CreateLowcodeFormReqDto {
   @IsObject({ message: '表单配置必须是对象' })
   formSchema!: ILowcodeFormSchema
 
+  @ApiPropertyOptional({
+    description: '表单接口配置（命名接口与脚本）',
+    type: Object,
+  })
+  @IsOptional()
+  @IsObject({ message: '接口配置必须是对象' })
+  apiConfig?: ILowcodePageApiConfig
+
   @ApiPropertyOptional({ description: '备注' })
   @IsOptional()
   @IsString()

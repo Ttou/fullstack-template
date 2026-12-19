@@ -10,19 +10,11 @@ import { flattenLowcodeWidgets } from './lowcode-form.ts'
 const API_KEY_PATTERN = /^[A-Z][\w-]{0,63}$/i
 const MAX_API_COUNT = 50
 const MAX_SCRIPT_LENGTH = 20_000
-const BINDING_KEYS = [
-  'listQuery',
-  'create',
-  'update',
-  'remove',
-] as const
-
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...args: string[]) => (...args: unknown[]) => Promise<unknown>
 
 export function createEmptyLowcodePageApiConfig(): ILowcodePageApiConfig {
   return {
     apis: [],
-    bindings: {},
   }
 }
 
@@ -53,7 +45,7 @@ function validateScript(script: unknown, argNames: string[], label: string): str
   }
 }
 
-/** 校验页面接口配置：定义、脚本语法、动作绑定与表单/工具栏引用 */
+/** 校验页面接口配置：定义、脚本语法与表单/工具栏引用 */
 export function validateLowcodeApiConfig(
   apiConfig: ILowcodePageApiConfig | null | undefined,
   formSchema?: ILowcodeFormSchema | null,
@@ -111,20 +103,6 @@ export function validateLowcodeApiConfig(
     }
   }
 
-  if (apiConfig.bindings !== undefined) {
-    if (!apiConfig.bindings || typeof apiConfig.bindings !== 'object') {
-      return '接口绑定配置格式不正确'
-    }
-
-    for (const key of BINDING_KEYS) {
-      const apiKey = apiConfig.bindings[key]
-
-      if (apiKey && !apiKeys.has(apiKey)) {
-        return `动作绑定引用的接口「${apiKey}」不存在`
-      }
-    }
-  }
-
   for (const widget of flattenLowcodeWidgets(formSchema)) {
     if (widget.options?.optionsSource !== 'api') {
       continue
@@ -154,34 +132,6 @@ export function validateLowcodeApiConfig(
 /** 从上下文构造脚本能访问的普通对象，避免把响应式代理直接暴露给脚本 */
 export function createLowcodeApiContext(context: ILowcodeApiActionContext): ILowcodeApiActionContext {
   return JSON.parse(JSON.stringify(context)) as ILowcodeApiActionContext
-}
-
-/** 归一化接口分页响应：支持数组或 { data, total } */
-export function normalizeLowcodeApiListResult(result: unknown): { data: Record<string, unknown>[], total: number } {
-  if (Array.isArray(result)) {
-    return {
-      data: result as Record<string, unknown>[],
-      total: result.length,
-    }
-  }
-
-  if (result && typeof result === 'object') {
-    const record = result as Record<string, unknown>
-    const data = record.data
-
-    if (Array.isArray(data)) {
-      const total = Number(record.total)
-
-      return {
-        data: data as Record<string, unknown>[],
-        total: Number.isFinite(total)
-          ? total
-          : data.length,
-      }
-    }
-  }
-
-  throw new Error('接口查询返回格式不正确，应返回数组或 { data, total }')
 }
 
 function normalizeOptionItem(value: unknown): ILowcodeFormWidgetOption | null {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ILowcodeApiBindings, ILowcodeApiDefinition, ILowcodePageApiConfig } from '~shared/types'
+import type { ILowcodeApiDefinition, ILowcodePageApiConfig } from '~shared/types'
 import { ElMessageBox } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { compileLowcodeApiScript, createEmptyLowcodePageApiConfig } from '~shared/utils'
@@ -15,19 +15,7 @@ const lockedKeys = ref<Set<string>>(new Set())
 
 const apis = computed(() => model.value?.apis ?? [])
 
-const apiOptions = computed(() => apis.value.map(api => ({
-  label: `${api.name || api.key}（${api.key}）`,
-  value: api.key,
-})))
-
 const selectedApi = computed(() => apis.value.find(api => api.key === selectedKey.value))
-
-const BINDING_ITEMS: { key: keyof ILowcodeApiBindings, label: string }[] = [
-  { key: 'listQuery', label: '列表查询' },
-  { key: 'create', label: '新增数据' },
-  { key: 'update', label: '编辑数据' },
-  { key: 'remove', label: '删除数据' },
-]
 
 watch(model, (config) => {
   lockedKeys.value = new Set((config?.apis ?? []).map(api => api.key))
@@ -92,7 +80,7 @@ function addApi() {
     key,
     name: `接口${config.apis.length + 1}`,
     description: '',
-    requestScript: `return {\n  url: '/api/lowcode/record/find-page',\n  method: 'GET',\n  params: ctx.params,\n  data: ctx.formData,\n}\n`,
+    requestScript: `return {\n  url: '/api/lowcode/record/findPage',\n  method: 'POST',\n  data: { designId: ctx.designId, page: 1, pageSize: 20, filters: ctx.params || {} },\n}\n`,
     responseScript: 'return res\n',
   }
 
@@ -114,18 +102,6 @@ async function removeApi(api: ILowcodeApiDefinition) {
   const config = ensureConfig()
   config.apis = config.apis.filter(item => item !== api)
 
-  if (config.bindings) {
-    const nextBindings = { ...config.bindings }
-
-    for (const item of BINDING_ITEMS) {
-      if (nextBindings[item.key] === api.key) {
-        delete nextBindings[item.key]
-      }
-    }
-
-    config.bindings = nextBindings
-  }
-
   if (selectedKey.value === api.key) {
     selectedKey.value = config.apis[0]?.key ?? ''
   }
@@ -138,28 +114,12 @@ function updateSelected(patch: Partial<ILowcodeApiDefinition>) {
     Object.assign(api, patch)
   }
 }
-
-function updateBinding(key: keyof ILowcodeApiBindings, value: string) {
-  const config = ensureConfig()
-  const nextBindings = {
-    ...(config.bindings ?? {}),
-  }
-
-  if (value) {
-    nextBindings[key] = value
-  }
-  else {
-    delete nextBindings[key]
-  }
-
-  config.bindings = nextBindings
-}
 </script>
 
 <template>
   <div class="api-config-panel">
     <div class="lowcode-hint api-config-panel__hint">
-      在页面内定义命名接口，并在下方将列表查询 / 新增 / 编辑 / 删除绑定到接口；发送脚本参数为 ctx，需返回请求配置对象；返回脚本参数为 res、ctx，返回处理后的结果
+      在此定义命名接口，供工具栏按钮与表单控件选项选择调用；发送脚本参数为 ctx，需返回请求配置对象；返回脚本参数为 res、ctx，返回处理后的结果
     </div>
 
     <div class="api-config-panel__body">
@@ -251,40 +211,13 @@ function updateBinding(key: keyof ILowcodeApiBindings, value: string) {
                   语法错误：{{ responseScriptError }}
                 </div>
                 <div class="api-config-panel__hint">
-                  可用变量：res（接口原始响应）、ctx；列表查询需返回数组或 { data, total }，选项接口需返回 [{ label, value, children? }] 或 { options: [] }，按钮接口返回字符串或 { message } 将作为提示信息
+                  可用变量：res（接口原始响应）、ctx；选项接口需返回 [{ label, value, children? }] 或 { options: [] }，按钮接口返回字符串或 { message } 将作为提示信息
                 </div>
               </div>
             </el-form-item>
           </el-form>
         </template>
         <el-empty v-else description="请选择或新增接口" :image-size="60" />
-      </div>
-    </div>
-
-    <div class="api-config-panel__bindings">
-      <div class="api-config-panel__bindings-title">
-        动作绑定
-      </div>
-      <div class="api-config-panel__bindings-grid">
-        <div v-for="item in BINDING_ITEMS" :key="item.key" class="api-config-panel__binding">
-          <span class="api-config-panel__binding-label">{{ item.label }}</span>
-          <el-select
-            :model-value="model.bindings?.[item.key] ?? ''"
-            clearable
-            placeholder="内置数据接口"
-            @update:model-value="(value: string | undefined) => updateBinding(item.key, value ?? '')"
-          >
-            <el-option
-              v-for="option in apiOptions"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
-            />
-          </el-select>
-        </div>
-      </div>
-      <div class="lowcode-hint">
-        不绑定时使用内置低代码数据接口；绑定后由页面接口脚本接管对应动作
       </div>
     </div>
   </div>
@@ -395,41 +328,5 @@ function updateBinding(key: keyof ILowcodeApiBindings, value: string) {
   margin-top: 4px;
   font-size: 12px;
   color: var(--el-color-danger);
-}
-
-.api-config-panel__bindings {
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 4px;
-  padding: 12px;
-}
-
-.api-config-panel__bindings-title {
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.api-config-panel__bindings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 24px;
-  margin-bottom: 8px;
-}
-
-.api-config-panel__binding {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.api-config-panel__binding-label {
-  width: 72px;
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
-.api-config-panel__binding .el-select {
-  flex: 1;
 }
 </style>

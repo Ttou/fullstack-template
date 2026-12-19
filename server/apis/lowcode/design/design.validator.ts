@@ -167,10 +167,19 @@ function validateToolbarItems(
   }
 }
 
-/** 保存前校验表单配置：结构、体积、控件类型、字段保留名与唯一性 */
-export function validateLowcodeFormSchema(formSchema: ILowcodeFormSchema) {
+/** 保存前校验表单配置：结构、体积、控件类型、字段保留名、唯一性与接口引用 */
+export function validateLowcodeFormSchema(
+  formSchema: ILowcodeFormSchema,
+  apiConfig?: ILowcodePageApiConfig | null,
+) {
   assertSchemaSize('表单配置', formSchema)
   validateFormSchema(formSchema)
+
+  const apiError = validateLowcodeApiConfig(apiConfig, formSchema)
+
+  if (apiError) {
+    throw new BadRequestException(apiError)
+  }
 }
 
 /** 保存前校验表单 / 列表 / 接口配置：结构、体积、控件类型、字段唯一性与列表字段来源 */

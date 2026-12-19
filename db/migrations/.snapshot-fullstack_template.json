@@ -2796,7 +2796,7 @@
       "columns": {
         "action": {
           "name": "action",
-          "type": "enum('SUBMIT','APPROVE','REJECT','CANCEL','TRANSFER','CC','ADD_SIGNER','SKIP_NODE')",
+          "type": "enum('submit','approve','reject','cancel','transfer','cc','add_signer','skip_node')",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -3465,6 +3465,23 @@
           "enumItems": [],
           "mappedType": "json"
         },
+        "form_version": {
+          "name": "form_version",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "icon": {
           "name": "icon",
           "type": "varchar(64)",
@@ -3690,23 +3707,6 @@
           "precision": null,
           "scale": null,
           "default": "1",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "form_version": {
-          "name": "form_version",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
@@ -5895,6 +5895,23 @@
     {
       "name": "sys_lowcode_form",
       "columns": {
+        "api_config": {
+          "name": "api_config",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "create_by": {
           "name": "create_by",
           "type": "varchar(255)",
@@ -6462,7 +6479,7 @@
         },
         "mail_type": {
           "name": "mail_type",
-          "type": "enum('resetpassword','usercreated','verifyemail','test','approvaltodo','approvalresult','approvalreminder')",
+          "type": "enum('resetpassword','usercreated','verifyemail','approvaltodo','approvalresult','approvalreminder','test')",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -6478,10 +6495,10 @@
             "resetPassword",
             "userCreated",
             "verifyEmail",
-            "test",
             "approvalTodo",
             "approvalResult",
-            "approvalReminder"
+            "approvalReminder",
+            "test"
           ],
           "mappedType": "enum"
         },

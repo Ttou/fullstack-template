@@ -99,6 +99,32 @@ async function loadReusableForms() {
   }
 }
 
+/** 合并导入表单携带的接口配置：同标识覆盖，其余追加 */
+function mergeImportedApiConfig(imported?: ILowcodePageApiConfig | null) {
+  if (!imported?.apis?.length) {
+    return
+  }
+
+  const importedApis = JSON.parse(JSON.stringify(imported.apis)) as ILowcodePageApiConfig['apis']
+  const merged = [...apiConfig.value.apis]
+
+  for (const api of importedApis) {
+    const index = merged.findIndex(item => item.key === api.key)
+
+    if (index >= 0) {
+      merged[index] = api
+    }
+    else {
+      merged.push(api)
+    }
+  }
+
+  apiConfig.value = {
+    ...apiConfig.value,
+    apis: merged,
+  }
+}
+
 /** 从全局表单设计导入配置：导入后作为当前页面的专属配置独立维护 */
 async function importReusableForm(formId: string) {
   if (!formId) {
@@ -128,6 +154,7 @@ async function importReusableForm(formId: string) {
   const schema = (form.formSchema ?? createEmptyLowcodeFormSchema()) as unknown as ILowcodeFormSchema
 
   await applyFormSchema(schema)
+  mergeImportedApiConfig((form as unknown as { apiConfig?: ILowcodePageApiConfig | null }).apiConfig)
   selectedReusableFormId.value = ''
   ElNotification.success({
     title: '通知',

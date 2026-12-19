@@ -1,8 +1,8 @@
 import type { SysLowcodeFormEntity } from '~db/entities/sys-lowcode-form.entity'
 import type { IYesOrNoEnum } from '~shared/enums'
-import type { ILowcodeFormSchema } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodePageApiConfig } from '~shared/types'
 import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { YesOrNoEnumMap } from '~shared/enums'
 import { BaseEntityDto } from './base.dto'
 
@@ -21,6 +21,13 @@ export class SysLowcodeFormEntityDto extends BaseEntityDto implements EntityDtoI
     type: Object,
   })
   formSchema!: ILowcodeFormSchema
+
+  @ApiPropertyOptional({
+    description: '表单接口配置（命名接口与脚本）',
+    type: Object,
+    nullable: true,
+  })
+  apiConfig?: ILowcodePageApiConfig | null
 
   @ApiProperty({ description: '版本号' })
   version!: number

@@ -715,6 +715,10 @@ export interface CreateLowcodeFormReqDto {
    */
   formSchema: object;
   /**
+   * 表单接口配置（命名接口与脚本）
+   */
+  apiConfig?: object;
+  /**
    * 备注
    */
   remark?: string;
@@ -758,6 +762,10 @@ export interface UpdateLowcodeFormReqDto {
    * 表单配置（vxe-design 表单设计器产出）
    */
   formSchema: object;
+  /**
+   * 表单接口配置（命名接口与脚本）
+   */
+  apiConfig?: object;
   /**
    * 备注
    */
@@ -2844,6 +2852,10 @@ export interface LowcodeFormDetailResDto {
    * 表单配置（vxe-design 表单设计器产出）
    */
   formSchema: object;
+  /**
+   * 表单接口配置（命名接口与脚本）
+   */
+  apiConfig?: object | null;
   /**
    * 版本号
    */
@@ -9547,6 +9559,8 @@ declare global {
        *   formName: string
        *   // 表单配置（vxe-design 表单设计器产出）
        *   formSchema: object
+       *   // 表单接口配置（命名接口与脚本）
+       *   apiConfig?: object
        *   // 备注
        *   remark?: string
        *   // 是否启用
@@ -9663,6 +9677,8 @@ declare global {
        *   formName: string
        *   // 表单配置（vxe-design 表单设计器产出）
        *   formSchema: object
+       *   // 表单接口配置（命名接口与脚本）
+       *   apiConfig?: object | null
        *   // 版本号
        *   version: number
        *   // 是否启用
@@ -9715,6 +9731,8 @@ declare global {
        *   formName: string
        *   // 表单配置（vxe-design 表单设计器产出）
        *   formSchema: object
+       *   // 表单接口配置（命名接口与脚本）
+       *   apiConfig?: object | null
        *   // 版本号
        *   version: number
        *   // 是否启用
@@ -9756,6 +9774,8 @@ declare global {
        *   formName: string
        *   // 表单配置（vxe-design 表单设计器产出）
        *   formSchema: object
+       *   // 表单接口配置（命名接口与脚本）
+       *   apiConfig?: object
        *   // 备注
        *   remark?: string
        *   // 是否启用

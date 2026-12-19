@@ -2,13 +2,14 @@
 /**
  * 低代码表单设计抽屉：基本信息 + 表单设计。
  */
-import type { ILowcodeFormSchema } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodePageApiConfig } from '~shared/types'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, reactive, ref } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
-import { createEmptyLowcodeFormSchema, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES } from '~shared/utils'
+import { createEmptyLowcodeFormSchema, createEmptyLowcodePageApiConfig, flattenLowcodeWidgets, getLowcodeFormSchemaErrors, LOWCODE_ALLOWED_WIDGET_NAMES, validateLowcodeApiConfig } from '~shared/utils'
 import { validateLowcodeWidgetConfigs } from '../form-widgets/config-validation'
 import { waitForDesigner } from './designer-loader'
+import LowcodeApiConfigPanel from './LowcodeApiConfigPanel.vue'
 import LowcodeFormDesignerPane from './LowcodeFormDesignerPane.vue'
 
 defineOptions({
@@ -34,6 +35,7 @@ const designerRef = ref<{
   getSchema: () => ILowcodeFormSchema
   setSchema: (schema?: ILowcodeFormSchema | null) => Promise<void>
 }>()
+const apiConfig = ref<ILowcodePageApiConfig>(createEmptyLowcodePageApiConfig())
 const initialSignature = ref('')
 
 const drawerTitle = computed(() => isEdit.value
@@ -68,6 +70,7 @@ function currentSignature() {
   return JSON.stringify({
     basicForm,
     formSchema: readSchema(),
+    apiConfig: apiConfig.value,
   })
 }
 
@@ -142,7 +145,13 @@ function validateForm(): string | null {
     return schemaError
   }
 
-  return validateLowcodeWidgetConfigs(schema)
+  const configError = validateLowcodeWidgetConfigs(schema)
+
+  if (configError) {
+    return configError
+  }
+
+  return validateLowcodeApiConfig(apiConfig.value, schema)
 }
 
 async function confirm() {
@@ -160,6 +169,7 @@ async function confirm() {
       formKey: basicForm.formKey.trim(),
       formName: basicForm.formName.trim(),
       formSchema: readSchema(),
+      apiConfig: apiConfig.value,
       remark: basicForm.remark.trim() || undefined,
       isAvailable: basicForm.isAvailable,
     }
@@ -202,6 +212,10 @@ async function loadDetail(formId: string) {
     isAvailable: detail.isAvailable === YesOrNoEnum.YES,
   })
 
+  const nextApiConfig = (detail as unknown as { apiConfig?: ILowcodePageApiConfig | null }).apiConfig
+  apiConfig.value = nextApiConfig
+    ? JSON.parse(JSON.stringify(nextApiConfig)) as ILowcodePageApiConfig
+    : createEmptyLowcodePageApiConfig()
   await applySchema((detail.formSchema ?? createEmptyLowcodeFormSchema()) as unknown as ILowcodeFormSchema)
 }
 
@@ -211,6 +225,7 @@ async function open(formId?: string) {
   isEdit.value = Boolean(formId)
   editId.value = formId ?? ''
   resetBasicForm()
+  apiConfig.value = createEmptyLowcodePageApiConfig()
   await applySchema(null)
 
   try {
@@ -276,8 +291,12 @@ defineExpose({
           </el-form>
         </el-tab-pane>
 
+        <el-tab-pane label="接口配置" name="api">
+          <LowcodeApiConfigPanel v-model:api-config="apiConfig" />
+        </el-tab-pane>
+
         <el-tab-pane label="表单设计" name="form">
-          <LowcodeFormDesignerPane ref="designerRef" />
+          <LowcodeFormDesignerPane ref="designerRef" :api-config="apiConfig" />
         </el-tab-pane>
       </el-tabs>
     </div>

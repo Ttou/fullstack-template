@@ -7,7 +7,7 @@ import type { VxeGridProps, VxeGridPropTypes } from 'vxe-table'
  * 列表查询 / 新增 / 编辑 / 删除全部走通用低代码数据接口，字段校验由表单配置与服务端共同完成。
  */
 import type { IPermissionEnum } from '~shared/enums'
-import type { ILowcodeApiActionContext, ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodeListToolbarButton, ILowcodePageApiConfig } from '~shared/types'
+import type { ILowcodeFormSchema, ILowcodeFormValue, ILowcodeListSchema, ILowcodeListToolbarButton, ILowcodePageApiConfig } from '~shared/types'
 import { Icon } from '@iconify/vue'
 import { useFullscreen } from '@vueuse/core'
 import { ElButton, ElMessage, ElMessageBox, ElNotification } from 'element-plus'
@@ -26,7 +26,6 @@ import {
   LOWCODE_LIST_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_ACTION_CODES,
   LOWCODE_LIST_TOOLBAR_TOOL_CODES,
-  normalizeLowcodeApiListResult,
   normalizeLowcodeFormData,
   pickLowcodeFormData,
   syncLowcodeListSchemaWithForm,
@@ -111,30 +110,6 @@ provide(LOWCODE_API_CONTEXT_KEY, createLowcodeApiRuntimeContext({
   getDesignId: () => activeDesignId.value,
   getDesignKey: () => activeDesignKey.value,
 }))
-
-type TBoundAction = 'listQuery' | 'create' | 'update' | 'remove'
-
-function getBoundApiKey(action: TBoundAction) {
-  return apiConfig.value.bindings?.[action] || ''
-}
-
-function runBoundApi(action: TBoundAction, context: Omit<ILowcodeApiActionContext, 'apiKey' | 'action' | 'designId' | 'designKey'>) {
-  const apiKey = getBoundApiKey(action)
-
-  if (!apiKey) {
-    return null
-  }
-
-  return runLowcodeApi(apiConfig.value, {
-    ...context,
-    action: action === 'listQuery'
-      ? 'query'
-      : action,
-    apiKey,
-    designId: activeDesignId.value,
-    designKey: activeDesignKey.value,
-  })
-}
 
 const formOptions = computed(() => createLowcodeFormViewOptions(formSchema.value.formConfig))
 
@@ -370,34 +345,16 @@ const gridProps = computed<VxeGridProps>(() => ({
     },
     ajax: {
       query: async ({ page, form }: { page?: { currentPage?: number, pageSize?: number }, form?: Record<string, unknown> }) => {
-        const pageNo = Number(page?.currentPage ?? defaultPageInfo.page)
-        const pageSize = Number(page?.pageSize ?? defaultPageInfo.pageSize)
-        const filters = cleanFilters(form)
-        const customResult = await runBoundApi('listQuery', {
-          page: pageNo,
-          pageSize,
-          params: filters,
-        })
-
-        selectedRows.value = []
-
-        if (customResult !== null) {
-          const normalized = normalizeLowcodeApiListResult(customResult)
-
-          return {
-            data: normalized.data,
-            total: normalized.total,
-          }
-        }
-
         const result = await Apis.LowcodeRecord.findPage({
           data: {
             designId: activeDesignId.value,
-            page: pageNo,
-            pageSize,
-            filters,
+            page: Number(page?.currentPage ?? defaultPageInfo.page),
+            pageSize: Number(page?.pageSize ?? defaultPageInfo.pageSize),
+            filters: cleanFilters(form),
           },
         })
+
+        selectedRows.value = []
 
         return {
           data: result.data.map(record => ({
@@ -503,31 +460,15 @@ async function submitRecord() {
       pickLowcodeFormData(formSchema.value, formData.value),
     )
 
-    const editing = Boolean(editingId.value)
-
-    if (editing) {
-      const customResult = await runBoundApi('update', {
-        formData: data,
-        row: { id: editingId.value },
+    if (editingId.value) {
+      await Apis.LowcodeRecord.update({
+        data: { id: editingId.value, data },
       })
-
-      if (customResult === null) {
-        await Apis.LowcodeRecord.update({
-          data: { id: editingId.value, data },
-        })
-      }
     }
     else {
-      const customResult = await runBoundApi('create', {
-        formData: data,
-        row: null,
+      await Apis.LowcodeRecord.create({
+        data: { designId: activeDesignId.value, data },
       })
-
-      if (customResult === null) {
-        await Apis.LowcodeRecord.create({
-          data: { designId: activeDesignId.value, data },
-        })
-      }
     }
 
     recordDialogVisible.value = false
@@ -563,18 +504,11 @@ async function removeRecord(row: Record<string, unknown>) {
 
   try {
     removingId.value = recordId
-    const customResult = await runBoundApi('remove', {
-      ids: [recordId],
-      rows: [row],
+    await Apis.LowcodeRecord.remove({
+      data: {
+        ids: [recordId],
+      },
     })
-
-    if (customResult === null) {
-      await Apis.LowcodeRecord.remove({
-        data: {
-          ids: [recordId],
-        },
-      })
-    }
     ElNotification.success({
       title: '通知',
       message: '删除成功',
@@ -612,16 +546,9 @@ async function removeSelectedRecords(button: ILowcodeListToolbarButton) {
 
   try {
     deletingSelected.value = true
-    const customResult = await runBoundApi('remove', {
-      ids,
-      rows: selectedRows.value,
+    await Apis.LowcodeRecord.remove({
+      data: { ids },
     })
-
-    if (customResult === null) {
-      await Apis.LowcodeRecord.remove({
-        data: { ids },
-      })
-    }
     selectedRows.value = []
     ElNotification.success({
       title: '通知',

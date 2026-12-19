@@ -126,23 +126,14 @@ export interface ILowcodeApiDefinition {
   responseScript: string
 }
 
-/** 页面动作与命名接口的绑定；空表示使用内置记录接口 */
-export interface ILowcodeApiBindings {
-  listQuery?: string
-  create?: string
-  update?: string
-  remove?: string
-}
-
 /** 低代码页面接口配置 */
 export interface ILowcodePageApiConfig {
   apis: ILowcodeApiDefinition[]
-  bindings?: ILowcodeApiBindings
 }
 
 /** 接口脚本执行上下文 */
 export interface ILowcodeApiActionContext {
-  action: 'query' | 'create' | 'update' | 'remove' | 'options' | 'toolbar'
+  action: 'options' | 'toolbar'
   apiKey: string
   designId: string
   designKey: string

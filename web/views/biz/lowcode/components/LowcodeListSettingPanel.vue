@@ -629,6 +629,33 @@ function updateSelectedToolbarButton(patch: Partial<ILowcodeListToolbarButton>) 
   }
 }
 
+function updateSelectedToolbarApiKey(value?: string) {
+  const button = selectedToolbarButton.value
+  const prevCode = selectedToolbarCode.value
+  const apiKey = value || ''
+
+  if (!button || !prevCode) {
+    return
+  }
+
+  const prevApi = props.apiOptions?.find(item => item.value === button.apiKey)
+  const nextApi = props.apiOptions?.find(item => item.value === apiKey)
+  const nextCode = apiKey
+    ? `api:${apiKey}`
+    : prevCode
+  const patch: Partial<ILowcodeListToolbarButton> = {
+    code: nextCode,
+    apiKey: apiKey || undefined,
+  }
+
+  if (nextApi && (!button.name || button.name === prevApi?.name)) {
+    patch.name = nextApi.name || nextApi.label
+  }
+
+  updateToolbarButton(selectedToolbarGroup.value, prevCode, patch)
+  selectedToolbarCode.value = nextCode
+}
+
 function handleToolbarDragStart(event: DragEvent, group: TToolbarGroup, code: string) {
   draggingGroup.value = group
   draggingCode.value = code
@@ -1065,10 +1092,23 @@ function handleToolbarDragEnd() {
                 </el-select>
               </div>
             </div>
-            <div v-if="selectedToolbarButton.apiKey" class="setting-field">
+            <div v-if="selectedToolbarButton.apiKey || selectedToolbarButton.code.startsWith('api:')" class="setting-field">
               <span class="setting-field__label">调用接口</span>
               <div class="setting-field__control">
-                <el-input :model-value="selectedToolbarButton.apiKey" disabled />
+                <el-select
+                  :model-value="selectedToolbarButton.apiKey ?? ''"
+                  clearable
+                  filterable
+                  placeholder="请选择接口"
+                  @update:model-value="(value: string | undefined) => updateSelectedToolbarApiKey(value)"
+                >
+                  <el-option
+                    v-for="item in apiOptions ?? []"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
               </div>
             </div>
             <div v-if="selectedToolbarAction?.showConfirm" class="setting-field">
