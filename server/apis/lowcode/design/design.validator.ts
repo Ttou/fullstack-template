@@ -69,6 +69,10 @@ function validateListSchema(schema: ILowcodeListSchema, formSchema: ILowcodeForm
     if (cellRenderName !== widget.name) {
       throw new BadRequestException(`列表列「${column.field}」的渲染类型与表单控件不一致`)
     }
+
+    if (column.fixed && !['left', 'right'].includes(column.fixed)) {
+      throw new BadRequestException(`列表列「${column.field}」的固定位置不受支持`)
+    }
   }
 
   for (const item of schema.searchItems) {

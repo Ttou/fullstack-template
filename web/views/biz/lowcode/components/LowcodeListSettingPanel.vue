@@ -59,6 +59,12 @@ const NON_QUERY_WIDGETS = new Set<string>([
   LOWCODE_WIDGET_NAMES.IMAGE,
 ])
 
+const COLUMN_FIXED_OPTIONS = [
+  { label: '不固定', value: '' },
+  { label: '左侧固定', value: 'left' },
+  { label: '右侧固定', value: 'right' },
+]
+
 const listColumns = computed(() => model.value?.listColumns ?? [])
 const searchItems = computed(() => model.value?.searchItems ?? [])
 
@@ -717,6 +723,9 @@ function handleToolbarDragEnd() {
                   <span class="field-row__title">{{ column.title || column.field }}</span>
                   <span class="field-row__field">{{ column.field }}</span>
                   <span v-if="isQueryField(column.field)" class="field-row__tag">查询</span>
+                  <span v-if="column.fixed" class="field-row__tag field-row__tag--fixed">
+                    {{ column.fixed === 'left' ? '左固定' : '右固定' }}
+                  </span>
                 </div>
               </template>
               <div class="field-popover">
@@ -770,6 +779,21 @@ function handleToolbarDragEnd() {
                         @update:model-value="(value: string | number | boolean) => setSearchFolding(column.field, Boolean(value))"
                       />
                     </div>
+                  </div>
+                  <div class="setting-field">
+                    <span class="setting-field__label">固定列</span>
+                    <el-select
+                      :model-value="column.fixed ?? ''"
+                      placeholder="不固定"
+                      @update:model-value="(value: string) => updateColumn(column.field, { fixed: value as ILowcodeListColumn['fixed'] })"
+                    >
+                      <el-option
+                        v-for="item in COLUMN_FIXED_OPTIONS"
+                        :key="item.value"
+                        :label="item.label"
+                        :value="item.value"
+                      />
+                    </el-select>
                   </div>
                   <div v-if="!canQueryColumn(column)" class="setting-hint">
                     当前控件不支持作为查询条件
@@ -1182,6 +1206,11 @@ function handleToolbarDragEnd() {
   color: var(--el-color-primary);
   background: var(--el-color-primary-light-9);
   border-radius: 8px;
+}
+
+.field-row__tag--fixed {
+  color: var(--el-color-warning);
+  background: var(--el-color-warning-light-9);
 }
 
 .field-popover__head {

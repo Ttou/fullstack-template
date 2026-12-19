@@ -245,6 +245,7 @@ const gridColumns = computed<VxeGridPropTypes.Columns>(() => {
       title: column.title,
       visible: column.visible !== false && !hiddenColumnFields.value[column.field],
       minWidth: resolveMinColumnWidth(column.width),
+      fixed: column.fixed || undefined,
       showOverflow: 'tooltip',
       showHeaderOverflow: 'tooltip',
       cellRender: column.cellRender,

@@ -465,6 +465,7 @@ export function syncLowcodeListSchemaWithForm(listSchema: ILowcodeListSchema | n
           ...column,
           width: old.width,
           visible: old.visible,
+          fixed: old.fixed ?? '',
         }
       : column
   })

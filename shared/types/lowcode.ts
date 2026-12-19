@@ -111,6 +111,8 @@ export interface ILowcodeListColumn {
   title: string
   visible: boolean
   width: string | number
+  /** 列固定位置：左侧 / 右侧，空表示不固定 */
+  fixed?: '' | 'left' | 'right'
   cellRender: ILowcodeListCellRender
 }
 
