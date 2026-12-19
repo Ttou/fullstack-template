@@ -20,6 +20,7 @@ defineOptions({
 const props = defineProps<{
   formSchema?: ILowcodeFormSchema | null
   apiOptions?: { label: string, value: string, name?: string }[]
+  dialogOptions?: { label: string, value: string }[]
 }>()
 
 const emit = defineEmits<{
@@ -446,12 +447,18 @@ function getRowActionLabel(button: ILowcodeListActionButton) {
 
 function addRowAction(option: IRowActionOption) {
   if (!rowActionButtons.value.some(button => button.code === option.code)) {
+    const defaultButton = cloneSchema(option.defaultButton)
+
+    if (defaultButton.code === LOWCODE_LIST_ACTION_CODES.DIALOG) {
+      defaultButton.dialogKey = props.dialogOptions?.[0]?.value ?? ''
+    }
+
     updateSchema((draft) => {
       draft.formConfig = {
         ...draft.formConfig,
         actionButtonList: [
           ...(draft.formConfig.actionButtonList ?? []),
-          cloneSchema(option.defaultButton),
+          defaultButton,
         ],
       }
     })
@@ -715,9 +722,15 @@ function selectToolbarButton(group: TToolbarGroup, code: string) {
 
 function addToolbarButton(group: TToolbarGroup, action: IToolbarActionOption) {
   if (!isToolbarEnabled(group, action.code)) {
+    const defaultButton = cloneSchema(action.defaultButton)
+
+    if (group === 'buttons' && defaultButton.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DIALOG) {
+      defaultButton.dialogKey = props.dialogOptions?.[0]?.value ?? ''
+    }
+
     setToolbarList(group, [
       ...toolbarList(group),
-      cloneSchema(action.defaultButton),
+      defaultButton,
     ])
   }
 
@@ -1170,6 +1183,28 @@ function handleToolbarDragEnd() {
                     </div>
                   </div>
                   <div
+                    v-if="button.code === LOWCODE_LIST_ACTION_CODES.DIALOG"
+                    class="setting-field"
+                  >
+                    <span class="setting-field__label">选择弹窗</span>
+                    <div class="setting-field__control">
+                      <el-select
+                        :model-value="button.dialogKey ?? ''"
+                        clearable
+                        filterable
+                        :placeholder="dialogOptions?.length ? '请选择弹窗' : '请先在弹窗设计新增弹窗'"
+                        @update:model-value="(value: string | undefined) => updateRowActionButton(button.code, { dialogKey: value ?? '' })"
+                      >
+                        <el-option
+                          v-for="item in dialogOptions ?? []"
+                          :key="item.value"
+                          :label="item.label"
+                          :value="item.value"
+                        />
+                      </el-select>
+                    </div>
+                  </div>
+                  <div
                     v-if="button.apiKey || button.code.startsWith('api:')"
                     class="setting-field"
                   >
@@ -1431,6 +1466,25 @@ function handleToolbarDragEnd() {
                   placeholder="无权限限制"
                   @update:model-value="(value: string) => updateSelectedToolbarButton({ permissionCode: value })"
                 />
+              </div>
+            </div>
+            <div v-if="selectedToolbarButton.code === LOWCODE_LIST_TOOLBAR_ACTION_CODES.DIALOG" class="setting-field">
+              <span class="setting-field__label">选择弹窗</span>
+              <div class="setting-field__control">
+                <el-select
+                  :model-value="selectedToolbarButton.dialogKey ?? ''"
+                  clearable
+                  filterable
+                  :placeholder="dialogOptions?.length ? '请选择弹窗' : '请先在弹窗设计新增弹窗'"
+                  @update:model-value="(value: string | undefined) => updateSelectedToolbarButton({ dialogKey: value ?? '' })"
+                >
+                  <el-option
+                    v-for="item in dialogOptions ?? []"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
               </div>
             </div>
             <div v-if="selectedToolbarButton.apiKey || selectedToolbarButton.code.startsWith('api:')" class="setting-field">

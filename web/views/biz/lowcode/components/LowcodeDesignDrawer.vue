@@ -5,7 +5,7 @@
  * 表单与列表配置由 vxe-design 设计器产出并原样存库；列表列由表单字段同步派生，
  * 保留同名字段宽度 / 显隐，保存前再次同步一次，避免表单字段变更后列表配置过期。
  */
-import type { ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'
+import type { ILowcodeDialogDefinition, ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'
 import type { LowcodeFormDetailResDto } from '~web/apis/globals'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
@@ -40,6 +40,7 @@ const basicForm = reactive({
 const loadedListSchema = ref<ILowcodeListSchema | null>(null)
 const apiConfig = ref<ILowcodePageApiConfig>(createEmptyLowcodePageApiConfig())
 const dialogConfig = ref<ILowcodePageDialogConfig>(createEmptyLowcodePageDialogConfig())
+const selectedDialogKey = ref('')
 const formPaneRef = ref<{
   getSchema: () => ILowcodeFormSchema
   setSchema: (schema?: ILowcodeFormSchema | null) => Promise<void>
@@ -62,6 +63,14 @@ const selectedReusableFormId = ref('')
 const drawerTitle = computed(() => isEdit.value
   ? '编辑低代码页面'
   : '新建低代码页面')
+
+const selectedDialog = computed(() => dialogConfig.value.dialogs
+  .find(dialog => dialog.key === selectedDialogKey.value))
+
+const dialogOptions = computed(() => dialogConfig.value.dialogs.map(dialog => ({
+  label: dialog.name || dialog.key,
+  value: dialog.key,
+})))
 
 function resetBasicForm() {
   Object.assign(basicForm, {
@@ -187,11 +196,126 @@ function readListSchema(): ILowcodeListSchema {
   return listPaneRef.value?.getSchema() ?? loadedListSchema.value ?? createEmptyLowcodeListSchema()
 }
 
+function normalizeDialogConfig(raw: unknown): ILowcodePageDialogConfig {
+  if (!raw || typeof raw !== 'object') {
+    return createEmptyLowcodePageDialogConfig()
+  }
+
+  const record = raw as Record<string, unknown>
+
+  if (Array.isArray(record.dialogs)) {
+    return JSON.parse(JSON.stringify(raw)) as ILowcodePageDialogConfig
+  }
+
+  if (record.schema) {
+    return {
+      dialogs: [
+        {
+          key: 'dialog1',
+          name: (typeof record.title === 'string' && record.title.trim()) || '弹窗1',
+          type: record.type === 'drawer'
+            ? 'drawer'
+            : 'dialog',
+          title: typeof record.title === 'string'
+            ? record.title
+            : undefined,
+          width: typeof record.width === 'number'
+            ? record.width
+            : 720,
+          schema: JSON.parse(JSON.stringify(record.schema)) as ILowcodeFormSchema,
+        },
+      ],
+    }
+  }
+
+  return createEmptyLowcodePageDialogConfig()
+}
+
+function storeCurrentDialogSchema() {
+  if (!selectedDialogKey.value || !dialogPaneRef.value) {
+    return
+  }
+
+  const current = dialogConfig.value.dialogs.find(dialog => dialog.key === selectedDialogKey.value)
+
+  if (current) {
+    current.schema = dialogPaneRef.value.getSchema()
+  }
+}
+
 function readDialogConfig(): ILowcodePageDialogConfig {
-  return {
-    title: dialogConfig.value.title?.trim() || undefined,
-    width: dialogConfig.value.width,
-    schema: dialogPaneRef.value?.getSchema() ?? dialogConfig.value.schema ?? createEmptyLowcodeFormSchema(),
+  const dialogs = JSON.parse(JSON.stringify(dialogConfig.value.dialogs ?? [])) as ILowcodeDialogDefinition[]
+
+  if (selectedDialogKey.value && dialogPaneRef.value) {
+    const current = dialogs.find(dialog => dialog.key === selectedDialogKey.value)
+
+    if (current) {
+      current.schema = dialogPaneRef.value.getSchema()
+    }
+  }
+
+  return { dialogs }
+}
+
+function nextDialogKey() {
+  const used = new Set(dialogConfig.value.dialogs.map(dialog => dialog.key))
+  let index = dialogConfig.value.dialogs.length + 1
+
+  while (used.has(`dialog${index}`)) {
+    index += 1
+  }
+
+  return `dialog${index}`
+}
+
+async function addDialog() {
+  storeCurrentDialogSchema()
+  const key = nextDialogKey()
+
+  dialogConfig.value.dialogs.push({
+    key,
+    name: `弹窗${dialogConfig.value.dialogs.length + 1}`,
+    type: 'dialog',
+    title: '',
+    width: 720,
+    schema: createEmptyLowcodeFormSchema(),
+  })
+  selectedDialogKey.value = key
+  await nextTick()
+  await applyDialogSchema(null, readFormSchema())
+}
+
+async function selectDialog(key: string) {
+  if (key === selectedDialogKey.value) {
+    return
+  }
+
+  storeCurrentDialogSchema()
+  selectedDialogKey.value = key
+  await nextTick()
+  await applyDialogSchema(selectedDialog.value?.schema ?? null, readFormSchema())
+}
+
+async function removeDialog(key: string) {
+  const index = dialogConfig.value.dialogs.findIndex(dialog => dialog.key === key)
+
+  if (index < 0) {
+    return
+  }
+
+  dialogConfig.value.dialogs.splice(index, 1)
+
+  if (selectedDialogKey.value === key) {
+    const fallback = dialogConfig.value.dialogs[index]
+      ?? dialogConfig.value.dialogs[index - 1]
+      ?? dialogConfig.value.dialogs[0]
+
+    selectedDialogKey.value = fallback?.key ?? ''
+
+    if (fallback) {
+      await nextTick()
+      await applyDialogSchema(fallback.schema, readFormSchema())
+    }
   }
 }
 
@@ -203,7 +327,7 @@ watch(activeTab, async (tab) => {
     return
   }
 
-  if (tab === 'dialog') {
+  if (tab === 'dialog' && selectedDialogKey.value) {
     await nextTick()
     dialogPaneRef.value?.syncFormSchema(readFormSchema())
   }
@@ -296,25 +420,49 @@ function validateForm(): string | null {
     return configError
   }
 
-  const dialogSchema = readDialogConfig().schema
+  const dialogs = readDialogConfig().dialogs
+  const dialogKeys = new Set<string>()
 
-  if (dialogSchema.widgetData?.length) {
-    const dialogError = getLowcodeFormSchemaErrors(dialogSchema, {
-      allowedWidgetNames: LOWCODE_ALLOWED_WIDGET_NAMES,
-    })[0]
-
-    if (dialogError) {
-      return `弹窗设计：${dialogError}`
+  for (const dialog of dialogs) {
+    if (!dialog.key?.trim()) {
+      return '弹窗标识不能为空'
     }
 
-    const dialogConfigError = validateLowcodeWidgetConfigs(dialogSchema)
+    if (dialogKeys.has(dialog.key)) {
+      return `弹窗标识「${dialog.key}」重复`
+    }
 
-    if (dialogConfigError) {
-      return `弹窗设计：${dialogConfigError}`
+    dialogKeys.add(dialog.key)
+
+    if (!dialog.name?.trim()) {
+      return `弹窗「${dialog.key}」请填写名称`
+    }
+
+    const dialogSchema = dialog.schema
+
+    if (dialogSchema.widgetData?.length) {
+      const dialogError = getLowcodeFormSchemaErrors(dialogSchema, {
+        allowedWidgetNames: LOWCODE_ALLOWED_WIDGET_NAMES,
+      })[0]
+
+      if (dialogError) {
+        return `弹窗「${dialog.name}」：${dialogError}`
+      }
+
+      const dialogConfigError = validateLowcodeWidgetConfigs(dialogSchema)
+
+      if (dialogConfigError) {
+        return `弹窗「${dialog.name}」：${dialogConfigError}`
+      }
     }
   }
 
-  const apiError = validateLowcodeApiConfig(apiConfig.value, schema, readListSchema(), dialogSchema)
+  const apiError = validateLowcodeApiConfig(
+    apiConfig.value,
+    schema,
+    readListSchema(),
+    dialogs.map(dialog => dialog.schema),
+  )
 
   if (apiError) {
     return apiError
@@ -395,11 +543,15 @@ async function loadDetail(designId: string) {
     ? JSON.parse(JSON.stringify(nextApiConfig)) as ILowcodePageApiConfig
     : createEmptyLowcodePageApiConfig()
   const nextDialogConfig = (detail as unknown as { dialogConfig?: ILowcodePageDialogConfig | null }).dialogConfig
-  dialogConfig.value = nextDialogConfig
-    ? JSON.parse(JSON.stringify(nextDialogConfig)) as ILowcodePageDialogConfig
-    : createEmptyLowcodePageDialogConfig()
+  dialogConfig.value = normalizeDialogConfig(nextDialogConfig)
+  selectedDialogKey.value = dialogConfig.value.dialogs[0]?.key ?? ''
   await applyFormSchema(formSchema)
-  await applyDialogSchema(dialogConfig.value.schema, formSchema)
+  await nextTick()
+
+  if (selectedDialog.value) {
+    await applyDialogSchema(selectedDialog.value.schema, formSchema)
+  }
+
   await applyListSchema(listSchema, formSchema)
 }
 
@@ -412,9 +564,9 @@ async function open(designId?: string) {
   loadedListSchema.value = null
   apiConfig.value = createEmptyLowcodePageApiConfig()
   dialogConfig.value = createEmptyLowcodePageDialogConfig()
+  selectedDialogKey.value = ''
   selectedReusableFormId.value = ''
   await applyFormSchema(null)
-  await applyDialogSchema(null, null)
   await applyListSchema(createEmptyLowcodeListSchema(), null)
   await loadReusableForms()
 
@@ -512,32 +664,76 @@ defineExpose({
         </el-tab-pane>
 
         <el-tab-pane label="列表设计" name="list">
-          <LowcodeListDesignerPane ref="listPaneRef" :api-config="apiConfig" />
+          <LowcodeListDesignerPane
+            ref="listPaneRef"
+            :api-config="apiConfig"
+            :dialog-options="dialogOptions"
+          />
         </el-tab-pane>
 
         <el-tab-pane label="弹窗设计" name="dialog">
-          <div class="lowcode-hint lowcode-pane__hint">
-            独立设计弹窗内容与布局，可在列表行操作或工具栏按钮中选择「打开弹窗」，字段值从行数据带入
+          <div class="lowcode-dialog-layout">
+            <div class="lowcode-dialog-list">
+              <div class="lowcode-dialog-list__head">
+                <span class="lowcode-dialog-list__title">弹窗列表</span>
+                <el-button size="small" type="primary" plain @click="addDialog">
+                  新增弹窗
+                </el-button>
+              </div>
+              <div v-if="dialogConfig.dialogs.length === 0" class="lowcode-dialog-list__empty">
+                暂无弹窗
+              </div>
+              <div
+                v-for="dialog in dialogConfig.dialogs"
+                :key="dialog.key"
+                class="lowcode-dialog-list__item"
+                :class="{ 'is-active': dialog.key === selectedDialogKey }"
+                @click="selectDialog(dialog.key)"
+              >
+                <div class="lowcode-dialog-list__item-info">
+                  <div class="lowcode-dialog-list__item-name">
+                    {{ dialog.name || '未命名弹窗' }}
+                  </div>
+                  <div class="lowcode-dialog-list__item-key">
+                    {{ dialog.key }}
+                  </div>
+                </div>
+                <el-button link type="danger" size="small" @click.stop="removeDialog(dialog.key)">
+                  删除
+                </el-button>
+              </div>
+            </div>
+
+            <div class="lowcode-dialog-editor">
+              <template v-if="selectedDialog">
+                <div class="lowcode-hint lowcode-pane__hint">
+                  设计弹窗内容与布局，可在列表行操作或工具栏按钮中选择「打开弹窗」，字段值从行数据带入
+                </div>
+                <div class="lowcode-dialog-meta">
+                  <span class="lowcode-dialog-meta__label">弹窗名称</span>
+                  <el-input v-model="selectedDialog.name" placeholder="如 登录详情" style="width: 140px" />
+                  <span class="lowcode-dialog-meta__label">容器类型</span>
+                  <el-select v-model="selectedDialog.type" style="width: 100px">
+                    <el-option label="弹窗" value="dialog" />
+                    <el-option label="抽屉" value="drawer" />
+                  </el-select>
+                  <span class="lowcode-dialog-meta__label">标题</span>
+                  <el-input v-model="selectedDialog.title" placeholder="默认取弹窗名称" style="width: 140px" />
+                  <span class="lowcode-dialog-meta__label">宽度</span>
+                  <el-input-number
+                    v-model="selectedDialog.width"
+                    :min="320"
+                    :max="1200"
+                    :step="20"
+                    controls-position="right"
+                  />
+                  <span class="lowcode-hint">px</span>
+                </div>
+                <LowcodeDialogDesignerPane ref="dialogPaneRef" :api-config="apiConfig" />
+              </template>
+              <el-empty v-else description="请新增或选择弹窗" :image-size="60" />
+            </div>
           </div>
-          <div class="lowcode-dialog-meta">
-            <span class="lowcode-dialog-meta__label">容器类型</span>
-            <el-select v-model="dialogConfig.type" style="width: 110px">
-              <el-option label="弹窗" value="dialog" />
-              <el-option label="抽屉" value="drawer" />
-            </el-select>
-            <span class="lowcode-dialog-meta__label">标题</span>
-            <el-input v-model="dialogConfig.title" placeholder="默认：弹窗" style="width: 180px" />
-            <span class="lowcode-dialog-meta__label">宽度</span>
-            <el-input-number
-              v-model="dialogConfig.width"
-              :min="320"
-              :max="1200"
-              :step="20"
-              controls-position="right"
-            />
-            <span class="lowcode-hint">px</span>
-          </div>
-          <LowcodeDialogDesignerPane ref="dialogPaneRef" :api-config="apiConfig" />
         </el-tab-pane>
       </el-tabs>
     </div>
@@ -603,8 +799,89 @@ defineExpose({
   margin-bottom: 12px;
 }
 
+.lowcode-dialog-layout {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+.lowcode-dialog-list {
+  flex-shrink: 0;
+
+  width: 200px;
+  padding: 8px;
+
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 4px;
+}
+
+.lowcode-dialog-list__head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.lowcode-dialog-list__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lowcode-dialog-list__empty {
+  padding: 16px 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--el-text-color-secondary);
+}
+
+.lowcode-dialog-list__item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.lowcode-dialog-list__item:hover {
+  background: var(--el-fill-color-light);
+}
+
+.lowcode-dialog-list__item.is-active {
+  background: var(--el-color-primary-light-9);
+}
+
+.lowcode-dialog-list__item-info {
+  min-width: 0;
+}
+
+.lowcode-dialog-list__item-name {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lowcode-dialog-list__item-key {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--el-text-color-secondary);
+}
+
+.lowcode-dialog-editor {
+  flex: 1;
+  min-width: 0;
+}
+
 .lowcode-dialog-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin-bottom: 12px;

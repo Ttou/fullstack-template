@@ -105,6 +105,8 @@ export interface ILowcodeListActionButton {
   permissionCode: string
   /** 自定义接口按钮绑定的接口标识；code 约定为 api:<apiKey> */
   apiKey?: string
+  /** 打开弹窗动作绑定的弹窗标识 */
+  dialogKey?: string
   /** 自定义接口按钮执行前确认文案 */
   confirmText?: string
 }
@@ -120,6 +122,8 @@ export interface ILowcodeListToolbarButton {
   confirmText?: string
   /** 自定义接口按钮绑定的接口标识；code 约定为 api:<apiKey> */
   apiKey?: string
+  /** 打开弹窗动作绑定的弹窗标识 */
+  dialogKey?: string
 }
 
 /** 低代码页面接口定义：请求与响应均由前端 JS 脚本转换 */
@@ -136,13 +140,20 @@ export interface ILowcodePageApiConfig {
   apis: ILowcodeApiDefinition[]
 }
 
-/** 低代码页面弹窗配置：独立设计的弹窗内容与外观 */
-export interface ILowcodePageDialogConfig {
+/** 单个弹窗定义：独立设计的弹窗内容与外观 */
+export interface ILowcodeDialogDefinition {
+  key: string
+  name: string
   /** 容器类型：弹窗或抽屉，默认弹窗 */
   type?: 'dialog' | 'drawer'
   title?: string
   width?: number
   schema: ILowcodeFormSchema
+}
+
+/** 低代码页面弹窗配置：页面可维护多个命名弹窗 */
+export interface ILowcodePageDialogConfig {
+  dialogs: ILowcodeDialogDefinition[]
 }
 
 /** 接口脚本执行上下文 */

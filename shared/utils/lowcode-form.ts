@@ -199,10 +199,7 @@ export function createDefaultLowcodeListFormConfig(): ILowcodeListSetting {
 
 export function createEmptyLowcodePageDialogConfig(): ILowcodePageDialogConfig {
   return {
-    type: 'dialog',
-    title: '',
-    width: 720,
-    schema: createEmptyLowcodeFormSchema(),
+    dialogs: [],
   }
 }
 

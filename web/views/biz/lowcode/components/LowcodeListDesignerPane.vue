@@ -18,6 +18,7 @@ interface IListDesignerInstance {
 
 const props = defineProps<{
   apiConfig?: ILowcodePageApiConfig | null
+  dialogOptions?: { label: string, value: string }[]
 }>()
 
 const designerRef = ref<IListDesignerInstance>()
@@ -105,6 +106,7 @@ defineExpose({
       v-model="listSchema"
       :form-schema="formSchema"
       :api-options="apiOptions"
+      :dialog-options="props.dialogOptions"
       @change="schedulePreviewSync"
     />
     <div class="lowcode-list-workspace__canvas">

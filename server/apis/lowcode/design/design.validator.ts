@@ -128,6 +128,15 @@ function validateListSchema(schema: ILowcodeListSchema, formSchema: ILowcodeForm
 
   validateToolbarItems('工具栏动作', schema.toolbarButtons, SUPPORTED_TOOLBAR_CODES)
   validateToolbarItems('工具栏工具', schema.toolbarTools, SUPPORTED_TOOLBAR_TOOL_CODES)
+
+  for (const button of [
+    ...(actionButtons ?? []),
+    ...(schema.toolbarButtons ?? []),
+  ]) {
+    if (button?.dialogKey !== undefined && typeof button.dialogKey !== 'string') {
+      throw new BadRequestException(`按钮「${button.code ?? ''}」的弹窗标识不正确`)
+    }
+  }
 }
 
 function validateToolbarItems(
@@ -157,6 +166,10 @@ function validateToolbarItems(
 
     if (item.apiKey !== undefined && typeof item.apiKey !== 'string') {
       throw new BadRequestException(`${label}「${item.code}」的接口标识不正确`)
+    }
+
+    if (item.dialogKey !== undefined && typeof item.dialogKey !== 'string') {
+      throw new BadRequestException(`${label}「${item.code}」的弹窗标识不正确`)
     }
 
     if (codes.has(item.code)) {
@@ -210,18 +223,44 @@ export function validateLowcodeSchemas(
   validateFormSchema(formSchema)
   validateListSchema(listSchema, formSchema)
 
-  if (dialogConfig?.type !== undefined && !['dialog', 'drawer'].includes(dialogConfig.type)) {
-    throw new BadRequestException('弹窗类型不受支持')
+  const dialogs = dialogConfig?.dialogs ?? []
+  const dialogKeys = new Set<string>()
+
+  if (dialogConfig !== undefined && dialogConfig !== null && !Array.isArray(dialogConfig.dialogs)) {
+    throw new BadRequestException('弹窗配置结构不正确')
   }
 
-  const dialogSchema = dialogConfig?.schema
+  for (const dialog of dialogs) {
+    if (!dialog || typeof dialog.key !== 'string' || !dialog.key.trim()) {
+      throw new BadRequestException('弹窗标识不能为空')
+    }
 
-  if (dialogSchema?.widgetData?.length) {
-    assertSchemaSize('弹窗配置', dialogSchema)
-    validateFormSchema(dialogSchema)
+    if (dialogKeys.has(dialog.key)) {
+      throw new BadRequestException(`弹窗标识「${dialog.key}」重复`)
+    }
+
+    dialogKeys.add(dialog.key)
+
+    if (typeof dialog.name !== 'string' || !dialog.name.trim()) {
+      throw new BadRequestException(`弹窗「${dialog.key}」缺少名称`)
+    }
+
+    if (dialog.type !== undefined && !['dialog', 'drawer'].includes(dialog.type)) {
+      throw new BadRequestException(`弹窗「${dialog.name}」的类型不受支持`)
+    }
+
+    if (dialog.schema?.widgetData?.length) {
+      assertSchemaSize(`弹窗「${dialog.name}」配置`, dialog.schema)
+      validateFormSchema(dialog.schema)
+    }
   }
 
-  const apiError = validateLowcodeApiConfig(apiConfig, formSchema, listSchema, dialogSchema)
+  const apiError = validateLowcodeApiConfig(
+    apiConfig,
+    formSchema,
+    listSchema,
+    dialogs.map(dialog => dialog.schema),
+  )
 
   if (apiError) {
     throw new BadRequestException(apiError)

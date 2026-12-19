@@ -50,7 +50,7 @@ export function validateLowcodeApiConfig(
   apiConfig: ILowcodePageApiConfig | null | undefined,
   formSchema?: ILowcodeFormSchema | null,
   listSchema?: ILowcodeListSchema | null,
-  dialogSchema?: ILowcodeFormSchema | null,
+  dialogSchemas?: ILowcodeFormSchema | Array<ILowcodeFormSchema | null | undefined> | null,
 ): string | null {
   if (apiConfig === undefined || apiConfig === null) {
     return null
@@ -108,7 +108,11 @@ export function validateLowcodeApiConfig(
     return `列表数据接口「${listSchema.dataApiKey}」不存在`
   }
 
-  for (const schema of [formSchema, dialogSchema]) {
+  const dialogSchemaList = Array.isArray(dialogSchemas)
+    ? dialogSchemas
+    : [dialogSchemas]
+
+  for (const schema of [formSchema, ...dialogSchemaList]) {
     for (const widget of flattenLowcodeWidgets(schema)) {
       if (widget.options?.optionsSource !== 'api') {
         continue
