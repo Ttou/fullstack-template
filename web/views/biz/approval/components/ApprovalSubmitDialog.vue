@@ -10,9 +10,9 @@ import type { IApprovalFormSchema, IApprovalFormValue, IApprovalTemplateSnapshot
 import type { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, SysApprovalInstanceEntityDto } from '~web/apis/globals'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, provide, ref } from 'vue'
-import VxeFormView from 'vxe-design/es/form-view'
 import { APPROVAL_WIDGET_NAMES, createEmptyApprovalFormSchema, flattenApprovalWidgets, generateId, LOWCODE_WIDGET_NAMES } from '~shared/utils'
 import { createLowcodeApiRuntimeContext, LOWCODE_API_CONTEXT_KEY } from '../../lowcode/api-runtime'
+import LowcodeFormRenderer from '../../lowcode/components/LowcodeFormRenderer.vue'
 import { normalizeApprovalUploadValue } from '../upload'
 
 defineOptions({
@@ -311,12 +311,12 @@ defineExpose({
 
       <el-empty v-if="!templateLoading && templates.length === 0" description="没有可用的审批模板，请联系管理员" :image-size="60" />
 
-      <VxeFormView
-        v-if="hasFormFields"
+      <LowcodeFormRenderer
+        v-if="hasFormFields && formSchema"
         :key="selectedTemplateId"
         ref="formViewRef"
         v-model="formData"
-        :config="formSchema"
+        :config="formSchema as unknown as any"
         :form-options="formOptions"
       />
 

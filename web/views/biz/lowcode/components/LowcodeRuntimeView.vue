@@ -12,7 +12,6 @@ import { Icon } from '@iconify/vue'
 import { useFullscreen } from '@vueuse/core'
 import { ElButton, ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, h, provide, ref, watch } from 'vue'
-import VxeFormView from 'vxe-design/es/form-view'
 import { PermissionEnum } from '~shared/enums'
 import {
   createDefaultLowcodeListToolbarButtons,
@@ -21,7 +20,6 @@ import {
   createEmptyLowcodeListSchema,
   createEmptyLowcodePageApiConfig,
   createLowcodeFormDefaultData,
-  createLowcodeFormViewOptions,
   flattenLowcodeWidgets,
   formatLowcodeWidgetValue,
   LOWCODE_LIST_ACTION_CODES,
@@ -37,6 +35,7 @@ import {
 import { hasPermission } from '~web/directives'
 import { createGridPagerConfig } from '~web/utils'
 import { createLowcodeApiRuntimeContext, LOWCODE_API_CONTEXT_KEY, runLowcodeApi } from '../api-runtime'
+import LowcodeFormRenderer from './LowcodeFormRenderer.vue'
 
 defineOptions({
   name: 'LowcodeRuntimeView',
@@ -154,12 +153,9 @@ provide(LOWCODE_API_CONTEXT_KEY, createLowcodeApiRuntimeContext({
 }))
 
 const resolvedFormSchema = computed(() => resolveLowcodeFormSchemaSpans(formSchema.value))
-const formOptions = computed(() => createLowcodeFormViewOptions(resolvedFormSchema.value.formConfig))
-
 const designDialogSchema = computed<ILowcodeFormSchema>(() => resolveLowcodeFormSchemaSpans(
   activeDialog.value?.schema ?? createEmptyLowcodeFormSchema(),
 ))
-const designDialogFormOptions = computed(() => createLowcodeFormViewOptions(designDialogSchema.value.formConfig))
 
 const detailEntries = computed(() => {
   const row = detailRow.value
@@ -1085,13 +1081,11 @@ watch(() => [props.designId, props.designKey], () => {
       destroy-on-close
     >
       <div class="lowcode-runtime__design-dialog-body">
-        <VxeFormView
+        <LowcodeFormRenderer
           v-if="designDialogSchema.widgetData.length > 0"
           :key="designDialogVisible ? 'design-drawer' : 'closed'"
           v-model="designDialogFormData"
           :config="designDialogSchema"
-          :form-options="designDialogFormOptions"
-          :disabled="designDialogSchema.formConfig?.disabled === true"
         />
         <el-empty v-else description="弹窗尚未设计内容" :image-size="60" />
       </div>
@@ -1110,13 +1104,11 @@ watch(() => [props.designId, props.designKey], () => {
       destroy-on-close
       :close-on-click-modal="false"
     >
-      <VxeFormView
+      <LowcodeFormRenderer
         v-if="designDialogSchema.widgetData.length > 0"
         :key="designDialogVisible ? 'design-dialog' : 'closed'"
         v-model="designDialogFormData"
         :config="designDialogSchema"
-        :form-options="designDialogFormOptions"
-        :disabled="designDialogSchema.formConfig?.disabled === true"
       />
       <el-empty v-else description="弹窗尚未设计内容" :image-size="60" />
       <template #footer>
@@ -1157,14 +1149,12 @@ watch(() => [props.designId, props.designKey], () => {
       destroy-on-close
       :close-on-click-modal="false"
     >
-      <VxeFormView
+      <LowcodeFormRenderer
         v-if="formSchema.widgetData.length > 0"
         ref="formViewRef"
         :key="editingId || 'new'"
         v-model="formData"
         :config="resolvedFormSchema"
-        :form-options="formOptions"
-        :disabled="resolvedFormSchema.formConfig?.disabled === true"
       />
       <el-empty v-else description="当前页面尚未设计表单字段" :image-size="60" />
       <template #footer>

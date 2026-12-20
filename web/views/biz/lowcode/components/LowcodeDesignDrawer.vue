@@ -2,7 +2,7 @@
 /**
  * 低代码页面设计抽屉：基本信息 + 表单设计 + 列表设计。
  *
- * 表单与列表配置由 vxe-design 设计器产出并原样存库；列表列由表单字段同步派生，
+ * 表单与列表配置由自研设计器产出并原样存库；列表列由表单字段同步派生，
  * 保留同名字段宽度 / 显隐，保存前再次同步一次，避免表单字段变更后列表配置过期。
  */
 import type { ILowcodeDialogDefinition, ILowcodeFormSchema, ILowcodeListSchema, ILowcodePageApiConfig, ILowcodePageDialogConfig } from '~shared/types'

@@ -631,7 +631,7 @@ export const LowcodeWidgetConfigPanel = defineComponent({
       }
 
       return h(Form, {
-        class: 'vxe-form-design--widget-render-form-wrapper',
+        class: 'lowcode-widget-config-form',
         vertical: false,
         titleWidth: '82px',
         titleAlign: 'left',

@@ -16,37 +16,8 @@ import {
 } from 'element-plus'
 import { computed, defineAsyncComponent, defineComponent, h, inject, onMounted, ref, watch } from 'vue'
 import { VxeUI } from 'vxe-pc-ui/es/ui'
-import { PermissionEnum } from '~shared/enums'
-import { formatLowcodeWidgetValue, getLowcodeWidgetDefaultValue, LOWCODE_LIST_ACTION_CODES, LOWCODE_WIDGET_NAMES, normalizeLowcodeApiOptions } from '~shared/utils'
+import { formatLowcodeWidgetValue, LOWCODE_WIDGET_NAMES, normalizeLowcodeApiOptions } from '~shared/utils'
 import { LOWCODE_API_CONTEXT_KEY } from '../api-runtime'
-import { LowcodeWidgetView } from './LowcodeWidgetView'
-
-/** 设计器左侧控件分组：基础控件 + 布局控件 */
-export const LOWCODE_DESIGNER_WIDGETS = [
-  {
-    customGroup: '基础控件',
-    children: [
-      LOWCODE_WIDGET_NAMES.INPUT,
-      LOWCODE_WIDGET_NAMES.TEXTAREA,
-      LOWCODE_WIDGET_NAMES.NUMBER,
-      LOWCODE_WIDGET_NAMES.AMOUNT,
-      LOWCODE_WIDGET_NAMES.SELECT,
-      LOWCODE_WIDGET_NAMES.TREE_SELECT,
-      LOWCODE_WIDGET_NAMES.RADIO,
-      LOWCODE_WIDGET_NAMES.CHECKBOX,
-      LOWCODE_WIDGET_NAMES.DATE,
-      LOWCODE_WIDGET_NAMES.SWITCH,
-      LOWCODE_WIDGET_NAMES.RATE,
-      LOWCODE_WIDGET_NAMES.SLIDER,
-      LOWCODE_WIDGET_NAMES.UPLOAD,
-      LOWCODE_WIDGET_NAMES.IMAGE,
-    ],
-  },
-  {
-    customGroup: '布局控件',
-    children: ['row', 'text', 'title'],
-  },
-]
 
 function createDefaultOptions() {
   return [
@@ -83,22 +54,22 @@ export interface ILowcodeWidgetDefinition {
 export const LOWCODE_WIDGET_DEFINITIONS: Record<string, ILowcodeWidgetDefinition> = {
   [LOWCODE_WIDGET_NAMES.INPUT]: {
     title: '单行文本',
-    icon: 'vxe-icon-input',
+    icon: 'ep:edit-pen',
     options: () => ({ placeholder: '请输入', maxlength: 200 }),
   },
   [LOWCODE_WIDGET_NAMES.TEXTAREA]: {
     title: '多行文本',
-    icon: 'vxe-icon-textarea',
+    icon: 'ep:document',
     options: () => ({ placeholder: '请输入', maxlength: 500 }),
   },
   [LOWCODE_WIDGET_NAMES.NUMBER]: {
     title: '数字',
-    icon: 'vxe-icon-number',
+    icon: 'ep:data-line',
     options: () => ({ placeholder: '请输入', step: 1 }),
   },
   [LOWCODE_WIDGET_NAMES.AMOUNT]: {
     title: '金额',
-    icon: 'vxe-icon-number',
+    icon: 'ep:data-line',
     options: () => ({
       placeholder: '请输入金额',
       min: 0,
@@ -108,7 +79,7 @@ export const LOWCODE_WIDGET_DEFINITIONS: Record<string, ILowcodeWidgetDefinition
   },
   [LOWCODE_WIDGET_NAMES.SELECT]: {
     title: '下拉选择',
-    icon: 'vxe-icon-select',
+    icon: 'ep:arrow-down',
     options: () => ({
       placeholder: '请选择',
       multiple: false,
@@ -117,7 +88,7 @@ export const LOWCODE_WIDGET_DEFINITIONS: Record<string, ILowcodeWidgetDefinition
   },
   [LOWCODE_WIDGET_NAMES.TREE_SELECT]: {
     title: '树形选择',
-    icon: 'vxe-icon-tree-select',
+    icon: 'ep:share',
     options: () => ({
       placeholder: '请选择',
       options: createDefaultTreeOptions(),
@@ -125,37 +96,37 @@ export const LOWCODE_WIDGET_DEFINITIONS: Record<string, ILowcodeWidgetDefinition
   },
   [LOWCODE_WIDGET_NAMES.RADIO]: {
     title: '单选框',
-    icon: 'vxe-icon-radio-checked',
+    icon: 'ep:circle-check',
     options: () => ({
       options: createDefaultOptions(),
     }),
   },
   [LOWCODE_WIDGET_NAMES.CHECKBOX]: {
     title: '多选框',
-    icon: 'vxe-icon-checkbox-checked',
+    icon: 'ep:finished',
     options: () => ({
       options: createDefaultOptions(),
     }),
   },
   [LOWCODE_WIDGET_NAMES.DATE]: {
     title: '日期时间',
-    icon: 'vxe-icon-calendar',
+    icon: 'ep:calendar',
     options: () => ({ placeholder: '请选择', dateType: 'date' }),
   },
   [LOWCODE_WIDGET_NAMES.SWITCH]: {
     title: '开关',
-    icon: 'vxe-icon-switch',
+    icon: 'ep:switch-button',
     options: () => ({ defaultValue: false }),
   },
   [LOWCODE_WIDGET_NAMES.RATE]: {
     title: '评分',
-    icon: 'vxe-icon-star',
+    icon: 'ep:star',
     query: false,
     options: () => ({ max: 5, allowHalf: false }),
   },
   [LOWCODE_WIDGET_NAMES.SLIDER]: {
     title: '滑块',
-    icon: 'vxe-icon-slider',
+    icon: 'ep:scale-to-original',
     query: false,
     options: () => ({
       min: 0,
@@ -166,15 +137,27 @@ export const LOWCODE_WIDGET_DEFINITIONS: Record<string, ILowcodeWidgetDefinition
   },
   [LOWCODE_WIDGET_NAMES.UPLOAD]: {
     title: '上传附件',
-    icon: 'vxe-icon-file',
+    icon: 'ep:paperclip',
     query: false,
     options: () => ({ limit: 5 }),
   },
   [LOWCODE_WIDGET_NAMES.IMAGE]: {
     title: '上传图片',
-    icon: 'vxe-icon-file-image',
+    icon: 'ep:picture',
     query: false,
     options: () => ({ limit: 5 }),
+  },
+  text: {
+    title: '文本',
+    icon: 'ep:document',
+    query: false,
+    options: () => ({}),
+  },
+  title: {
+    title: '标题',
+    icon: 'ep:price-tag',
+    query: false,
+    options: () => ({}),
   },
 }
 
@@ -539,58 +522,16 @@ export function createLowcodeTableRender(widgetName: string) {
   }
 }
 
-export function createLowcodeRuntimeRenderer(name: string, definition: ILowcodeWidgetDefinition): Record<string, unknown> {
+export function createLowcodeRuntimeRenderer(name: string): Record<string, unknown> {
   return {
-    createFormDesignWidgetConfig: () => ({
-      title: definition.title,
-      icon: definition.icon,
-      query: definition.query !== false,
-      options: definition.options(),
-    }),
-    createFormDesignWidgetFieldValue: ({ widget }: { widget: Parameters<typeof getLowcodeWidgetDefaultValue>[0] }) =>
-      getLowcodeWidgetDefaultValue(widget),
-    renderFormDesignWidgetView: (renderOpts: Record<string, unknown>, renderParams: Record<string, unknown>) =>
-      h(LowcodeWidgetView, {
-        renderOpts,
-        renderParams: renderParams as unknown as { widget: Parameters<typeof getLowcodeWidgetDefaultValue>[0] },
-      }),
     renderFormItemContent: createLowcodeFormItemRender(name),
     renderTableDefault: createLowcodeTableRender(name),
   }
 }
 
-export function createLowcodeListActionRenderers(): Record<string, Record<string, unknown>> {
-  return {
-    [LOWCODE_LIST_ACTION_CODES.DETAIL]: {
-      createListDesignSettingActionButtonConfig: () => ({
-        name: '详情',
-        icon: '',
-        status: 'primary',
-        permissionCode: '',
-      }),
-    },
-    [LOWCODE_LIST_ACTION_CODES.EDIT]: {
-      createListDesignSettingActionButtonConfig: () => ({
-        name: '编辑',
-        icon: 'vxe-icon-edit',
-        status: 'primary',
-        permissionCode: PermissionEnum.LOWCODE_RECORD_UPDATE,
-      }),
-    },
-    [LOWCODE_LIST_ACTION_CODES.DELETE]: {
-      createListDesignSettingActionButtonConfig: () => ({
-        name: '删除',
-        icon: 'vxe-icon-delete',
-        status: 'danger',
-        permissionCode: PermissionEnum.LOWCODE_RECORD_REMOVE,
-      }),
-    },
-  }
-}
-
 let registered = false
 
-/** 注册运行时轻量渲染器：不引入设计器配置面板等设计期代码 */
+/** 注册运行时渲染器：供 vxe-grid 查询表单与表格单元格使用 */
 export function registerLowcodeRuntimeWidgets() {
   if (registered) {
     return
@@ -600,10 +541,9 @@ export function registerLowcodeRuntimeWidgets() {
 
   const renderers: Record<string, Record<string, unknown>> = {}
 
-  for (const [name, definition] of Object.entries(LOWCODE_WIDGET_DEFINITIONS)) {
-    renderers[name] = createLowcodeRuntimeRenderer(name, definition)
+  for (const name of Object.keys(LOWCODE_WIDGET_DEFINITIONS)) {
+    renderers[name] = createLowcodeRuntimeRenderer(name)
   }
 
-  Object.assign(renderers, createLowcodeListActionRenderers())
   VxeUI.renderer.mixin(renderers)
 }
