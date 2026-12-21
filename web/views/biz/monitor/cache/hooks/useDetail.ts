@@ -40,11 +40,13 @@ export function useDetail() {
         field: 'value',
         title: '缓存键值',
         slots: {
-          default: ({ itemValue }: any) => h(JsonEditorVue, {
+          default: ({ itemValue }: any) => h(JsonEditorVue as any, {
+            modelValue: itemValue,
+            mode: 'tree',
             mainMenuBar: false,
-            statusbar: false,
+            navigationBar: false,
+            statusBar: false,
             readOnly: true,
-            value: itemValue,
             style: 'width: 100%; max-height: 400px; overflow-y: auto;',
           }),
         },
