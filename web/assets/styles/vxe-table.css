@@ -166,6 +166,12 @@
   border-radius: 0;
 }
 
+/* 错误提示不改变内容区高度，避免校验出现时控件位移 */
+.vxe-form .vxe-form--item.is--error.show--err-msg > .vxe-form--item-content {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .vxe-form .vxe-form-item--valid-error-tip .vxe-form-item--valid-error-theme-beautify,
 .vxe-form .vxe-form-item--valid-error-tip .vxe-form-item--valid-error-theme-normal {
   padding: 0;
