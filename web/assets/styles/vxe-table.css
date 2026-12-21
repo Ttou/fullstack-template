@@ -156,6 +156,27 @@
   color: var(--el-color-danger);
 }
 
+/* vxe-form 校验信息样式对齐 Element Plus：纯文字提示，无背景与圆角 */
+.vxe-form .vxe-form-item--valid-error-tip {
+  line-height: 1.4;
+  background-color: transparent;
+}
+
+.vxe-form .vxe-form-item--valid-error-tip .vxe-form-item--valid-error-wrapper {
+  border-radius: 0;
+}
+
+.vxe-form .vxe-form-item--valid-error-tip .vxe-form-item--valid-error-theme-beautify,
+.vxe-form .vxe-form-item--valid-error-tip .vxe-form-item--valid-error-theme-normal {
+  padding: 0;
+
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--el-color-danger);
+
+  background-color: transparent;
+}
+
 /* vxe-grid 内置搜索表单 */
 .table-page-card .vxe-grid--form-wrapper {
   padding-bottom: 12px;
