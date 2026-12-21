@@ -174,7 +174,7 @@ const formItems = computed<VxeFormItemProps[]>(() => {
         title: '组件路径',
         itemRender: {
           name: 'ElInput',
-          props: { placeholder: '如 lowcode/runtime/页面标识' },
+          props: { placeholder: '如 system/user' },
         },
       },
       {

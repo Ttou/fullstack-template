@@ -3,13 +3,11 @@
  */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
-import { ApprovalModule } from './approval'
 import { AuthModule } from './auth'
 import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
 import { DashboardModule } from './dashboard'
 import { HealthModule } from './health'
-import { LowcodeModule } from './lowcode'
 import { MonitorCacheModule, MonitorJobLogModule, MonitorJobModule, MonitorLoginLogModule, MonitorOnlineModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
 import { StorageModule } from './storage'
 import {
@@ -32,13 +30,11 @@ import { TelemetryModule } from './telemetry'
 
 @Module({
   imports: [
-    ApprovalModule,
     AuthModule,
     CaptchaModule,
     CurrentUserModule,
     DashboardModule,
     HealthModule,
-    LowcodeModule,
     MonitorCacheModule,
     MonitorOnlineModule,
     MonitorLoginLogModule,
@@ -65,10 +61,6 @@ import { TelemetryModule } from './telemetry'
     SystemImportTaskModule,
     RouterModule.register([
       {
-        path: 'approval',
-        module: ApprovalModule,
-      },
-      {
         path: 'auth',
         module: AuthModule,
       },
@@ -87,10 +79,6 @@ import { TelemetryModule } from './telemetry'
       {
         path: 'health',
         module: HealthModule,
-      },
-      {
-        path: 'lowcode',
-        module: LowcodeModule,
       },
       {
         path: 'monitor',

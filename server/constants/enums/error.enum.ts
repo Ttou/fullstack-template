@@ -21,8 +21,6 @@ export const ErrorEnum = Enum({
   PASSWORD_REUSED_ERROR: { value: 'PasswordReusedError', label: '新密码不能与最近使用过的密码相同' },
   PASSWORD_EXPIRED_ERROR: { value: 'PasswordExpiredError', label: '密码已过期，请先修改密码' },
   USER_CANNOT_DISABLE_SELF_ERROR: { value: 'UserCannotDisableSelfError', label: '不能禁用当前登录用户' },
-  USER_HAS_PENDING_APPROVAL_ERROR: { value: 'UserHasPendingApprovalError', label: '该用户还有未处理的审批待办，请先转交或完成审批' },
-  APPROVAL_TASK_ASSIGNEE_EXIST_ERROR: { value: 'ApprovalTaskAssigneeExistError', label: '该审批人已在此节点中' },
   FORBIDDEN_ERROR: { value: 'ForbiddenError', label: '没有权限访问' },
   CONFIG_EXIST_ERROR: { value: 'ConfigExistError', label: '配置已存在' },
   CONFIG_NOT_FOUND_ERROR: { value: 'ConfigNotFoundError', label: '配置不存在' },

@@ -46,8 +46,3 @@ log-retention:
   enabled: true
   every: 1d
   retentionDays: 90
-# 审批等工作流编排（@nestjs/workflows）：worker 在本进程内执行，改动需重启
-workflow:
-  workerEnabled: true
-  concurrency: 10
-  pollInterval: 1s

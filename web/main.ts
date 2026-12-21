@@ -10,7 +10,6 @@ import 'vxe-pc-ui/lib/style.css'
 import 'vxe-table/lib/style.css'
 import '@vxe-ui/plugin-render-element/dist/style.css'
 import './assets/styles/main.css'
-import './assets/styles/lowcode-form.css'
 import './assets/styles/vxe-table.css'
 import './assets/styles/reset.css'
 import './assets/styles/transition.css'
@@ -30,7 +29,6 @@ import { useIcons } from './hooks/useIcons'
 import { router } from './router'
 import { store } from './store'
 import { setupTelemetry } from './telemetry'
-import { registerLowcodeRuntimeWidgets } from './views/biz/lowcode/form-widgets/runtime'
 
 // 等待补丁就绪后再挂载，确保首个表单校验已命中缓存
 patchClassValidator()
@@ -47,8 +45,6 @@ VxeUI.use(VxeUIPluginRenderElement)
 VxeUI.setConfig({ zIndex: 3000 })
 app.use(VxeUIBase)
 app.use(VxeUITable)
-// 低代码表单控件：只注册运行时轻量渲染器，设计器配置面板在打开设计器时按需加载
-registerLowcodeRuntimeWidgets()
 
 app.use(store)
 app.use(router)

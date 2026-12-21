@@ -15,7 +15,7 @@ import { match } from 'ts-pattern'
 import { joinURL } from 'ufo'
 import { computed, nextTick, ref, unref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppBreadcrumb, ApprovalTodoBell, AppTabs, DarkToggle, HeaderMenu, MenuSearch, NotificationBell, SettingDrawer, SidebarMenu, UpdatePassword } from '~web/components'
+import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, MenuSearch, NotificationBell, SettingDrawer, SidebarMenu, UpdatePassword } from '~web/components'
 import { useKeepAliveStore, useSettingStore, useUserStore } from '~web/store'
 import { collectSearchMenus } from '~web/utils'
 
@@ -374,7 +374,6 @@ async function unlockScreen() {
             </el-button>
           </el-tooltip>
           <DarkToggle />
-          <ApprovalTodoBell />
           <NotificationBell />
           <el-tooltip content="偏好设置" placement="bottom">
             <el-button text circle @click="settingDrawerRef?.open()">

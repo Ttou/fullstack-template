@@ -4,7 +4,7 @@ import { YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysConfigEntity } from '../entities/index.ts'
 
 /**
- * 迁移可能已写入同名配置（审批提醒、归档保留天数等），已存在则复用，避免空库 seed 唯一键冲突。
+ * 已存在的配置直接复用，避免空库 seed 唯一键冲突。
  *
  * 配置种子只负责「缺失时补齐」，不覆盖管理员在页面上改过的值。
  */
@@ -76,30 +76,6 @@ export class SysConfigSeeder extends Seeder {
         isBuiltin: YesOrNoEnum.YES,
         isAvailable: YesOrNoEnum.YES,
         remark: '超过该天数需修改密码，0-永不过期',
-      },
-      {
-        configName: '审批超时提醒间隔（小时）',
-        configKey: 'sys.approval.reminderIntervalHours',
-        configValue: '24',
-        isBuiltin: YesOrNoEnum.YES,
-        isAvailable: YesOrNoEnum.YES,
-        remark: '审批节点等待超过该小时数后提醒一次',
-      },
-      {
-        configName: '审批超时提醒次数',
-        configKey: 'sys.approval.reminderMaxCount',
-        configValue: '3',
-        isBuiltin: YesOrNoEnum.YES,
-        isAvailable: YesOrNoEnum.YES,
-        remark: '超过该次数后升级通知管理员，0-不提醒',
-      },
-      {
-        configName: '审批数据保留天数',
-        configKey: 'sys.approval.archiveRetentionDays',
-        configValue: '0',
-        isBuiltin: YesOrNoEnum.YES,
-        isAvailable: YesOrNoEnum.YES,
-        remark: '已结束审批数据的保留天数，超期后每天自动清理，0-不清理',
       },
     ]
 

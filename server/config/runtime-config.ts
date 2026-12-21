@@ -92,16 +92,6 @@ export interface IRuntimeLogRetentionConfig {
   retentionDays: number
 }
 
-/** 工作流编排配置（审批等长期流程由 `@nestjs/workflows` 的 worker 驱动） */
-export interface IRuntimeWorkflowConfig {
-  /** 是否在本进程内运行 worker */
-  workerEnabled: boolean
-  /** 单进程并发执行的实例数 */
-  concurrency: number
-  /** 轮询间隔，如 `1s` */
-  pollInterval: string
-}
-
 /** 配置中心托管的应用运行时配置 */
 export interface IRuntimeConfig {
   'appName': string
@@ -114,7 +104,6 @@ export interface IRuntimeConfig {
   'storage-cleanup': IRuntimeStorageCleanupConfig
   'rate-limit': IRuntimeRateLimitConfig
   'log-retention': IRuntimeLogRetentionConfig
-  'workflow': IRuntimeWorkflowConfig
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -132,7 +121,6 @@ export function assertRuntimeConfig(raw: Record<string, unknown>): IRuntimeConfi
   const cleanup = value['storage-cleanup']
   const rateLimit = value['rate-limit']
   const logRetention = value['log-retention']
-  const workflow = value.workflow
 
   if (!isNonEmptyString(value.appName)) {
     missing.push('appName')
@@ -239,16 +227,6 @@ export function assertRuntimeConfig(raw: Record<string, unknown>): IRuntimeConfi
     || (logRetention?.retentionDays ?? 0) <= 0
   ) {
     missing.push('log-retention.retentionDays')
-  }
-
-  if (typeof workflow?.workerEnabled !== 'boolean') {
-    missing.push('workflow.workerEnabled')
-  }
-  if (!Number.isInteger(workflow?.concurrency) || (workflow?.concurrency ?? 0) <= 0) {
-    missing.push('workflow.concurrency')
-  }
-  if (!isNonEmptyString(workflow?.pollInterval)) {
-    missing.push('workflow.pollInterval')
   }
 
   if (missing.length > 0) {

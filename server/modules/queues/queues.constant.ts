@@ -17,8 +17,6 @@ export const QueueNameEnum = Enum({
   LOG_RETENTION: 'log_retention',
   /** 存储孤儿文件清理 */
   STORAGE_ORPHAN: 'storage_orphan',
-  /** 审批数据归档清理 */
-  APPROVAL_ARCHIVE: 'approval_archive',
 } as const)
 
 /** 队列注册配置：邮件队列重试次数与失败保留时间更长 */

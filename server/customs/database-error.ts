@@ -19,7 +19,6 @@ const UNIQUE_CONSTRAINT_MESSAGES = [
   ['sys_dict_data_dict_type_dict_value_unique', ErrorEnum.DICT_VALUE_EXIST_ERROR],
   ['sys_notice_read_user_id_notice_id_unique', ErrorEnum.DATA_EXIST_ERROR],
   ['sys_storage_file_key_unique', ErrorEnum.DATA_EXIST_ERROR],
-  ['sys_approval_task_instance_id_node_order_approver_id_unique', ErrorEnum.APPROVAL_TASK_ASSIGNEE_EXIST_ERROR],
 ] as const
 
 /**

@@ -2,7 +2,6 @@ import type { MikroOrmModuleOptions } from '@mikro-orm/nestjs'
 import type { BullRootModuleOptions } from '@nestjs/bullmq'
 import type { MailRetryOptions, SmtpTransportOptions } from '@nestjs/mail'
 import type { StorageModuleOptions } from '@nestjs/storage'
-import type { Duration } from '@nestjs/workflows'
 import type { XltTokenModuleOptions } from '@xlt-token/nestjs'
 import type { StringValue } from 'ms'
 import type { ClsModuleFactoryOptions } from 'nestjs-cls'
@@ -101,21 +100,6 @@ export interface IMailConfig {
 }
 
 /**
- * 工作流编排配置
- *
- * 审批等长期流程由 `@nestjs/workflows` 的 worker 驱动；这里只放运行开关与轮询参数，
- * 存储、连接与迁移都由 `server/modules/workflow` 按用途决定。
- */
-export interface IWorkflowConfig {
-  /** 是否在本进程内运行 worker；API 与 worker 分角色部署时只在 worker 节点开启 */
-  workerEnabled: boolean
-  /** 单进程并发执行的实例数 */
-  concurrency: number
-  /** 轮询间隔，如 `1s` */
-  pollInterval: Duration
-}
-
-/**
  * 全局配置总表，键名为 Nest 配置命名空间（与 `configuration.ts` 的返回值一一对应）
  */
 export interface IConfig {
@@ -135,6 +119,5 @@ export interface IConfig {
   'log-retention': ILogRetentionConfig
   'storage': StorageModuleOptions
   'storage-cleanup': IStorageCleanupConfig
-  'workflow': IWorkflowConfig
   'xlt-token': XltTokenModuleOptions
 }

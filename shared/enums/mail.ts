@@ -7,9 +7,6 @@ export const MailTypeEnum = Enum({
   RESET_PASSWORD: { label: '重置密码', value: 'resetPassword' },
   USER_CREATED: { label: '账号创建', value: 'userCreated' },
   VERIFY_EMAIL: { label: '账号激活', value: 'verifyEmail' },
-  APPROVAL_TODO: { label: '审批待办提醒', value: 'approvalTodo' },
-  APPROVAL_RESULT: { label: '审批结果通知', value: 'approvalResult' },
-  APPROVAL_REMINDER: { label: '审批超时提醒', value: 'approvalReminder' },
   TEST: { label: '测试邮件', value: 'test' },
 } as const)
 

@@ -1,7 +1,0 @@
-export * from './design/design.controller'
-export * from './design/design.service'
-export * from './form/form.controller'
-export * from './form/form.service'
-export * from './lowcode.module'
-export * from './record/record.controller'
-export * from './record/record.service'

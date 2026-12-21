@@ -20,7 +20,7 @@
 
 ### 运维监控
 - 在线用户、登录日志、操作日志、缓存监控、服务监控（主机 / 进程 / Redis / MySQL）
-- 定时任务与调度日志、邮件日志、健康检查探针（MySQL / Redis / 存储 / 工作流）
+- 定时任务与调度日志、邮件日志、健康检查探针（MySQL / Redis / 存储）
 - 日志经 pino + OpenTelemetry 统一写入 OpenObserve
 
 ### 文件与导入导出
@@ -28,21 +28,10 @@
 - 公开 / 私有文件访问控制、在线预览（PDF / Office / 文本 / 图片 / 音视频）、文件管理
 - Excel 导入导出：异步导入任务 + SSE 推送进度 + 失败行下载重试
 
-### 审批工作流
-- 模板配置：可视化表单（下拉选择低代码表单）+ 流程图（审批 / 抄送节点、连线条件分支）
-- 审批人类型：指定用户 / 角色 / 发起人自选 / 部门主管；支持或签、会签、转交、加签
-- 发起、撤回、驳回后重新提交、审批委托、周期性审批、抄送、效率统计
-- 待办 SSE 推送与顶栏角标、邮件通知、失败实例一键重试
-
-### 低代码设计
-- 独立表单设计：可复用表单维护，供审批模板引用
-- 页面设计：vxe-design 表单设计器 + 列表设计器（列显隐 / 宽度、查询条件、操作按钮）
-- 运行态：基于表单配置的列表查询与新增 / 编辑 / 删除，业务数据 JSON 存储，前后端共用校验
-
 ## 技术栈
 
-- **前端**：Vue 3、Vue Router、Pinia、Element Plus、vxe-table / vxe-form / vxe-design、Alova、Vite
-- **服务端**：NestJS、MikroORM、MySQL 8.4、Redis、BullMQ、`@nestjs/workflows`、S3 兼容存储、Nacos
+- **前端**：Vue 3、Vue Router、Pinia、Element Plus、vxe-table / vxe-form、Alova、Vite
+- **服务端**：NestJS、MikroORM、MySQL 8.4、Redis、BullMQ、S3 兼容存储、Nacos
 - **工程化**：pnpm、TypeScript、ESLint、Stylelint、Docker Compose、GitHub Actions
 
 ## 快速开始

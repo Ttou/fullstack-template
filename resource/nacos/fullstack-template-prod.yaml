@@ -55,8 +55,3 @@ log-retention:
   enabled: true
   every: 1d
   retentionDays: 90
-# 审批等工作流编排（@nestjs/workflows）：多实例时只在其中一个节点开启 workerEnabled
-workflow:
-  workerEnabled: true
-  concurrency: 10
-  pollInterval: 1s

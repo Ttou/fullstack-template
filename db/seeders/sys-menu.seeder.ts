@@ -1,11 +1,10 @@
 import type { Dictionary, EntityManager, RequiredEntityData } from '@mikro-orm/core'
-import type { IPermissionEnum } from '../../shared/enums/index.ts'
 import { Seeder } from '@mikro-orm/seeder'
 import { MenuTypeEnum, PermissionEnum, YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysMenuEntity } from '../entities/index.ts'
 
 /**
- * 菜单已存在时直接复用：审批相关菜单已由数据迁移写入，空库 seed 不能重复创建。
+ * 菜单已存在时直接复用。
  *
  * 复用与新建的菜单都会进入 context.menus，角色 Seeder 据此完成授权。
  */
@@ -257,7 +256,7 @@ class SecondLevelSeeder extends Seeder {
       menuType: MenuTypeEnum.MENU,
       orderNum: 2,
       path: 'login-log',
-      component: 'lowcode/runtime/login-log',
+      component: 'monitor/login-log',
       isAvailable: YesOrNoEnum.YES,
       isCache: YesOrNoEnum.NO,
       isFrame: YesOrNoEnum.NO,
@@ -1121,232 +1120,6 @@ class ThirdLevelSeeder extends Seeder {
   }
 }
 
-/**
- * 审批管理菜单：目录 → 我的申请 / 待我审批 / 我审批的 / 抄送我的 / 审批模板 → 按钮。
- *
- * 组件路径相对于 `web/views/biz`（与其它页面菜单一致），页面与后端接口同步上线。
- */
-class ApprovalLevelSeeder extends Seeder {
-  async run(em: EntityManager, context: Dictionary) {
-    const button = (menuKey: IPermissionEnum, orderNum: number, parentId: string) => createMenu(em, context, {
-      menuName: PermissionEnum.label(menuKey),
-      menuKey,
-      menuType: MenuTypeEnum.BUTTON,
-      orderNum,
-      isAvailable: YesOrNoEnum.YES,
-      parentId,
-    })
-
-    const approvalFolder = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.APPROVAL),
-      menuKey: PermissionEnum.APPROVAL,
-      menuType: MenuTypeEnum.FOLDER,
-      orderNum: 0,
-      path: '/approval',
-      redirect: '/approval/instance',
-      icon: 'ep:document-checked',
-      isAvailable: YesOrNoEnum.YES,
-      isVisible: YesOrNoEnum.YES,
-    })
-    const instanceMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_INSTANCE),
-      menuKey: PermissionEnum.APPROVAL_INSTANCE,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 1,
-      path: 'instance',
-      component: 'approval/instance',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: approvalFolder.id,
-    })
-    const todoMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_TODO),
-      menuKey: PermissionEnum.APPROVAL_TODO,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 2,
-      path: 'todo',
-      component: 'approval/todo',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: approvalFolder.id,
-    })
-    const doneMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_DONE),
-      menuKey: PermissionEnum.APPROVAL_DONE,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 3,
-      path: 'done',
-      component: 'approval/done',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: approvalFolder.id,
-    })
-    const ccMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_CC),
-      menuKey: PermissionEnum.APPROVAL_CC,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 4,
-      path: 'cc',
-      component: 'approval/cc',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: approvalFolder.id,
-    })
-    const templateMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_TEMPLATE),
-      menuKey: PermissionEnum.APPROVAL_TEMPLATE,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 5,
-      path: 'template',
-      component: 'approval/template',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: approvalFolder.id,
-    })
-    const statisticsMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_STATISTICS),
-      menuKey: PermissionEnum.APPROVAL_STATISTICS,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 6,
-      path: 'statistics',
-      component: 'approval/statistics',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: approvalFolder.id,
-    })
-
-    const delegationMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_DELEGATION),
-      menuKey: PermissionEnum.APPROVAL_DELEGATION,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 7,
-      path: 'delegation',
-      component: 'approval/delegation',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: approvalFolder.id,
-    })
-
-    context.menus.push(
-      approvalFolder,
-      instanceMenu,
-      todoMenu,
-      doneMenu,
-      ccMenu,
-      templateMenu,
-      statisticsMenu,
-      delegationMenu,
-      button(PermissionEnum.APPROVAL_INSTANCE_FIND_PAGE, 1, instanceMenu.id),
-      button(PermissionEnum.APPROVAL_INSTANCE_DETAIL, 2, instanceMenu.id),
-      button(PermissionEnum.APPROVAL_INSTANCE_SUBMIT, 3, instanceMenu.id),
-      button(PermissionEnum.APPROVAL_INSTANCE_CANCEL, 4, instanceMenu.id),
-      button(PermissionEnum.APPROVAL_INSTANCE_RETRY, 5, instanceMenu.id),
-      button(PermissionEnum.APPROVAL_INSTANCE_FIND_ALL, 6, instanceMenu.id),
-      button(PermissionEnum.APPROVAL_INSTANCE_REMIND, 7, instanceMenu.id),
-      button(PermissionEnum.APPROVAL_TODO_FIND_PAGE, 1, todoMenu.id),
-      button(PermissionEnum.APPROVAL_TASK_APPROVE, 2, todoMenu.id),
-      button(PermissionEnum.APPROVAL_TASK_REJECT, 3, todoMenu.id),
-      button(PermissionEnum.APPROVAL_TASK_TRANSFER, 4, todoMenu.id),
-      button(PermissionEnum.APPROVAL_TASK_ADD_SIGNER, 5, todoMenu.id),
-      button(PermissionEnum.APPROVAL_TASK_REASSIGN, 6, todoMenu.id),
-      button(PermissionEnum.APPROVAL_DONE_FIND_PAGE, 1, doneMenu.id),
-      button(PermissionEnum.APPROVAL_CC_FIND_PAGE, 1, ccMenu.id),
-      button(PermissionEnum.APPROVAL_TEMPLATE_FIND_PAGE, 1, templateMenu.id),
-      button(PermissionEnum.APPROVAL_TEMPLATE_CREATE, 2, templateMenu.id),
-      button(PermissionEnum.APPROVAL_TEMPLATE_UPDATE, 3, templateMenu.id),
-      button(PermissionEnum.APPROVAL_TEMPLATE_REMOVE, 4, templateMenu.id),
-      button(PermissionEnum.APPROVAL_DELEGATION_FIND_PAGE, 1, delegationMenu.id),
-      button(PermissionEnum.APPROVAL_DELEGATION_CREATE, 2, delegationMenu.id),
-      button(PermissionEnum.APPROVAL_DELEGATION_UPDATE, 3, delegationMenu.id),
-      button(PermissionEnum.APPROVAL_DELEGATION_REMOVE, 4, delegationMenu.id),
-    )
-  }
-}
-
-/** 低代码模块：页面设计入口 + 设计/数据操作按钮 */
-class LowcodeLevelSeeder extends Seeder {
-  async run(em: EntityManager, context: Dictionary) {
-    const button = (menuKey: IPermissionEnum, orderNum: number, parentId: string) => createMenu(em, context, {
-      menuName: PermissionEnum.label(menuKey),
-      menuKey,
-      menuType: MenuTypeEnum.BUTTON,
-      orderNum,
-      isAvailable: YesOrNoEnum.YES,
-      parentId,
-    })
-
-    const lowcodeFolder = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.LOWCODE),
-      menuKey: PermissionEnum.LOWCODE,
-      menuType: MenuTypeEnum.FOLDER,
-      orderNum: 3,
-      path: '/lowcode',
-      redirect: '/lowcode/design',
-      icon: 'ep:magic-stick',
-      isAvailable: YesOrNoEnum.YES,
-      isVisible: YesOrNoEnum.YES,
-    })
-    const formMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.LOWCODE_FORM),
-      menuKey: PermissionEnum.LOWCODE_FORM,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 2,
-      path: 'form',
-      component: 'lowcode/form',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: lowcodeFolder.id,
-    })
-    const designMenu = createMenu(em, context, {
-      menuName: PermissionEnum.label(PermissionEnum.LOWCODE_DESIGN),
-      menuKey: PermissionEnum.LOWCODE_DESIGN,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 1,
-      path: 'design',
-      component: 'lowcode/design',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: lowcodeFolder.id,
-    })
-
-    context.menus.push(
-      lowcodeFolder,
-      formMenu,
-      designMenu,
-      button(PermissionEnum.LOWCODE_FORM_FIND_PAGE, 1, formMenu.id),
-      button(PermissionEnum.LOWCODE_FORM_CREATE, 2, formMenu.id),
-      button(PermissionEnum.LOWCODE_FORM_UPDATE, 3, formMenu.id),
-      button(PermissionEnum.LOWCODE_FORM_REMOVE, 4, formMenu.id),
-      button(PermissionEnum.LOWCODE_DESIGN_FIND_PAGE, 1, designMenu.id),
-      button(PermissionEnum.LOWCODE_DESIGN_CREATE, 2, designMenu.id),
-      button(PermissionEnum.LOWCODE_DESIGN_UPDATE, 3, designMenu.id),
-      button(PermissionEnum.LOWCODE_DESIGN_REMOVE, 4, designMenu.id),
-      button(PermissionEnum.LOWCODE_RECORD_FIND_PAGE, 5, designMenu.id),
-      button(PermissionEnum.LOWCODE_RECORD_CREATE, 6, designMenu.id),
-      button(PermissionEnum.LOWCODE_RECORD_UPDATE, 7, designMenu.id),
-      button(PermissionEnum.LOWCODE_RECORD_REMOVE, 8, designMenu.id),
-    )
-  }
-}
-
 /** 菜单种子入口：先加载已有菜单，再按层级补齐缺失部分 */
 export class SysMenuSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
@@ -1362,8 +1135,6 @@ export class SysMenuSeeder extends Seeder {
       FirstLevelSeeder,
       SecondLevelSeeder,
       ThirdLevelSeeder,
-      ApprovalLevelSeeder,
-      LowcodeLevelSeeder,
     ], context)
   }
 }

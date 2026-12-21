@@ -168,9 +168,7 @@ export class SystemDeptService {
   }
 
   /**
-   * 部门负责人必须存在且可用。
-   *
-   * 审批的「部门主管」节点按负责人解析，停用账号不能作为负责人。
+   * 部门负责人必须存在且可用，停用账号不能作为负责人。
    */
   private async assertLeaderAvailable(leaderUserId?: string | null) {
     if (!leaderUserId) {

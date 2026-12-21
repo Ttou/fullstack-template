@@ -1,8 +1,0 @@
-export { default as ApprovalActionDialog } from './ApprovalActionDialog.vue'
-export { default as ApprovalAddSignerDialog } from './ApprovalAddSignerDialog.vue'
-export { default as ApprovalDelegationDialog } from './ApprovalDelegationDialog.vue'
-export { default as ApprovalDetailDrawer } from './ApprovalDetailDrawer.vue'
-export { default as ApprovalReassignDialog } from './ApprovalReassignDialog.vue'
-export { default as ApprovalSubmitDialog } from './ApprovalSubmitDialog.vue'
-export { default as ApprovalTemplateDrawer } from './ApprovalTemplateDrawer.vue'
-export { default as ApprovalTransferDialog } from './ApprovalTransferDialog.vue'

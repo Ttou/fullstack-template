@@ -45,25 +45,6 @@ export const MAIL_SAMPLE_DATA: Record<MailType, unknown> = {
     verifyUrl: 'https://example.com/activate?token=preview-token',
     expiresHours: 24,
   },
-  approvalTodo: {
-    userName: '张三',
-    title: '张三的请假申请',
-    nodeName: '部门审批',
-    todoUrl: 'https://example.com/approval/todo',
-  },
-  approvalResult: {
-    userName: '张三',
-    title: '张三的请假申请',
-    statusLabel: '已通过',
-    comment: '同意',
-    resultUrl: 'https://example.com/approval/instance',
-  },
-  approvalReminder: {
-    userName: '张三',
-    title: '张三的请假申请',
-    nodeName: '部门审批',
-    todoUrl: 'https://example.com/approval/todo',
-  },
   test: {
     sentAt: new Date().toLocaleString('zh-CN'),
   },

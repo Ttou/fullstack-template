@@ -40,7 +40,6 @@ import {
   ImportTaskStoreModule,
   PasswordModule,
   QueuesModule,
-  WorkflowModule,
 } from './modules'
 import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor'
 import { TelemetryShutdown } from './telemetry/telemetry'
@@ -109,7 +108,6 @@ import { telemetryConfig } from './telemetry/telemetry.config'
     PasswordModule,
     ImportTaskStoreModule,
     QueuesModule,
-    WorkflowModule,
     ContextModule,
     ApisModule,
   ],

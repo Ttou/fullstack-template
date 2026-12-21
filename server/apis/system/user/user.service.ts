@@ -7,14 +7,14 @@ import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable, Logger } from '@nestjs/common'
 import { StpLogic } from '@xlt-token/core'
-import { SysApprovalTaskEntity, SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
+import { SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
 import { ErrorEnum } from '~server/constants'
 import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ContextService } from '~server/modules/context'
 import { MailService } from '~server/modules/mail'
 import { PasswordPolicyService } from '~server/modules/password'
-import { ApprovalTaskStatusEnum, YesOrNoEnum } from '~shared/enums'
+import { YesOrNoEnum } from '~shared/enums'
 import { createImportFailure } from '~shared/utils'
 
 /** 逗号分隔的标识列表，兼容中文逗号 */
@@ -174,11 +174,9 @@ export class SystemUserService {
     return { page, pageSize, data, total }
   }
 
-  /** 批量软删除用户；仍持有未处理审批待办时禁止删除 */
+  /** 批量软删除用户 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
-
-    await this.assertNoPendingApprovalTasks(ids)
 
     const oldRecords = await this.em.find(
       SysUserEntity,
@@ -232,12 +230,6 @@ export class SystemUserService {
     }
 
     // 编辑表单也可能携带停用状态，与启停用接口保持同一约束
-    if (rest.isAvailable === YesOrNoEnum.NO && oldRecord.isAvailable === YesOrNoEnum.YES) {
-      await this.assertNoPendingApprovalTasks([
-        id,
-      ])
-    }
-
     const { roles, depts, posts } = await this.resolveRelations({ roleIds, deptIds, postIds })
 
     wrap(oldRecord).assign(rest)
@@ -350,12 +342,6 @@ export class SystemUserService {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_CANNOT_DISABLE_SELF_ERROR))
     }
 
-    if (isAvailable === YesOrNoEnum.NO && oldRecord.isAvailable === YesOrNoEnum.YES) {
-      await this.assertNoPendingApprovalTasks([
-        id,
-      ])
-    }
-
     wrap(oldRecord).assign({ isAvailable })
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
@@ -363,29 +349,6 @@ export class SystemUserService {
 
     if (isAvailable === YesOrNoEnum.NO) {
       await this.stp.logoutByLoginId(id)
-    }
-  }
-
-  /**
-   * 停用 / 删除前校验未处理审批待办。
-   *
-   * 待办只允许归属人本人转交，账号停用后无人能处理，因此必须在停用前阻断；
-   * 存量异常待办由管理员通过审批改派处理。
-   */
-  private async assertNoPendingApprovalTasks(userIds: string[]) {
-    if (userIds.length === 0) {
-      return
-    }
-
-    const count = await this.em.fork().count(SysApprovalTaskEntity, {
-      approverId: {
-        $in: userIds,
-      },
-      status: ApprovalTaskStatusEnum.PENDING,
-    })
-
-    if (count > 0) {
-      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_HAS_PENDING_APPROVAL_ERROR))
     }
   }
 
