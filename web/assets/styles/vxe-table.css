@@ -125,19 +125,25 @@
 }
 
 /* 表单控件在 vxe-form 中的宽度与间距 */
+.config-form {
+  --vxe-ui-form-current-padding: 0px;
+  --vxe-ui-form-current-item-min-height: 32px;
+}
+
 .config-form .vxe-form--item {
   padding-bottom: 18px;
 }
 
-.config-form .vxe-form--item-title {
-  padding-right: 12px;
+.config-form .vxe-form--item .vxe-form--item-title {
+  padding: 0 12px 0 0;
   font-weight: normal;
   line-height: 32px;
   color: var(--el-text-color-regular);
 }
 
-.config-form .vxe-form--item-content {
+.config-form .vxe-form--item .vxe-form--item-content {
   min-height: 32px;
+  padding: 0;
 }
 
 .config-form .el-select,
