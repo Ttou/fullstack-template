@@ -1,3 +1,4 @@
+import { Can } from '@nestjs/authorization'
 import { Controller, Query, Sse } from '@nestjs/common'
 import { ApiBearerAuth, ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger'
 import { ImportTaskService } from './import-task.service'
@@ -10,6 +11,7 @@ import { ImportTaskService } from './import-task.service'
 @ApiTags('系统导入接口')
 @ApiBearerAuth()
 @Controller()
+@Can.Anyone()
 export class SystemImportTaskController {
   constructor(
     private importTaskService: ImportTaskService,

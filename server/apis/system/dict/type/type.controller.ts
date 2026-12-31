@@ -1,15 +1,16 @@
 import type { StoredUpload } from '@nestjs/storage'
 import { extname } from 'node:path'
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Get, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { StorageDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { CacheInterceptor, CacheKey, CacheTTL } from '~nestjs-modules/cache'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { systemDictCacheKey } from '~server/constants'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
+import { PermissionPolicy } from '~server/policies'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
 import { CreateSystemDictTypeReqDto, FindSystemDictDetailByKeyReqDto, FindSystemDictTypePageReqDto, FindSystemDictTypePageResDto, ImportTaskStartResDto, RemoveReqDto, SysDictDataEntityDto, UpdateSystemDictTypeReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -24,6 +25,7 @@ import { SystemDictTypeService } from './type.service'
 @ApiTags('字典类型接口')
 @ApiBearerAuth()
 @Controller()
+@Can.Anyone()
 export class SystemDictTypeController {
   constructor(
     private systemDictTypeService: SystemDictTypeService,
@@ -35,7 +37,7 @@ export class SystemDictTypeController {
   @ApiOperation({ summary: '创建字典类型' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.INSERT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_CREATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_CREATE])
   @Post('create')
   async create(@Body() dto: CreateSystemDictTypeReqDto,
   ) {
@@ -61,7 +63,7 @@ export class SystemDictTypeController {
     description: '请求成功',
     type: FindSystemDictTypePageResDto,
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindSystemDictTypePageReqDto,
   ) {
@@ -71,7 +73,7 @@ export class SystemDictTypeController {
   @ApiOperation({ summary: '删除字典类型' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {
@@ -81,7 +83,7 @@ export class SystemDictTypeController {
   @ApiOperation({ summary: '更新字典类型' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_UPDATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_UPDATE])
   @Post('update')
   async update(@Body() dto: UpdateSystemDictTypeReqDto,
   ) {
@@ -98,7 +100,7 @@ export class SystemDictTypeController {
     },
   })
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.EXPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_EXPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_EXPORT])
   @Post('export')
   async export(@Body() dto: FindSystemDictTypePageReqDto,
   ) {
@@ -115,7 +117,7 @@ export class SystemDictTypeController {
       },
     },
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_IMPORT])
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemDictTypeExcel(), [])
@@ -149,7 +151,7 @@ export class SystemDictTypeController {
     },
   }))
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.IMPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_IMPORT])
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件

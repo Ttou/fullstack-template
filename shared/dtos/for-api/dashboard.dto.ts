@@ -22,9 +22,6 @@ class DashboardTotalsDto {
   @ApiProperty({ description: '文件数', type: Number })
   storageFiles!: number
 
-  @ApiProperty({ description: '在线用户数', type: Number })
-  onlineUsers!: number
-
   @ApiProperty({ description: '今日登录次数', type: Number })
   todayLogins!: number
 

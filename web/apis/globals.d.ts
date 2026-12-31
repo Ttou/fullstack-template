@@ -157,6 +157,12 @@ export interface ResetPasswordReqDto {
    */
   confirmPassword: string;
 }
+export interface RefreshTokenReqDto {
+  /**
+   * 刷新令牌
+   */
+  refreshToken: string;
+}
 export interface FindCurrentUserNoticePageReqDto {
   /**
    * 页码
@@ -251,30 +257,6 @@ export interface RemoveMonitorCacheReqDto {
    */
   keys: string[];
 }
-export interface FindMonitorOnlinePageReqDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 用户名
-   */
-  userName?: string;
-  /**
-   * 昵称
-   */
-  nickName?: string;
-}
-export interface RemoveReqDto {
-  /**
-   * 主键数组
-   */
-  ids: string[];
-}
 export interface FindMonitorLoginLogPageReqDto {
   /**
    * 页码
@@ -300,6 +282,12 @@ export interface FindMonitorLoginLogPageReqDto {
    * 结束时间
    */
   endTime?: string;
+}
+export interface RemoveReqDto {
+  /**
+   * 主键数组
+   */
+  ids: string[];
 }
 export interface FindMonitorOperLogPageReqDto {
   /**
@@ -1991,10 +1979,6 @@ export interface DashboardTotalsDto {
    */
   storageFiles: number;
   /**
-   * 在线用户数
-   */
-  onlineUsers: number;
-  /**
    * 今日登录次数
    */
   todayLogins: number;
@@ -2251,6 +2235,20 @@ export interface StorageImageCropReqDto {
    */
   height: number;
 }
+export interface AuthTokenResDto {
+  /**
+   * 访问令牌
+   */
+  accessToken: string;
+  /**
+   * 刷新令牌
+   */
+  refreshToken: string;
+  /**
+   * 访问令牌有效期（秒）
+   */
+  expiresIn: number;
+}
 export interface RegisterResDto {
   /**
    * 提示信息
@@ -2336,90 +2334,6 @@ export interface FindMonitorCachePageResDto {
    * 分页数据
    */
   data: FindMonitorCachePageItemResDto[];
-}
-export interface FindMonitorOnlinePageItemResDto {
-  /**
-   * 主键
-   */
-  id: string;
-  /**
-   * 创建人
-   */
-  createBy: string | null;
-  /**
-   * 创建时间
-   */
-  createdAt: string;
-  /**
-   * 更新人
-   */
-  updateBy: string | null;
-  /**
-   * 更新时间
-   */
-  updatedAt: string;
-  /**
-   * 账号
-   */
-  userName: string;
-  /**
-   * 昵称
-   */
-  nickName: string;
-  /**
-   * 密码更新时间
-   */
-  passwordUpdatedAt: string | null;
-  /**
-   * 邮箱
-   */
-  email: string | null;
-  /**
-   * 手机号码
-   */
-  phone: string | null;
-  /**
-   * 性别
-   */
-  sex: string | null;
-  /**
-   * 头像
-   */
-  avatar: string | null;
-  /**
-   * 是否可用
-   */
-  isAvailable: '0' | '1';
-  /**
-   * 邮箱是否已验证
-   */
-  isEmailVerified: '0' | '1';
-  /**
-   * 是否删除
-   */
-  isDelete: '0' | '1';
-  /**
-   * 备注
-   */
-  remark: string | null;
-}
-export interface FindMonitorOnlinePageResDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 总数
-   */
-  total: number;
-  /**
-   * 分页数据
-   */
-  data: FindMonitorOnlinePageItemResDto[];
 }
 export interface UserAgentSerDto {
   /**
@@ -3849,16 +3763,23 @@ declare global {
        *
        * **Response**
        * ```ts
-       * type Response = string
+       * type Response = {
+       *   // 访问令牌
+       *   accessToken: string
+       *   // 刷新令牌
+       *   refreshToken: string
+       *   // 访问令牌有效期（秒）
+       *   expiresIn: number
+       * }
        * ```
        */
       login<
-        Config extends Alova2MethodConfig<string> & {
+        Config extends Alova2MethodConfig<AuthTokenResDto> & {
           data: LoginReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<string, 'Auth.login', Config>;
+      ): Alova2Method<AuthTokenResDto, 'Auth.login', Config>;
       /**
        * ---
        *
@@ -4070,12 +3991,35 @@ declare global {
        *
        * ---
        *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 刷新令牌
+       *   refreshToken: string
+       * }
+       * ```
+       *
+       * ---
+       *
        * **Response**
        * ```ts
-       * type Response = string
+       * type Response = {
+       *   // 访问令牌
+       *   accessToken: string
+       *   // 刷新令牌
+       *   refreshToken: string
+       *   // 访问令牌有效期（秒）
+       *   expiresIn: number
+       * }
        * ```
        */
-      refresh<Config extends Alova2MethodConfig<string>>(config?: Config): Alova2Method<string, 'Auth.refresh', Config>;
+      refresh<
+        Config extends Alova2MethodConfig<AuthTokenResDto> & {
+          data: RefreshTokenReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<AuthTokenResDto, 'Auth.refresh', Config>;
       /**
        * ---
        *
@@ -4107,12 +4051,28 @@ declare global {
        *
        * ---
        *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 刷新令牌
+       *   refreshToken: string
+       * }
+       * ```
+       *
+       * ---
+       *
        * **Response**
        * ```ts
        * type Response = null
        * ```
        */
-      logout<Config extends Alova2MethodConfig<null>>(config?: Config): Alova2Method<null, 'Auth.logout', Config>;
+      logout<
+        Config extends Alova2MethodConfig<null> & {
+          data: RefreshTokenReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'Auth.logout', Config>;
     };
     Captcha: {
       /**
@@ -4639,8 +4599,6 @@ declare global {
        *     posts: number
        *     // 文件数
        *     storageFiles: number
-       *     // 在线用户数
-       *     onlineUsers: number
        *     // 今日登录次数
        *     todayLogins: number
        *     // 今日操作次数
@@ -4878,122 +4836,6 @@ declare global {
        * ```
        */
       clear<Config extends Alova2MethodConfig<null>>(config?: Config): Alova2Method<null, 'MonitorCache.clear', Config>;
-    };
-    MonitorOnline: {
-      /**
-       * ---
-       *
-       * [POST] 分页查询在线用户
-       *
-       * **path:** /api/monitor/online/findPage
-       *
-       * ---
-       *
-       * **RequestBody**
-       * ```ts
-       * type RequestBody = {
-       *   // 页码
-       *   page: number
-       *   // 页长
-       *   pageSize: number
-       *   // 用户名
-       *   userName?: string
-       *   // 昵称
-       *   nickName?: string
-       * }
-       * ```
-       *
-       * ---
-       *
-       * **Response**
-       * ```ts
-       * type Response = {
-       *   // 页码
-       *   page: number
-       *   // 页长
-       *   pageSize: number
-       *   // 总数
-       *   total: number
-       *   // 分页数据
-       *   // [items] start
-       *   // [items] end
-       *   data: Array<{
-       *     // 主键
-       *     id: string
-       *     // 创建人
-       *     createBy: string | null
-       *     // 创建时间
-       *     createdAt: string
-       *     // 更新人
-       *     updateBy: string | null
-       *     // 更新时间
-       *     updatedAt: string
-       *     // 账号
-       *     userName: string
-       *     // 昵称
-       *     nickName: string
-       *     // 密码更新时间
-       *     passwordUpdatedAt: string | null
-       *     // 邮箱
-       *     email: string | null
-       *     // 手机号码
-       *     phone: string | null
-       *     // 性别
-       *     sex: string | null
-       *     // 头像
-       *     avatar: string | null
-       *     // 是否可用
-       *     isAvailable: '0' | '1'
-       *     // 邮箱是否已验证
-       *     isEmailVerified: '0' | '1'
-       *     // 是否删除
-       *     isDelete: '0' | '1'
-       *     // 备注
-       *     remark: string | null
-       *   }>
-       * }
-       * ```
-       */
-      findPage<
-        Config extends Alova2MethodConfig<FindMonitorOnlinePageResDto> & {
-          data: FindMonitorOnlinePageReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<FindMonitorOnlinePageResDto, 'MonitorOnline.findPage', Config>;
-      /**
-       * ---
-       *
-       * [DELETE] 删除在线用户
-       *
-       * **path:** /api/monitor/online/remove
-       *
-       * ---
-       *
-       * **RequestBody**
-       * ```ts
-       * type RequestBody = {
-       *   // 主键数组
-       *   // [items] start
-       *   // [items] end
-       *   ids: string[]
-       * }
-       * ```
-       *
-       * ---
-       *
-       * **Response**
-       * ```ts
-       * type Response = null
-       * ```
-       */
-      remove<
-        Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<null, 'MonitorOnline.remove', Config>;
     };
     MonitorLoginLog: {
       /**

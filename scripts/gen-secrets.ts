@@ -10,7 +10,7 @@ const PUBLIC_KEY_FILE = 'resource/secrets/auth-rsa-public.pem'
 const PRIVATE_KEY_FILE = 'resource/secrets/auth-rsa-private.pem'
 const JWT_KEYS_FILE = 'resource/secrets/jwt-keys.json'
 
-// kid 需与 server/config/configuration.ts 中 createJwtStrategyConfig 的 activeKid 一致
+// kid 需与 server/config/configuration.ts 中 ACTIVE_JWT_KID 一致
 const JWT_KIDS = ['2026-08']
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -47,7 +47,7 @@ async function run() {
     console.log(`  ${PRIVATE_KEY_FILE}`)
   }
 
-  // JWT 签名密钥，写入 resource/secrets/jwt-keys.json 供 createJwtStrategyConfig 读取
+  // JWT 签名密钥，写入 resource/secrets/jwt-keys.json 供访问令牌签名读取
   if (existsSync(jwtKeysPath)) {
     console.log('JWT keys 已存在，未覆盖：')
     console.log(`  ${JWT_KEYS_FILE}`)

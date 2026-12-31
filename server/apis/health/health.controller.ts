@@ -1,18 +1,19 @@
 /**
  * 健康检查接口，基于 @nestjs/terminus，供容器探针与负载均衡判断进程存活与依赖可用性。
  */
+
+import { Public } from '@nestjs/authentication'
 import { Controller, Get } from '@nestjs/common'
 import { ApiOperation, ApiTags } from '@nestjs/swagger'
 import { HealthCheck, HealthCheckService, MikroOrmHealthIndicator } from '@nestjs/terminus'
 import { SkipThrottle } from '@nestjs/throttler'
-import { XltIgnore } from '@xlt-token/nestjs'
 import { HEALTH_CHECK_TIMEOUT_MS } from './health.constant'
 import { RedisHealthIndicator, StorageHealthIndicator } from './indicators'
 
 @ApiTags('健康检查接口')
 @Controller()
 /** 探活接口一律免登录、免限流，避免高频探测触发 429 或被鉴权拦截 */
-@XltIgnore()
+@Public()
 @SkipThrottle()
 export class HealthController {
   constructor(

@@ -5,8 +5,8 @@ import type { ImportSystemUserSerDto } from './user.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
+import { TokenService } from '@nestjs/authentication'
 import { BadRequestException, Injectable, Logger } from '@nestjs/common'
-import { StpLogic } from '@xlt-token/core'
 import { SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
 import { ErrorEnum } from '~server/constants'
@@ -37,7 +37,7 @@ export class SystemUserService {
     private em: EntityManager,
     private hashService: HashService,
     private contextService: ContextService,
-    private stp: StpLogic,
+    private tokenService: TokenService,
     private mailService: MailService,
     private passwordPolicyService: PasswordPolicyService,
     private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
@@ -264,7 +264,7 @@ export class SystemUserService {
   /**
    * 管理员重置用户密码
    *
-   * 不需要旧密码，服务端重新 bcrypt 后写入；非本人操作时踢掉旧会话
+   * 不需要旧密码，服务端重新 bcrypt 后写入；非本人操作时吊销该用户的刷新令牌
    */
   async resetPassword(dto: ResetSystemUserPasswordReqDto) {
     const { id, password } = dto
@@ -313,14 +313,14 @@ export class SystemUserService {
     })
 
     if (this.contextService.getCurrentUser().id !== id) {
-      await this.stp.logoutByLoginId(id)
+      await this.tokenService.revokeAll(id)
     }
   }
 
   /**
    * 启用/禁用用户
    *
-   * 禁用后强制下线，避免已签发的 token 在有效期内继续访问
+   * 禁用后吊销刷新令牌，已签发的访问令牌到期后失效
    */
   async updateAvailable(dto: UpdateSystemUserAvailableReqDto) {
     const { id, isAvailable } = dto
@@ -348,7 +348,7 @@ export class SystemUserService {
     await this.em.persist(oldRecord).flush()
 
     if (isAvailable === YesOrNoEnum.NO) {
-      await this.stp.logoutByLoginId(id)
+      await this.tokenService.revokeAll(id)
     }
   }
 

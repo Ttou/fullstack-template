@@ -43,8 +43,6 @@ export default {
   'MonitorCache.findByKey': ['GET', '/api/monitor/cache/findByKey'],
   'MonitorCache.remove': ['DELETE', '/api/monitor/cache/remove'],
   'MonitorCache.clear': ['DELETE', '/api/monitor/cache/clear'],
-  'MonitorOnline.findPage': ['POST', '/api/monitor/online/findPage'],
-  'MonitorOnline.remove': ['DELETE', '/api/monitor/online/remove'],
   'MonitorLoginLog.findPage': ['POST', '/api/monitor/login-log/findPage'],
   'MonitorLoginLog.remove': ['DELETE', '/api/monitor/login-log/remove'],
   'MonitorLoginLog.clear': ['DELETE', '/api/monitor/login-log/clear'],

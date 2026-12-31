@@ -8,7 +8,7 @@ import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
 import { DashboardModule } from './dashboard'
 import { HealthModule } from './health'
-import { MonitorCacheModule, MonitorJobLogModule, MonitorJobModule, MonitorLoginLogModule, MonitorOnlineModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
+import { MonitorCacheModule, MonitorJobLogModule, MonitorJobModule, MonitorLoginLogModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
 import { StorageModule } from './storage'
 import {
   SystemConfigModule,
@@ -36,7 +36,6 @@ import { TelemetryModule } from './telemetry'
     DashboardModule,
     HealthModule,
     MonitorCacheModule,
-    MonitorOnlineModule,
     MonitorLoginLogModule,
     MonitorOperLogModule,
     MonitorServerModule,
@@ -83,10 +82,6 @@ import { TelemetryModule } from './telemetry'
       {
         path: 'monitor',
         children: [
-          {
-            path: 'online',
-            module: MonitorOnlineModule,
-          },
           {
             path: 'login-log',
             module: MonitorLoginLogModule,

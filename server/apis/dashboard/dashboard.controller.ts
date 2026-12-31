@@ -1,9 +1,11 @@
 /**
  * 仪表盘概览接口，统计数据需具备仪表盘权限方可访问。
  */
+
+import { Can } from '@nestjs/authorization'
 import { Controller, Get } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
+import { PermissionPolicy } from '~server/policies'
 import { FindDashboardSummaryResDto } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 import { DashboardService } from './dashboard.service'
@@ -22,7 +24,7 @@ export class DashboardController {
     description: '请求成功',
     type: FindDashboardSummaryResDto,
   })
-  @XltCheckPermission(PermissionEnum.DASHBOARD)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.DASHBOARD])
   @Get('summary')
   async summary() {
     return await this.dashboardService.summary()

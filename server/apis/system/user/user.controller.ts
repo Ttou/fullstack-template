@@ -1,13 +1,14 @@
 import type { StoredUpload } from '@nestjs/storage'
 import { extname } from 'node:path'
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { StorageDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
+import { PermissionPolicy } from '~server/policies'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
 import { CreateSystemUserReqDto, FindSystemUserPageReqDto, FindSystemUserPageResDto, ImportTaskStartResDto, RemoveReqDto, ResetSystemUserPasswordReqDto, UpdateSystemUserAvailableReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -33,7 +34,7 @@ export class SystemUserController {
   @ApiOperation({ summary: '创建系统用户' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.INSERT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_CREATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_CREATE])
   @Post('create')
   async create(@Body() dto: CreateSystemUserReqDto,
   ) {
@@ -45,7 +46,7 @@ export class SystemUserController {
     description: '请求成功',
     type: FindSystemUserPageResDto,
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindSystemUserPageReqDto,
   ) {
@@ -55,7 +56,7 @@ export class SystemUserController {
   @ApiOperation({ summary: '删除系统用户' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {
@@ -65,7 +66,7 @@ export class SystemUserController {
   @ApiOperation({ summary: '更新系统用户' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_UPDATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_UPDATE])
   @Post('update')
   async update(@Body() dto: UpdateSystemUserReqDto,
   ) {
@@ -75,7 +76,7 @@ export class SystemUserController {
   @ApiOperation({ summary: '重置系统用户密码' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_RESET_PASSWORD])
   @Post('resetPassword')
   async resetPassword(@Body() dto: ResetSystemUserPasswordReqDto,
   ) {
@@ -85,7 +86,7 @@ export class SystemUserController {
   @ApiOperation({ summary: '启用或禁用系统用户' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE])
   @Post('updateAvailable')
   async updateAvailable(@Body() dto: UpdateSystemUserAvailableReqDto,
   ) {
@@ -102,7 +103,7 @@ export class SystemUserController {
     },
   })
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.EXPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_EXPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_EXPORT])
   @Post('export')
   async export(@Body() dto: FindSystemUserPageReqDto,
   ) {
@@ -119,7 +120,7 @@ export class SystemUserController {
       },
     },
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_IMPORT])
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemUserExcel(), [])
@@ -157,7 +158,7 @@ export class SystemUserController {
     },
   }))
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.IMPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_USER_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_IMPORT])
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     const { body } = await this.disk.get(file.key)

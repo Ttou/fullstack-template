@@ -39,10 +39,15 @@ export class LoginLogInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap((data) => {
         const { operateTime, ...rest } = params
+        const accessToken = typeof data === 'string'
+          ? data
+          : (data as { accessToken?: string } | null)?.accessToken
 
         enqueue({
           ...rest,
-          token: data,
+          ...(accessToken
+            ? { token: accessToken }
+            : {}),
           operateTime,
           costTime: Date.now() - operateTime.getTime(),
           status: HttpStatus.OK,

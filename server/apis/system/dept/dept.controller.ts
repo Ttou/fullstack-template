@@ -1,13 +1,14 @@
 import type { StoredUpload } from '@nestjs/storage'
 import { extname } from 'node:path'
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { StorageDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
+import { PermissionPolicy } from '~server/policies'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
 import { CreateSystemDeptReqDto, FindSystemDeptListReqDto, ImportTaskStartResDto, RemoveReqDto, SysDeptEntityExcludeRelationDto, UpdateSystemDeptReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -33,7 +34,7 @@ export class SystemDeptController {
   @ApiOperation({ summary: '创建部门' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.INSERT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_CREATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_CREATE])
   @Post('create')
   async create(@Body() dto: CreateSystemDeptReqDto,
   ) {
@@ -45,7 +46,7 @@ export class SystemDeptController {
     description: '请求成功',
     type: [SysDeptEntityExcludeRelationDto],
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_FIND_LIST)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_FIND_LIST])
   @Post('findList')
   async findList(@Body() dto: FindSystemDeptListReqDto,
   ) {
@@ -55,7 +56,7 @@ export class SystemDeptController {
   @ApiOperation({ summary: '删除部门' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {
@@ -65,7 +66,7 @@ export class SystemDeptController {
   @ApiOperation({ summary: '更新部门' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_UPDATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_UPDATE])
   @Post('update')
   async update(@Body() dto: UpdateSystemDeptReqDto,
   ) {
@@ -82,7 +83,7 @@ export class SystemDeptController {
     },
   })
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.EXPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_EXPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_EXPORT])
   @Post('export')
   async export(@Body() dto: FindSystemDeptListReqDto,
   ) {
@@ -99,7 +100,7 @@ export class SystemDeptController {
       },
     },
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_IMPORT])
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemDeptExcel(), [])
@@ -133,7 +134,7 @@ export class SystemDeptController {
     },
   }))
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.IMPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_IMPORT])
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件

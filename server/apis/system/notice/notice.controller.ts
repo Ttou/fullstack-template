@@ -1,7 +1,8 @@
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
+import { PermissionPolicy } from '~server/policies'
 import { CreateSystemNoticeReqDto, FindSystemNoticePageReqDto, FindSystemNoticePageResDto, RemoveReqDto, UpdateSystemNoticeReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemNoticeService } from './notice.service'
@@ -21,7 +22,7 @@ export class SystemNoticeController {
   @ApiOperation({ summary: '创建通知公告' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.INSERT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_CREATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_NOTICE_CREATE])
   @Post('create')
   async create(@Body() dto: CreateSystemNoticeReqDto,
   ) {
@@ -33,7 +34,7 @@ export class SystemNoticeController {
     description: '请求成功',
     type: FindSystemNoticePageResDto,
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_NOTICE_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindSystemNoticePageReqDto,
   ) {
@@ -43,7 +44,7 @@ export class SystemNoticeController {
   @ApiOperation({ summary: '删除通知公告' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_NOTICE_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {
@@ -53,7 +54,7 @@ export class SystemNoticeController {
   @ApiOperation({ summary: '更新通知公告' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_UPDATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_NOTICE_UPDATE])
   @Post('update')
   async update(@Body() dto: UpdateSystemNoticeReqDto,
   ) {

@@ -1,3 +1,4 @@
+import type { AuthenticationModuleOptions, JwsAlgorithm } from '@nestjs/authentication'
 import type { S3DiskOptions } from '@nestjs/storage'
 import type { StringValue } from 'ms'
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http'
@@ -10,12 +11,12 @@ import { env, stdout } from 'node:process'
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { S3Disk } from '@nestjs/storage'
 import { trace } from '@opentelemetry/api'
-import { createJwtStrategyConfig, JwtStrategy } from '@xlt-token/jwt'
 import pino from 'pino'
 import pinoPretty from 'pino-pretty'
 import { match } from 'ts-pattern'
 import * as entities from '~db/entities'
 import { genSalt } from '~nestjs-modules/hash'
+import { EMAIL_VERIFY_TTL, RESET_PASSWORD_TTL } from '~server/apis/auth/auth.constant'
 import { APP_ENV, AppEnvEnum } from '~server/constants'
 import { CustomOrmLogger } from '~server/customs'
 import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
@@ -60,13 +61,27 @@ function readAuthKeyFile(envName: string, filePath: string): string {
 
 /** JWT 签名密钥文件（由 pnpm gen:secrets 生成到 resource/secrets/） */
 const JWT_KEYS_PATH = join(defaultKeyDir, 'jwt-keys.json')
-type JwtKeys = Parameters<typeof createJwtStrategyConfig>[0]['keys']
+/** 当前用于签发访问令牌的密钥标识 */
+const ACTIVE_JWT_KID = '2026-08'
 
-/** 从 JSON 文件读取 JWT keys，相对路径以进程工作目录为基准 */
-function readJwtKeys(): JwtKeys {
+interface JwtKeyRecord {
+  kid: string
+  algorithm: JwsAlgorithm
+  secret: string
+}
+
+/** 从 JSON 文件读取当前生效的 JWT 签名密钥，相对路径以进程工作目录为基准 */
+function readActiveJwtKey(): JwtKeyRecord {
   const absPath = resolve(JWT_KEYS_PATH)
   try {
-    return JSON.parse(readFileSync(absPath, 'utf8')) as JwtKeys
+    const keys = JSON.parse(readFileSync(absPath, 'utf8')) as JwtKeyRecord[]
+    const active = keys.find(key => key.kid === ACTIVE_JWT_KID) ?? keys[0]
+
+    if (!active?.secret) {
+      throw new Error('密钥文件为空')
+    }
+
+    return active
   }
   catch (err) {
     throw new Error(`读取 JWT 密钥文件失败：${absPath}，请执行 pnpm gen:secrets`, { cause: err })
@@ -492,62 +507,32 @@ export function createConfiguration(runtime: IRuntimeConfig): IConfig {
       .with(AppEnvEnum.DEV, () => ({}))
       .with(AppEnvEnum.PROD, () => ({}))
       .run(),
-    'xlt-token': match(APP_ENV)
-      .returnType<IConfig['xlt-token']>()
-      .with(AppEnvEnum.DEV, () => ({
-        config: {
-          timeout: '7d',
-          lifecycle: {
-            expiration: {
-              mode: 'fixed',
-              ttl: '7d',
-            },
-            refresh: {
-              enabled: true,
-              ttl: '30d',
-              rotate: false,
-              // 多标签页同时续期时不做回放熔断，避免误伤整条令牌家族
-              replayDetection: 'off',
-            },
-          },
+    'authentication': (() => {
+      const { kid, algorithm, secret } = readActiveJwtKey()
+      const publicUrl = runtime.mail.publicUrl
+
+      return {
+        accessToken: {
+          key: secret,
+          alg: algorithm,
+          kid,
+          issuer: 'fullstack-template',
+          ttl: '7d',
         },
-        strategy: {
-          useValue: new JwtStrategy(
-            createJwtStrategyConfig({
-              activeKid: '2026-08',
-              keys: readJwtKeys(),
-              issuer: 'xlt-token',
-            }),
-          ),
+        refreshToken: {
+          ttl: '30d',
+          absoluteTtl: '30d',
         },
-      }))
-      .with(AppEnvEnum.PROD, () => ({
-        config: {
-          timeout: '7d',
-          lifecycle: {
-            expiration: {
-              mode: 'fixed',
-              ttl: '7d',
-            },
-            refresh: {
-              enabled: true,
-              ttl: '30d',
-              rotate: false,
-              replayDetection: 'off',
-            },
-          },
+        emailVerification: {
+          url: `${publicUrl}/activate`,
+          ttl: EMAIL_VERIFY_TTL,
         },
-        strategy: {
-          useValue: new JwtStrategy(
-            createJwtStrategyConfig({
-              activeKid: '2026-08',
-              keys: readJwtKeys(),
-              issuer: 'xlt-token',
-            }),
-          ),
+        passwordReset: {
+          url: `${publicUrl}/reset-password`,
+          ttl: RESET_PASSWORD_TTL,
         },
-      }))
-      .run(),
+      } satisfies AuthenticationModuleOptions
+    })(),
     'cache': match(APP_ENV)
       .returnType<IConfig['cache']>()
       .with(AppEnvEnum.DEV, () => ({

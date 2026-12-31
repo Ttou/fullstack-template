@@ -1,10 +1,12 @@
 /**
  * 缓存监控接口：浏览缓存键、查看键值并删除或清空缓存。
  */
+
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
+import { PermissionPolicy } from '~server/policies'
 import { FindMonitorCacheByKeyReqDto, FindMonitorCachePageReqDto, FindMonitorCachePageResDto, RemoveMonitorCacheReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { MonitorCacheService } from './cache.service'
@@ -23,7 +25,7 @@ export class MonitorCacheController {
     description: '请求成功',
     type: FindMonitorCachePageResDto,
   })
-  @XltCheckPermission(PermissionEnum.MONITOR_CACHE_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_CACHE_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindMonitorCachePageReqDto,
   ) {
@@ -32,7 +34,7 @@ export class MonitorCacheController {
 
   @ApiOperation({ summary: '根据键名查询缓存详情' })
   @ApiOkResponse({ description: '请求成功', type: Object })
-  @XltCheckPermission(PermissionEnum.MONITOR_CACHE_FIND_BY_KEY)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_CACHE_FIND_BY_KEY])
   @Get('findByKey')
   async findByKey(@Query() dto: FindMonitorCacheByKeyReqDto,
   ) {
@@ -42,7 +44,7 @@ export class MonitorCacheController {
   @ApiOperation({ summary: '删除缓存' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '缓存监控', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.MONITOR_CACHE_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_CACHE_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveMonitorCacheReqDto,
   ) {
@@ -52,7 +54,7 @@ export class MonitorCacheController {
   @ApiOperation({ summary: '清空缓存' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '缓存监控', businessType: OperLogBusinessTypeEnum.CLEAN })
-  @XltCheckPermission(PermissionEnum.MONITOR_CACHE_CLEAR)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_CACHE_CLEAR])
   @Delete('clear')
   async clear() {
     return await this.monitorCacheService.clear()

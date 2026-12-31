@@ -2,15 +2,16 @@
  * 存储接口：单文件上传、直传 / 分片上传、文件管理与图片裁剪。
  */
 import type { StoredUpload } from '@nestjs/storage'
+import { Can } from '@nestjs/authorization'
 import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { plainToInstance } from 'class-transformer'
 import { validateSync } from 'class-validator'
 import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
 import { OperLog } from '~server/interceptors'
+import { PermissionPolicy } from '~server/policies'
 import { FindStorageFilePageReqDto, FindStorageFilePageResDto, RemoveReqDto, StorageChunkIdReqDto, StorageChunkInitReqDto, StorageChunkPartQueryDto, StorageChunkPartUrlResDto, StorageChunkSessionResDto, StorageDirectInitReqDto, StorageDirectSessionResDto, StorageFileUrlQueryDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageImageCropReqDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { generateId } from '~shared/utils'
@@ -44,6 +45,7 @@ function parseUploadQuery(query: unknown): StorageUploadQueryDto {
 @ApiTags('存储接口')
 @ApiBearerAuth()
 @Controller()
+@Can.Anyone()
 /** 文件存储与访问接口 */
 export class StorageController {
   constructor(
@@ -204,7 +206,7 @@ export class StorageController {
     description: '请求成功',
     type: FindStorageFilePageResDto,
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_STORAGE_FIND_PAGE])
   @Post('files/findPage')
   async findPage(@Body() dto: FindStorageFilePageReqDto,
   ) {
@@ -214,7 +216,7 @@ export class StorageController {
   @ApiOperation({ summary: '删除存储文件' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_STORAGE_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_STORAGE_REMOVE])
   @Delete('files/remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {

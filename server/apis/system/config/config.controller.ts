@@ -1,15 +1,16 @@
 import type { StoredUpload } from '@nestjs/storage'
 import { extname } from 'node:path'
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Get, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { StorageDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { CacheInterceptor, CacheKey, CacheTTL } from '~nestjs-modules/cache'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { systemConfigCacheKey } from '~server/constants'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
+import { PermissionPolicy } from '~server/policies'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
 import { CreateSystemConfigReqDto, FindSystemConfigByKeyReqDto, FindSystemConfigPageReqDto, FindSystemConfigPageResDto, ImportTaskStartResDto, RemoveReqDto, SysConfigEntityDto, UpdateSystemConfigReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -24,6 +25,7 @@ import { SystemConfigService } from './config.service'
 @ApiTags('系统配置接口')
 @ApiBearerAuth()
 @Controller()
+@Can.Anyone()
 export class SystemConfigController {
   constructor(
     private systemConfigService: SystemConfigService,
@@ -35,7 +37,7 @@ export class SystemConfigController {
   @ApiOperation({ summary: '创建系统配置' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.INSERT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_CREATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_CREATE])
   @Post('create')
   async create(@Body() dto: CreateSystemConfigReqDto,
   ) {
@@ -62,7 +64,7 @@ export class SystemConfigController {
     description: '请求成功',
     type: FindSystemConfigPageResDto,
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindSystemConfigPageReqDto,
   ) {
@@ -72,7 +74,7 @@ export class SystemConfigController {
   @ApiOperation({ summary: '删除系统配置' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {
@@ -82,7 +84,7 @@ export class SystemConfigController {
   @ApiOperation({ summary: '更新系统配置' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_UPDATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_UPDATE])
   @Post('update')
   async update(@Body() dto: UpdateSystemConfigReqDto,
   ) {
@@ -99,7 +101,7 @@ export class SystemConfigController {
     },
   })
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.EXPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_EXPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_EXPORT])
   @Post('export')
   async export(@Body() dto: FindSystemConfigPageReqDto,
   ) {
@@ -116,7 +118,7 @@ export class SystemConfigController {
       },
     },
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_IMPORT])
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemConfigExcel(), [])
@@ -150,7 +152,7 @@ export class SystemConfigController {
     },
   }))
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.IMPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_IMPORT])
   @Post('importTemplate')
   /** 上传文件仅暂存到 S3 后解析为任务数据，finally 中销毁流并删除临时文件 */
   async importTemplate(@UploadedFile() file: StoredUpload) {

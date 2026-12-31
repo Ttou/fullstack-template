@@ -33,6 +33,30 @@ export class LoginReqDto {
 }
 
 /**
+ * 登录 / 刷新令牌响应传输对象
+ */
+export class AuthTokenResDto {
+  @ApiProperty({ description: '访问令牌' })
+  accessToken!: string
+
+  @ApiProperty({ description: '刷新令牌' })
+  refreshToken!: string
+
+  @ApiProperty({ description: '访问令牌有效期（秒）' })
+  expiresIn!: number
+}
+
+/**
+ * 刷新 / 退出登录请求传输对象
+ */
+export class RefreshTokenReqDto {
+  @ApiProperty({ description: '刷新令牌' })
+  @IsString()
+  @IsNotEmpty({ message: '刷新令牌不能为空' })
+  refreshToken!: string
+}
+
+/**
  * 自助注册请求传输对象
  *
  * 密码沿用登录的 RSA 加密方式，服务端解密后再校验强度。

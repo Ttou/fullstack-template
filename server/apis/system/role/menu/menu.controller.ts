@@ -1,7 +1,8 @@
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
+import { PermissionPolicy } from '~server/policies'
 import { AssignMenuForRoleReqDto, FindAssignedMenuForRoleReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemRoleMenuService } from './menu.service'
@@ -21,7 +22,7 @@ export class SystemRoleMenuController {
   @ApiOperation({ summary: '为角色分配菜单' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '角色分配菜单', businessType: OperLogBusinessTypeEnum.GRANT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN])
   @Post('assign')
   async assign(@Body() dto: AssignMenuForRoleReqDto,
   ) {
@@ -33,7 +34,7 @@ export class SystemRoleMenuController {
     description: '请求成功',
     type: [String],
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED])
   @Post('assigned')
   async assigned(@Body() dto: FindAssignedMenuForRoleReqDto,
   ) {

@@ -1,13 +1,14 @@
 import type { StoredUpload } from '@nestjs/storage'
 import { extname } from 'node:path'
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { StorageDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
+import { PermissionPolicy } from '~server/policies'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
 import { CreateSystemPostReqDto, FindSystemPostPageReqDto, FindSystemPostPageResDto, ImportTaskStartResDto, RemoveReqDto, UpdateSystemPostReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -33,7 +34,7 @@ export class SystemPostController {
   @ApiOperation({ summary: '创建岗位' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.INSERT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_POST_CREATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_CREATE])
   @Post('create')
   async create(@Body() dto: CreateSystemPostReqDto) {
     return await this.systemPostService.create(dto)
@@ -44,7 +45,7 @@ export class SystemPostController {
     description: '请求成功',
     type: FindSystemPostPageResDto,
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_POST_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindSystemPostPageReqDto) {
     return await this.systemPostService.findPage(dto)
@@ -53,7 +54,7 @@ export class SystemPostController {
   @ApiOperation({ summary: '删除岗位' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_POST_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto) {
     return await this.systemPostService.remove(dto)
@@ -62,7 +63,7 @@ export class SystemPostController {
   @ApiOperation({ summary: '更新岗位' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_POST_UPDATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_UPDATE])
   @Post('update')
   async update(@Body() dto: UpdateSystemPostReqDto) {
     return await this.systemPostService.update(dto)
@@ -78,7 +79,7 @@ export class SystemPostController {
     },
   })
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.EXPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_POST_EXPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_EXPORT])
   @Post('export')
   async export(@Body() dto: FindSystemPostPageReqDto) {
     const { data } = await this.systemPostService.findPage(dto)
@@ -94,7 +95,7 @@ export class SystemPostController {
       },
     },
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_POST_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_IMPORT])
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemPostExcel(), [])
@@ -128,7 +129,7 @@ export class SystemPostController {
     },
   }))
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.IMPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_POST_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_IMPORT])
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件

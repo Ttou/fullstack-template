@@ -1,10 +1,11 @@
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Get, Header, NotFoundException, Param, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/constants'
 import { OperLog } from '~server/interceptors'
 import { MailLogService, MailService } from '~server/modules/mail'
+import { PermissionPolicy } from '~server/policies'
 import { FindSystemMailLogPageReqDto, FindSystemMailLogPageResDto, RemoveReqDto, SendTestMailReqDto, SendTestMailResDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -15,6 +16,7 @@ import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 @ApiTags('邮件服务接口')
 @ApiBearerAuth()
 @Controller()
+@Can.Anyone()
 export class SystemMailController {
   constructor(
     private mailService: MailService,
@@ -27,7 +29,7 @@ export class SystemMailController {
     type: SendTestMailResDto,
   })
   @OperLog({ title: '邮件服务', businessType: OperLogBusinessTypeEnum.OTHER })
-  @XltCheckPermission(PermissionEnum.MONITOR_MAIL_TEST)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_MAIL_TEST])
   @Throttle({
     default: { limit: 5, ttl: 60_000 },
   })
@@ -43,7 +45,7 @@ export class SystemMailController {
     description: '请求成功',
     type: FindSystemMailLogPageResDto,
   })
-  @XltCheckPermission(PermissionEnum.MONITOR_MAIL_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_MAIL_FIND_PAGE])
   @Post('log/findPage')
   async findPage(@Body() dto: FindSystemMailLogPageReqDto,
   ) {
@@ -53,7 +55,7 @@ export class SystemMailController {
   @ApiOperation({ summary: '删除邮件日志' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '邮件服务', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.MONITOR_MAIL_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_MAIL_REMOVE])
   @Delete('log/remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {

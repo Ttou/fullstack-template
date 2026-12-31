@@ -3,7 +3,6 @@
  */
 import { EntityManager } from '@mikro-orm/mysql'
 import { Injectable } from '@nestjs/common'
-import { StpLogic } from '@xlt-token/core'
 import dayjs from 'dayjs'
 import { SysDeptEntity, SysLoginLogEntity, SysOperLogEntity, SysPostEntity, SysRoleEntity, SysStorageFileEntity, SysUserEntity } from '~db/entities'
 import { YesOrNoEnum } from '~shared/enums'
@@ -13,23 +12,21 @@ import { YesOrNoEnum } from '~shared/enums'
 export class DashboardService {
   constructor(
     private em: EntityManager,
-    private stp: StpLogic,
   ) {}
 
   /**
-   * 并行统计用户、角色、部门、岗位与文件数量，以及在线人数和当日登录 / 操作次数；
+   * 并行统计用户、角色、部门、岗位与文件数量，以及当日登录 / 操作次数；
    * 同时返回最近 8 条登录记录供概览列表展示。
    */
   async summary() {
     const startOfToday = dayjs().startOf('day').toDate()
 
-    const [users, roles, depts, posts, storageFiles, onlineUsers, todayLogins, todayOpers, recentLogins] = await Promise.all([
+    const [users, roles, depts, posts, storageFiles, todayLogins, todayOpers, recentLogins] = await Promise.all([
       this.em.count(SysUserEntity, { isDelete: YesOrNoEnum.NO }),
       this.em.count(SysRoleEntity),
       this.em.count(SysDeptEntity),
       this.em.count(SysPostEntity),
       this.em.count(SysStorageFileEntity),
-      this.stp.getOnlineCount(),
       this.em.count(SysLoginLogEntity, {
         operateTime: { $gte: startOfToday },
       }),
@@ -49,7 +46,6 @@ export class DashboardService {
         depts,
         posts,
         storageFiles,
-        onlineUsers,
         todayLogins,
         todayOpers,
       },

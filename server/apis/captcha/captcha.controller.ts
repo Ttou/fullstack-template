@@ -1,9 +1,10 @@
 /**
  * 图形验证码接口：生成验证码图片并返回校验标识。
  */
+
+import { Public } from '@nestjs/authentication'
 import { Controller, Get } from '@nestjs/common'
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltIgnore } from '@xlt-token/nestjs'
 import { CaptchaService } from '~nestjs-modules/captcha'
 import { CaptchaImageResDto } from '~shared/dtos'
 
@@ -20,7 +21,7 @@ export class CaptchaController {
     description: '请求成功',
     type: CaptchaImageResDto,
   })
-  @XltIgnore()
+  @Public()
   @Get('image')
   async image() {
     return await this.captchaService.image()

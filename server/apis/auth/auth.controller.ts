@@ -1,16 +1,18 @@
 /**
  * 鉴权接口：登录、自助注册、邮箱激活、密码找回与重置，以及令牌刷新和退出。
  */
+
+import { Public } from '@nestjs/authentication'
 import { Body, Controller, Get, Post, UseInterceptors } from '@nestjs/common'
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
-import { XltIgnore } from '@xlt-token/nestjs'
 import { LoginLogInterceptor } from '~server/interceptors'
-import { AuthOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, ForgotPasswordResDto, LoginReqDto, RegisterReqDto, RegisterResDto, ResendVerificationReqDto, ResendVerificationResDto, ResetPasswordReqDto, ResetPasswordResDto, VerifyEmailReqDto, VerifyEmailResDto } from '~shared/dtos'
+import { AuthOptionsResDto, AuthPublicKeyResDto, AuthTokenResDto, ForgotPasswordReqDto, ForgotPasswordResDto, LoginReqDto, RefreshTokenReqDto, RegisterReqDto, RegisterResDto, ResendVerificationReqDto, ResendVerificationResDto, ResetPasswordReqDto, ResetPasswordResDto, VerifyEmailReqDto, VerifyEmailResDto } from '~shared/dtos'
 import { AuthService } from './auth.service'
 
 @ApiTags('鉴权接口')
 @Controller()
+@Public()
 /** 对外暴露登录态相关接口，具体校验与令牌操作委托给 AuthService */
 export class AuthController {
   constructor(
@@ -18,8 +20,7 @@ export class AuthController {
   ) {}
 
   @ApiOperation({ summary: '登录' })
-  @ApiOkResponse({ description: '请求成功', type: String })
-  @XltIgnore()
+  @ApiOkResponse({ description: '请求成功', type: AuthTokenResDto })
   @UseInterceptors(LoginLogInterceptor)
   @Post('login')
   async login(@Body() dto: LoginReqDto,
@@ -32,7 +33,6 @@ export class AuthController {
     description: '请求成功',
     type: RegisterResDto,
   })
-  @XltIgnore()
   @Throttle({
     default: { limit: 5, ttl: 60_000 },
   })
@@ -47,7 +47,6 @@ export class AuthController {
     description: '请求成功',
     type: VerifyEmailResDto,
   })
-  @XltIgnore()
   @Throttle({
     default: { limit: 10, ttl: 60_000 },
   })
@@ -62,7 +61,6 @@ export class AuthController {
     description: '请求成功',
     type: ResendVerificationResDto,
   })
-  @XltIgnore()
   @Throttle({
     default: { limit: 3, ttl: 60_000 },
   })
@@ -77,7 +75,6 @@ export class AuthController {
     description: '请求成功',
     type: ForgotPasswordResDto,
   })
-  @XltIgnore()
   @Throttle({
     default: { limit: 5, ttl: 60_000 },
   })
@@ -92,7 +89,6 @@ export class AuthController {
     description: '请求成功',
     type: ResetPasswordResDto,
   })
-  @XltIgnore()
   @Throttle({
     default: { limit: 10, ttl: 60_000 },
   })
@@ -107,18 +103,16 @@ export class AuthController {
     description: '请求成功',
     type: AuthOptionsResDto,
   })
-  @XltIgnore()
   @Get('options')
   async getOptions() {
     return await this.authService.getOptions()
   }
 
   @ApiOperation({ summary: '刷新登录令牌' })
-  @ApiOkResponse({ description: '请求成功', type: String })
-  @ApiBearerAuth()
+  @ApiOkResponse({ description: '请求成功', type: AuthTokenResDto })
   @Post('refresh')
-  async refresh() {
-    return await this.authService.refresh()
+  async refresh(@Body() dto: RefreshTokenReqDto) {
+    return await this.authService.refresh(dto)
   }
 
   @ApiOperation({ summary: '获取登录公钥' })
@@ -126,7 +120,6 @@ export class AuthController {
     description: '请求成功',
     type: AuthPublicKeyResDto,
   })
-  @XltIgnore()
   @Get('public-key')
   getPublicKey() {
     return this.authService.getPublicKey()
@@ -134,9 +127,8 @@ export class AuthController {
 
   @ApiOperation({ summary: '退出' })
   @ApiOkResponse({ description: '请求成功' })
-  @ApiBearerAuth()
   @Post('logout')
-  async logout() {
-    return await this.authService.logout()
+  async logout(@Body() dto: RefreshTokenReqDto) {
+    return await this.authService.logout(dto)
   }
 }

@@ -1,13 +1,14 @@
 import type { StoredUpload } from '@nestjs/storage'
 import { extname } from 'node:path'
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { StorageDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
+import { PermissionPolicy } from '~server/policies'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
 import { CreateSystemRoleReqDto, FindSystemRolePageReqDto, FindSystemRolePageResDto, ImportTaskStartResDto, RemoveReqDto, UpdateSystemRoleReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -33,7 +34,7 @@ export class SystemRoleController {
   @ApiOperation({ summary: '创建系统角色' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.INSERT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_CREATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_CREATE])
   @Post('create')
   async create(@Body() dto: CreateSystemRoleReqDto,
   ) {
@@ -45,7 +46,7 @@ export class SystemRoleController {
     description: '请求成功',
     type: FindSystemRolePageResDto,
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindSystemRolePageReqDto,
   ) {
@@ -55,7 +56,7 @@ export class SystemRoleController {
   @ApiOperation({ summary: '删除系统角色' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {
@@ -65,7 +66,7 @@ export class SystemRoleController {
   @ApiOperation({ summary: '更新系统角色' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_UPDATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_UPDATE])
   @Post('update')
   async update(@Body() dto: UpdateSystemRoleReqDto,
   ) {
@@ -82,7 +83,7 @@ export class SystemRoleController {
     },
   })
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.EXPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_EXPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_EXPORT])
   @Post('export')
   async export(@Body() dto: FindSystemRolePageReqDto,
   ) {
@@ -99,7 +100,7 @@ export class SystemRoleController {
       },
     },
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_IMPORT])
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemRoleExcel(), [])
@@ -133,7 +134,7 @@ export class SystemRoleController {
     },
   }))
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.IMPORT })
-  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_IMPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_IMPORT])
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件

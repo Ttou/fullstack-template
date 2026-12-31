@@ -1,10 +1,11 @@
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { MikroOrmModule } from '@mikro-orm/nestjs'
+import { AuthenticationGuard, AuthenticationModule } from '@nestjs/authentication'
+import { AuthorizationGuard, AuthorizationModule } from '@nestjs/authorization'
 import { BadRequestException, Module, ValidationPipe } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
 import { StorageModule } from '@nestjs/storage'
 import { ThrottlerModule } from '@nestjs/throttler'
-import { XltTokenModule } from '@xlt-token/nestjs'
 import { ClsModule } from 'nestjs-cls'
 import { OpenTelemetryModule } from 'nestjs-otel'
 import { LoggerModule } from 'nestjs-pino'
@@ -17,6 +18,7 @@ import { REDIS_CLIENT, RedisModule } from '~nestjs-modules/redis'
 import { ApisModule } from './apis'
 import {
   AlovaModuleOptions,
+  authenticationModuleAsyncOptions,
   CacheModuleOptions,
   CaptchaModuleOptions,
   clsModuleAsyncOptions,
@@ -29,10 +31,9 @@ import {
   RedisModuleOptions,
   StorageModuleOptions,
   throttlerModuleAsyncOptions,
-  xltTokenModuleAsyncOptions,
 } from './config'
 import { DefaultFilter } from './filters'
-import { AppThrottlerGuard, PasswordExpiredGuard, XltTokenGuard } from './guards'
+import { AppThrottlerGuard, PasswordExpiredGuard } from './guards'
 import { OperLogInterceptor } from './interceptors'
 import {
   AppMailModule,
@@ -41,17 +42,23 @@ import {
   PasswordModule,
   QueuesModule,
 } from './modules'
+import { PermissionPolicy } from './policies'
 import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor'
 import { TelemetryShutdown } from './telemetry/telemetry'
 import { telemetryConfig } from './telemetry/telemetry.config'
 
 /**
- * 应用根模块：装配配置、日志、Redis、ORM、存储等基础设施，
- * 并以全局提供者形式注册鉴权/限流守卫、校验管道、操作日志拦截器与统一异常过滤器。
+ * 应用根模块：装配认证与授权模块、配置、日志、Redis、ORM、存储等基础设施，
+ * 并以全局提供者形式注册认证/授权/限流守卫、校验管道、操作日志拦截器与统一异常过滤器。
  */
 @Module({
   imports: [
     ConfigModule,
+    AuthenticationModule.forRootAsync(authenticationModuleAsyncOptions),
+    AuthorizationModule.forRoot({
+      policies: [PermissionPolicy],
+      globalGuard: false,
+    }),
     // 主机指标与 Trace/Metric 服务由 nestjs-otel 统一提供，SDK provider 在入口处初始化
     OpenTelemetryModule.forRoot({
       metrics: {
@@ -81,7 +88,6 @@ import { telemetryConfig } from './telemetry/telemetry.config'
       useClass: StorageModuleOptions,
       inject: [ConfigService],
     }),
-    XltTokenModule.forRootAsync(xltTokenModuleAsyncOptions),
     CacheModule.registerAsync({
       isGlobal: true,
       redisToken: REDIS_CLIENT,
@@ -113,8 +119,13 @@ import { telemetryConfig } from './telemetry/telemetry.config'
   ],
   providers: [
     {
+      // 认证先于授权：认证守卫把用户快照写入请求上下文，授权守卫再读取 request.user 校验权限
       provide: APP_GUARD,
-      useClass: XltTokenGuard,
+      useExisting: AuthenticationGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useExisting: AuthorizationGuard,
     },
     {
       // 密码过期后只放行改密、身份与登出相关接口

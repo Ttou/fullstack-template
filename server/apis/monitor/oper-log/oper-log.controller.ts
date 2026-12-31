@@ -1,11 +1,13 @@
 /**
  * 操作日志接口：分页查询、查看详情、批量删除、清空与导出 Excel。
  */
+
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { OperLog } from '~server/interceptors'
+import { PermissionPolicy } from '~server/policies'
 import { FindMonitorOperLogDetailReqDto, FindMonitorOperLogDetailResDto, FindMonitorOperLogPageReqDto, FindMonitorOperLogPageResDto, RemoveReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { exportMonitorOperLogExcel } from './oper-log.excel'
@@ -26,7 +28,7 @@ export class MonitorOperLogController {
     description: '请求成功',
     type: FindMonitorOperLogPageResDto,
   })
-  @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindMonitorOperLogPageReqDto,
   ) {
@@ -38,7 +40,7 @@ export class MonitorOperLogController {
     description: '请求成功',
     type: FindMonitorOperLogDetailResDto,
   })
-  @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE])
   @Post('findOne')
   async findOne(@Body() dto: FindMonitorOperLogDetailReqDto,
   ) {
@@ -48,7 +50,7 @@ export class MonitorOperLogController {
   @ApiOperation({ summary: '删除操作日志' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '操作日志', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {
@@ -58,7 +60,7 @@ export class MonitorOperLogController {
   @ApiOperation({ summary: '清空操作日志' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '操作日志', businessType: OperLogBusinessTypeEnum.CLEAN })
-  @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_CLEAR)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_CLEAR])
   @Delete('clear')
   async clear() {
     return await this.monitorOperLogService.clear()
@@ -74,7 +76,7 @@ export class MonitorOperLogController {
     },
   })
   @OperLog({ title: '操作日志', businessType: OperLogBusinessTypeEnum.EXPORT })
-  @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_EXPORT)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_EXPORT])
   @Post('export')
   async export(@Body() dto: FindMonitorOperLogPageReqDto,
   ) {

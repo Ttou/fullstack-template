@@ -1,9 +1,11 @@
 /**
  * 服务监控接口，返回主机、进程与 Redis / MySQL 运行指标。
  */
+
+import { Can } from '@nestjs/authorization'
 import { Controller, Get } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
+import { PermissionPolicy } from '~server/policies'
 import { FindMonitorServerInfoResDto } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 import { MonitorServerService } from './server.service'
@@ -22,7 +24,7 @@ export class MonitorServerController {
     description: '请求成功',
     type: FindMonitorServerInfoResDto,
   })
-  @XltCheckPermission(PermissionEnum.MONITOR_SERVER)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_SERVER])
   @Get('info')
   async info() {
     return await this.monitorServerService.info()

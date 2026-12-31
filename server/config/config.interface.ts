@@ -1,8 +1,8 @@
 import type { MikroOrmModuleOptions } from '@mikro-orm/nestjs'
+import type { AuthenticationModuleOptions } from '@nestjs/authentication'
 import type { BullRootModuleOptions } from '@nestjs/bullmq'
 import type { MailRetryOptions, SmtpTransportOptions } from '@nestjs/mail'
 import type { StorageModuleOptions } from '@nestjs/storage'
-import type { XltTokenModuleOptions } from '@xlt-token/nestjs'
 import type { StringValue } from 'ms'
 import type { ClsModuleFactoryOptions } from 'nestjs-cls'
 import type { Params as LoggerModuleOptions } from 'nestjs-pino'
@@ -104,6 +104,7 @@ export interface IMailConfig {
  */
 export interface IConfig {
   'auth': IAuthConfig
+  'authentication': AuthenticationModuleOptions
   'alova': AlovaModuleOptions
   'bull': BullRootModuleOptions
   'cache': CacheModuleOptions
@@ -119,5 +120,4 @@ export interface IConfig {
   'log-retention': ILogRetentionConfig
   'storage': StorageModuleOptions
   'storage-cleanup': IStorageCleanupConfig
-  'xlt-token': XltTokenModuleOptions
 }

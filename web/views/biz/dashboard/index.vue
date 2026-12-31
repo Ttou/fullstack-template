@@ -54,14 +54,6 @@ const statCards = computed(() => [
     path: '/system/role',
   },
   {
-    key: 'onlineUsers',
-    label: '在线用户',
-    value: summary.value?.totals.onlineUsers,
-    icon: 'ep:connection',
-    color: '#e6a23c',
-    path: '/monitor/online',
-  },
-  {
     key: 'todayLogins',
     label: '今日登录',
     value: summary.value?.totals.todayLogins,
@@ -143,10 +135,6 @@ onMounted(load)
           </div>
         </div>
         <div class="welcome-stats">
-          <div class="welcome-stat">
-            <span>在线用户</span>
-            <strong>{{ summary?.totals.onlineUsers ?? '-' }}</strong>
-          </div>
           <div class="welcome-stat">
             <span>今日登录</span>
             <strong>{{ summary?.totals.todayLogins ?? '-' }}</strong>

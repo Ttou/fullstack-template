@@ -3,14 +3,12 @@
  */
 import type { Redis } from 'ioredis'
 import type { IConfig } from '~server/config'
-import type { TransactionalAdapterMikroOrm } from '~server/customs'
-import type { AuthOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
+import type { AuthOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RefreshTokenReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Buffer } from 'node:buffer'
 import { constants, createPublicKey, privateDecrypt } from 'node:crypto'
 import { EntityManager } from '@mikro-orm/mysql'
-import { TransactionHost } from '@nestjs-cls/transactional'
-import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common'
-import { StpLogic } from '@xlt-token/core'
+import { EmailVerificationService, PasswordResetService, TokenService } from '@nestjs/authentication'
+import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger } from '@nestjs/common'
 import { SysRoleEntity, SysUserEntity } from '~db/entities'
 import { CaptchaService } from '~nestjs-modules/captcha'
 import { HashService } from '~nestjs-modules/hash'
@@ -18,11 +16,10 @@ import { InjectRedis } from '~nestjs-modules/redis'
 import { ConfigService, sharedConfig } from '~server/config'
 import { ErrorEnum } from '~server/constants'
 import { ContextService } from '~server/modules/context'
-import { MailService } from '~server/modules/mail'
-import { PasswordPolicyService } from '~server/modules/password'
 import { getPasswordStrengthMessage } from '~shared/dtos/validators'
 import { YesOrNoEnum } from '~shared/enums'
-import { DEFAULT_USER_ROLE_KEY, EMAIL_VERIFY_EXPIRES_HOURS, EMAIL_VERIFY_TTL, FORGOT_COOLDOWN_SECONDS, FORGOT_DAILY_MAX, FORGOT_DAILY_WINDOW_SECONDS, IP_WINDOW_SECONDS, LOGIN_LOCK_SECONDS, MAX_IP_FAILURES, MAX_LOGIN_FAILURES, RESET_PASSWORD_EXPIRES_MINUTES, RESET_PASSWORD_TTL } from './auth.constant'
+import { DEFAULT_USER_ROLE_KEY, IP_WINDOW_SECONDS, LOGIN_LOCK_SECONDS, MAX_IP_FAILURES, MAX_LOGIN_FAILURES } from './auth.constant'
+import { allowMailSend } from './auth.mail-limit'
 
 /** 承载账号登录风控与令牌生命周期管理 */
 @Injectable()
@@ -35,11 +32,10 @@ export class AuthService {
     private hashService: HashService,
     private contextService: ContextService,
     private em: EntityManager,
-    private stp: StpLogic,
-    private mailService: MailService,
-    private passwordPolicyService: PasswordPolicyService,
+    private tokenService: TokenService,
+    private emailVerificationService: EmailVerificationService,
+    private passwordResetService: PasswordResetService,
     @InjectRedis() private redis: Redis,
-    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /**
@@ -86,31 +82,21 @@ export class AuthService {
 
     await this.redis.del(this.failureKey(userName))
 
-    const token = await this.stp.login(oldRecord.id)
-
-    return token
+    return await this.tokenService.issue(oldRecord.id, {
+      method: 'password',
+      claims: {
+        amr: ['pwd'],
+      },
+    })
   }
 
   /**
    * 刷新登录令牌
    *
-   * 旧令牌会被拉黑，前端拿到新令牌后需立即替换
+   * 刷新令牌单次有效并轮换，重放会吊销整条令牌家族
    */
-  async refresh() {
-    const ctx = this.contextService.createHttpContext()
-    const token = await this.stp.getTokenValue(ctx)
-
-    if (!token) {
-      throw new UnauthorizedException(ErrorEnum.label(ErrorEnum.TOKEN_INVALID_ERROR))
-    }
-
-    const result = await this.stp.refreshToken(token)
-
-    if (!result.ok) {
-      throw new UnauthorizedException(ErrorEnum.label(ErrorEnum.TOKEN_INVALID_ERROR))
-    }
-
-    return result.accessToken
+  async refresh(dto: RefreshTokenReqDto) {
+    return await this.tokenService.refresh(dto.refreshToken)
   }
 
   /** 返回登录页所需的开关：是否启用图形验证码、是否开放自助注册 */
@@ -139,11 +125,9 @@ export class AuthService {
     }
   }
 
-  /** 注销当前请求携带的令牌，令牌失效后无法再用于访问 */
-  async logout() {
-    const ctx = this.contextService.createHttpContext()
-    const token = await this.stp.getTokenValue(ctx)
-    await this.stp.logout(token!)
+  /** 注销当前请求携带刷新令牌对应的登录会话 */
+  async logout(dto: RefreshTokenReqDto) {
+    await this.tokenService.revoke(dto.refreshToken)
   }
 
   /**
@@ -220,7 +204,7 @@ export class AuthService {
       isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    if (user && await this.allowMailSend('verify', dto.email)) {
+    if (user?.email && await allowMailSend(this.redis, 'verify', dto.email)) {
       await this.sendVerifyEmail(user)
     }
 
@@ -232,27 +216,13 @@ export class AuthService {
   /**
    * 邮箱激活
    *
-   * 临时令牌一次性消费；重复点击旧链接会提示失效。
+   * 激活令牌一次性消费；重复点击旧链接会提示失效。
    */
   async verifyEmail(dto: VerifyEmailReqDto) {
-    const loginId = await this.stp.consumeTempToken(dto.token)
+    const verified = await this.emailVerificationService.verify(dto.token)
 
-    if (!loginId) {
+    if (!verified) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.EMAIL_VERIFY_TOKEN_INVALID_ERROR))
-    }
-
-    const user = await this.em.findOne(SysUserEntity, {
-      id: { $eq: loginId },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
-
-    if (!user) {
-      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
-    }
-
-    if (user.isEmailVerified !== YesOrNoEnum.YES) {
-      user.isEmailVerified = YesOrNoEnum.YES
-      await this.em.persist(user).flush()
     }
 
     return {
@@ -263,19 +233,9 @@ export class AuthService {
   /** 发送激活邮件；发送失败只记录日志，用户可通过重发接口再次获取 */
   private async sendVerifyEmail(user: SysUserEntity) {
     try {
-      const token = await this.stp.createTempToken(user.id, EMAIL_VERIFY_TTL)
-      const verifyUrl = `${this.mailService.getPublicUrl()}/activate?token=${encodeURIComponent(token)}`
-
-      await this.mailService.enqueue({
-        mailType: 'verifyEmail',
-        to: user.email!,
-        bizType: 'user',
-        bizId: user.id,
-        data: {
-          userName: user.nickName || user.userName,
-          verifyUrl,
-          expiresHours: EMAIL_VERIFY_EXPIRES_HOURS,
-        },
+      await this.emailVerificationService.send({
+        id: user.id,
+        email: user.email!,
       })
     }
     catch (error) {
@@ -286,37 +246,10 @@ export class AuthService {
   /**
    * 忘记密码
    *
-   * 无论邮箱是否存在都返回同一提示；命中用户时生成一次性临时令牌并异步投递邮件。
+   * 无论邮箱是否存在都返回同一提示；匹配到账号时由重置服务异步投递一次性链接。
    */
   async forgotPassword(dto: ForgotPasswordReqDto) {
-    const user = await this.em.findOne(SysUserEntity, {
-      email: { $eq: dto.email },
-      isAvailable: { $eq: YesOrNoEnum.YES },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
-
-    if (user && await this.allowMailSend('forgot', dto.email)) {
-      try {
-        const token = await this.stp.createTempToken(user.id, RESET_PASSWORD_TTL)
-        const resetUrl = `${this.mailService.getPublicUrl()}/reset-password?token=${encodeURIComponent(token)}`
-
-        await this.mailService.enqueue({
-          mailType: 'resetPassword',
-          to: dto.email,
-          bizType: 'user',
-          bizId: user.id,
-          data: {
-            userName: user.nickName || user.userName,
-            resetUrl,
-            expiresMinutes: RESET_PASSWORD_EXPIRES_MINUTES,
-          },
-        })
-      }
-      catch (error) {
-        // 邮件投递失败不回传，避免通过接口探测邮箱是否存在
-        this.logger.error(error)
-      }
-    }
+    this.passwordResetService.request(dto.email)
 
     return {
       message: '如果该邮箱已注册，重置邮件将在几分钟内送达',
@@ -326,49 +259,14 @@ export class AuthService {
   /**
    * 重置密码
    *
-   * 临时令牌由存储层原子消费，重复提交会直接失效；成功后踢掉全部在线会话。
+   * 重置令牌由存储层原子消费，成功后吊销全部登录会话。
    */
   async resetPassword(dto: ResetPasswordReqDto) {
-    const loginId = await this.stp.consumeTempToken(dto.token)
+    const result = await this.passwordResetService.reset(dto.token, dto.newPassword)
 
-    if (!loginId) {
+    if (!result) {
       throw new BadRequestException('重置链接已失效或已使用，请重新发起')
     }
-
-    const user = await this.em.findOne(SysUserEntity, {
-      id: { $eq: loginId },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
-
-    if (!user) {
-      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
-    }
-
-    await this.passwordPolicyService.assertNotReused(user, dto.newPassword)
-
-    const oldPasswordHash = user.password
-    const password = await this.hashService.bcryptCrypto(dto.newPassword)
-
-    // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
-    await this.transactionHost.withTransaction(async () => {
-      const em = this.transactionHost.tx
-      const record = await em.findOne(SysUserEntity, {
-        id: { $eq: loginId },
-        isDelete: { $eq: YesOrNoEnum.NO },
-      })
-
-      if (!record) {
-        throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
-      }
-
-      record.password = password
-      await this.passwordPolicyService.recordPasswordChange(em, record, oldPasswordHash)
-
-      await em.persist(record).flush()
-    })
-
-    // 密码已变更，登出该账号全部设备的在线会话
-    await this.stp.logoutByLoginId(loginId)
 
     return {
       message: '密码重置成功，请重新登录',
@@ -455,29 +353,6 @@ export class AuthService {
     catch {
       throw new BadRequestException(message)
     }
-  }
-
-  /**
-   * 邮件发送频率限制
-   *
-   * 同一邮箱 5 分钟内只发一封、每天最多 10 封；超限时静默跳过，接口仍返回统一提示。
-   */
-  private async allowMailSend(kind: 'forgot' | 'verify', email: string) {
-    const cooldownKey = `${this.keyPrefix}:${kind}:cooldown:${email}`
-    const dailyKey = `${this.keyPrefix}:${kind}:daily:${email}`
-    const allowed = await this.redis.set(cooldownKey, '1', 'EX', FORGOT_COOLDOWN_SECONDS, 'NX')
-
-    if (!allowed) {
-      return false
-    }
-
-    const count = await this.redis.incr(dailyKey)
-
-    if (count === 1) {
-      await this.redis.expire(dailyKey, FORGOT_DAILY_WINDOW_SECONDS)
-    }
-
-    return count <= FORGOT_DAILY_MAX
   }
 
   private get keyPrefix() {

@@ -1,10 +1,12 @@
 /**
  * 定时任务接口：任务定义维护、启停、手动执行与处理器选项。
  */
+
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Delete, Get, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
+import { PermissionPolicy } from '~server/policies'
 import { CreateMonitorJobReqDto, FindMonitorJobPageReqDto, FindMonitorJobPageResDto, FindMonitorJobTaskOptionResDto, RemoveReqDto, RunMonitorJobReqDto, UpdateMonitorJobAvailableReqDto, UpdateMonitorJobReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { MonitorJobService } from './job.service'
@@ -23,7 +25,7 @@ export class MonitorJobController {
     description: '请求成功',
     type: FindMonitorJobPageResDto,
   })
-  @XltCheckPermission(PermissionEnum.MONITOR_JOB_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_FIND_PAGE])
   @Post('findPage')
   async findPage(@Body() dto: FindMonitorJobPageReqDto,
   ) {
@@ -35,7 +37,7 @@ export class MonitorJobController {
     description: '请求成功',
     type: [FindMonitorJobTaskOptionResDto],
   })
-  @XltCheckPermission(PermissionEnum.MONITOR_JOB_FIND_PAGE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_FIND_PAGE])
   @Get('findTaskOptions')
   async findTaskOptions() {
     return await this.monitorJobService.findTaskOptions()
@@ -44,7 +46,7 @@ export class MonitorJobController {
   @ApiOperation({ summary: '创建定时任务' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.INSERT })
-  @XltCheckPermission(PermissionEnum.MONITOR_JOB_CREATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_CREATE])
   @Post('create')
   async create(@Body() dto: CreateMonitorJobReqDto,
   ) {
@@ -54,7 +56,7 @@ export class MonitorJobController {
   @ApiOperation({ summary: '更新定时任务' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.MONITOR_JOB_UPDATE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_UPDATE])
   @Post('update')
   async update(@Body() dto: UpdateMonitorJobReqDto,
   ) {
@@ -64,7 +66,7 @@ export class MonitorJobController {
   @ApiOperation({ summary: '启用或停用定时任务' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @XltCheckPermission(PermissionEnum.MONITOR_JOB_TOGGLE_AVAILABLE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_TOGGLE_AVAILABLE])
   @Post('toggleAvailable')
   async toggleAvailable(@Body() dto: UpdateMonitorJobAvailableReqDto,
   ) {
@@ -74,7 +76,7 @@ export class MonitorJobController {
   @ApiOperation({ summary: '手动执行定时任务' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.OTHER })
-  @XltCheckPermission(PermissionEnum.MONITOR_JOB_RUN)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_RUN])
   @Post('run')
   async run(@Body() dto: RunMonitorJobReqDto,
   ) {
@@ -84,7 +86,7 @@ export class MonitorJobController {
   @ApiOperation({ summary: '删除定时任务' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.MONITOR_JOB_REMOVE)
+  @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_REMOVE])
   @Delete('remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {

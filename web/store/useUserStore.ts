@@ -28,6 +28,8 @@ export const useUserStore = defineStore(
     const user = ref<CurrentUserInfo>()
     /** 访问令牌，持久化到 localStorage，供请求拦截器与 SSE 复用 */
     const token = ref('')
+    /** 刷新令牌，用于访问令牌过期后向服务端换取新令牌 */
+    const refreshToken = ref('')
     /** 动态路由表，由菜单生成，登录后注册到 router */
     const routes = ref<RouteRecordRaw[]>([])
     /** 按钮级权限标识（menuKey），与 v-permission 指令、服务端装饰器同源 */
@@ -40,11 +42,12 @@ export const useUserStore = defineStore(
     const passwordExpired = ref(false)
 
     /** 更新令牌；`storage` 事件监听也通过它同步多标签页 */
-    function setToken(value: string) {
-      token.value = value
+    function setTokens(accessToken: string, nextRefreshToken: string) {
+      token.value = accessToken
+      refreshToken.value = nextRefreshToken
     }
 
-    /** 登录：先用服务端公钥加密密码再提交，成功后写入令牌 */
+    /** 登录：先用服务端公钥加密密码再提交，成功后写入访问令牌与刷新令牌 */
     async function login(data: LoginReqDto) {
       const result = await Apis.Auth.login({
         data: {
@@ -53,12 +56,16 @@ export const useUserStore = defineStore(
         },
       })
 
-      setToken(result)
+      setTokens(result.accessToken, result.refreshToken)
     }
 
-    /** 退出登录：先通知服务端作废会话，再清空本地状态 */
+    /** 退出登录：先吊销服务端刷新令牌，再清空本地状态 */
     async function logout() {
-      await Apis.Auth.logout()
+      if (refreshToken.value) {
+        await Apis.Auth.logout({
+          data: { refreshToken: refreshToken.value },
+        })
+      }
 
       await clear()
     }
@@ -110,6 +117,7 @@ export const useUserStore = defineStore(
     /** 清空登录态；已注册到 router 的动态路由不会移除，刷新页面后自然重建 */
     async function clear() {
       token.value = ''
+      refreshToken.value = ''
       user.value = undefined
       routes.value = []
       permissions.value = []
@@ -127,8 +135,12 @@ export const useUserStore = defineStore(
       try {
         const persisted = JSON.parse(event.newValue)
 
-        if (typeof persisted.token === 'string' && persisted.token) {
-          setToken(persisted.token)
+        if (
+          typeof persisted.token === 'string'
+          && persisted.token
+          && typeof persisted.refreshToken === 'string'
+        ) {
+          setTokens(persisted.token, persisted.refreshToken)
         }
       }
       catch {}
@@ -137,12 +149,13 @@ export const useUserStore = defineStore(
     return {
       user,
       token,
+      refreshToken,
       routes,
       permissions,
       infoRequested,
       homePath,
       passwordExpired,
-      setToken,
+      setTokens,
       login,
       logout,
       clear,
@@ -151,7 +164,7 @@ export const useUserStore = defineStore(
   },
   {
     persist: {
-      pick: ['token', 'permissions'],
+      pick: ['token', 'refreshToken', 'permissions'],
     },
   },
 )

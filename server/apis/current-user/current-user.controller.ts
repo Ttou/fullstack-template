@@ -3,6 +3,7 @@
  */
 import type { MessageEvent } from '@nestjs/common'
 import type { Observable } from 'rxjs'
+import { Can } from '@nestjs/authorization'
 import { Body, Controller, Get, Post, Sse } from '@nestjs/common'
 import { ApiBearerAuth, ApiExcludeEndpoint, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { OperLog } from '~server/interceptors'
@@ -14,6 +15,7 @@ import { CurrentUserService } from './current-user.service'
 @ApiTags('当前用户接口')
 @ApiBearerAuth()
 @Controller()
+@Can.Anyone()
 /** 当前用户自助服务接口，用户身份一律取自登录态而非请求参数 */
 export class CurrentUserController {
   constructor(

@@ -12,7 +12,7 @@ export type PermissionMode = 'every' | 'some'
  * 判断当前用户是否拥有指定接口权限。
  *
  * 权限值来自 useUserStore.permissions（后端返回的按钮类型 menuKey），
- * 与 PermissionEnum 以及服务端 @XltCheckPermission 装饰器同源。
+ * 与 PermissionEnum 以及服务端 @Can(PermissionPolicy, ...) 鉴权装饰器同源。
  * 在 computed 中调用时会自动跟随权限变化重新计算。
  */
 export function hasPermission(value: PermissionValue, mode: PermissionMode = 'every'): boolean {
