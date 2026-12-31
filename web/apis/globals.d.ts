@@ -101,11 +101,11 @@ export interface LoginReqDto {
   /**
    * 验证码编号
    */
-  captchaId?: string;
+  captchaId?: string | null;
   /**
    * 验证码值
    */
-  captchaValue?: string;
+  captchaValue?: string | null;
 }
 export interface RegisterReqDto {
   /**
@@ -167,19 +167,19 @@ export interface FindCurrentUserNoticePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 公告标题
    */
-  noticeTitle?: string;
+  noticeTitle?: string | null;
   /**
    * 公告类型
    */
-  noticeType?: object;
+  noticeType?: ('1' | '2') | null;
   /**
    * 是否已读
    */
@@ -199,23 +199,23 @@ export interface UpdateCurrentUserProfileReqDto {
   /**
    * 昵称
    */
-  nickName?: string;
+  nickName?: string | null;
   /**
    * 性别
    */
-  sex?: string;
+  sex?: string | null;
   /**
    * 手机号码
    */
-  phone?: string;
+  phone?: string | null;
   /**
    * 邮箱
    */
-  email?: string;
+  email?: string | null;
   /**
    * 头像
    */
-  avatar?: string;
+  avatar?: string | null;
 }
 export interface UpdateCurrentUserPasswordReqDto {
   /**
@@ -241,15 +241,15 @@ export interface FindMonitorCachePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 缓存键
    */
-  key?: string;
+  key?: string | null;
 }
 export interface RemoveMonitorCacheReqDto {
   /**
@@ -261,19 +261,19 @@ export interface FindMonitorLoginLogPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 用户名
    */
-  userName?: string;
+  userName?: string | null;
   /**
    * 昵称
    */
-  nickName?: string;
+  nickName?: string | null;
   /**
    * 开始时间
    */
@@ -293,23 +293,23 @@ export interface FindMonitorOperLogPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 操作模块
    */
-  title?: string;
+  title?: string | null;
   /**
    * 操作人
    */
-  operName?: string;
+  operName?: string | null;
   /**
    * 业务类型
    */
-  businessType?: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+  businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null;
   /**
    * 开始时间
    */
@@ -329,23 +329,23 @@ export interface FindMonitorJobPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 任务名称
    */
-  jobName?: string;
+  jobName?: string | null;
   /**
    * 任务处理器
    */
-  jobKey?: string;
+  jobKey?: string | null;
   /**
    * 是否启用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 开始时间
    */
@@ -371,11 +371,11 @@ export interface CreateMonitorJobReqDto {
   /**
    * 是否启用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface UpdateMonitorJobReqDto {
   /**
@@ -393,11 +393,11 @@ export interface UpdateMonitorJobReqDto {
   /**
    * 是否启用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -423,27 +423,27 @@ export interface FindMonitorJobLogPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 任务名称
    */
-  jobName?: string;
+  jobName?: string | null;
   /**
    * 任务处理器
    */
-  jobKey?: string;
+  jobKey?: string | null;
   /**
    * 执行方式
    */
-  triggerType?: 'auto' | 'manual';
+  triggerType?: ('auto' | 'manual') | null;
   /**
    * 执行状态
    */
-  status?: 'success' | 'fail';
+  status?: ('success' | 'fail') | null;
   /**
    * 开始时间
    */
@@ -465,11 +465,11 @@ export interface StorageDirectInitReqDto {
   /**
    * 文件类型（MIME）
    */
-  contentType?: string;
+  contentType?: string | null;
   /**
    * 文件内容 SHA-256，用于秒传
    */
-  hash?: string;
+  hash?: string | null;
   /**
    * 可见性，公开文件直连访问，私密文件需换取签名地址
    */
@@ -503,11 +503,11 @@ export interface StorageChunkInitReqDto {
   /**
    * 文件类型（MIME），用于确定对象元数据与扩展名
    */
-  contentType?: string;
+  contentType?: string | null;
   /**
    * 文件内容 SHA-256，用于秒传
    */
-  hash?: string;
+  hash?: string | null;
   /**
    * 可见性，公开文件直连访问，私密文件需换取签名地址
    */
@@ -521,23 +521,23 @@ export interface FindStorageFilePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 文件名
    */
-  originalName?: string;
+  originalName?: string | null;
   /**
    * 业务类型
    */
-  biz?: 'avatars' | 'images' | 'documents' | 'attachments';
+  biz?: ('avatars' | 'images' | 'documents' | 'attachments') | null;
   /**
    * 可见性
    */
-  visibility?: 'public' | 'private';
+  visibility?: ('public' | 'private') | null;
   /**
    * 开始时间
    */
@@ -563,41 +563,41 @@ export interface CreateSystemConfigReqDto {
   /**
    * 是否内置参数
    */
-  isBuiltin?: '0' | '1';
+  isBuiltin?: ('0' | '1') | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface FindSystemConfigPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 参数名称
    */
-  configName?: string;
+  configName?: string | null;
   /**
    * 参数标识
    */
-  configKey?: string;
+  configKey?: string | null;
   /**
    * 是否内置参数
    */
-  isBuiltin?: '0' | '1';
+  isBuiltin?: ('0' | '1') | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 开始时间
    */
@@ -623,15 +623,15 @@ export interface UpdateSystemConfigReqDto {
   /**
    * 是否内置参数
    */
-  isBuiltin?: '0' | '1';
+  isBuiltin?: ('0' | '1') | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -657,25 +657,25 @@ export interface CreateSystemDeptReqDto {
   /**
    * 可用状态
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface FindSystemDeptListReqDto {
   /**
    * 部门名称
    */
-  deptName?: string;
+  deptName?: string | null;
   /**
    * 部门标识
    */
-  deptKey?: string;
+  deptKey?: string | null;
   /**
    * 可用状态
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
 }
 export interface UpdateSystemDeptReqDto {
   /**
@@ -697,11 +697,11 @@ export interface UpdateSystemDeptReqDto {
   /**
    * 可用状态
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -719,33 +719,33 @@ export interface CreateSystemDictTypeReqDto {
   /**
    * 可用状态
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface FindSystemDictTypePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 字典名称
    */
-  dictName?: string;
+  dictName?: string | null;
   /**
    * 字典类型
    */
-  dictType?: string;
+  dictType?: string | null;
   /**
    * 可用状态
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 开始时间
    */
@@ -767,11 +767,11 @@ export interface UpdateSystemDictTypeReqDto {
   /**
    * 可用状态
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -793,11 +793,11 @@ export interface CreateSystemDictDataReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface FindSystemDictDataListReqDto {
   /**
@@ -807,11 +807,11 @@ export interface FindSystemDictDataListReqDto {
   /**
    * 字典标签
    */
-  dictLabel?: string;
+  dictLabel?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
 }
 export interface UpdateSystemDictDataReqDto {
   /**
@@ -829,11 +829,11 @@ export interface UpdateSystemDictDataReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -849,23 +849,23 @@ export interface FindSystemMailLogPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 收件人
    */
-  toAddress?: string;
+  toAddress?: string | null;
   /**
    * 邮件类型
    */
-  mailType?: object;
+  mailType?: ('resetPassword' | 'userCreated' | 'verifyEmail' | 'test') | null;
   /**
    * 发送状态
    */
-  status?: object;
+  status?: ('queued' | 'sending' | 'sent' | 'failed') | null;
   /**
    * 开始时间
    */
@@ -899,53 +899,53 @@ export interface CreateSystemMenuReqDto {
   /**
    * 路由地址
    */
-  path?: string;
+  path?: string | null;
   /**
    * 组件
    */
-  component?: string;
+  component?: string | null;
   /**
    * 重定向
    */
-  redirect?: string;
+  redirect?: string | null;
   /**
    * 图标
    */
-  icon?: string;
+  icon?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 是否外链
    */
-  isFrame?: '0' | '1';
+  isFrame?: ('0' | '1') | null;
   /**
    * 是否缓存
    */
-  isCache?: '0' | '1';
+  isCache?: ('0' | '1') | null;
   /**
    * 是否显示
    */
-  isVisible?: '0' | '1';
+  isVisible?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface FindSystemMenuListReqDto {
   /**
    * 菜单名称
    */
-  menuName?: string;
+  menuName?: string | null;
   /**
    * 菜单标识
    */
-  menuKey?: string;
+  menuKey?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
 }
 export interface UpdateSystemMenuReqDto {
   /**
@@ -971,39 +971,39 @@ export interface UpdateSystemMenuReqDto {
   /**
    * 路由地址
    */
-  path?: string;
+  path?: string | null;
   /**
    * 组件
    */
-  component?: string;
+  component?: string | null;
   /**
    * 重定向
    */
-  redirect?: string;
+  redirect?: string | null;
   /**
    * 图标
    */
-  icon?: string;
+  icon?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 是否外链
    */
-  isFrame?: '0' | '1';
+  isFrame?: ('0' | '1') | null;
   /**
    * 是否缓存
    */
-  isCache?: '0' | '1';
+  isCache?: ('0' | '1') | null;
   /**
    * 是否显示
    */
-  isVisible?: '0' | '1';
+  isVisible?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -1017,7 +1017,7 @@ export interface CreateSystemNoticeReqDto {
   /**
    * 公告类型
    */
-  noticeType: object;
+  noticeType: '1' | '2';
   /**
    * 公告内容
    */
@@ -1025,33 +1025,33 @@ export interface CreateSystemNoticeReqDto {
   /**
    * 状态
    */
-  status?: object;
+  status?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface FindSystemNoticePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 公告标题
    */
-  noticeTitle?: string;
+  noticeTitle?: string | null;
   /**
    * 公告类型
    */
-  noticeType?: object;
+  noticeType?: ('1' | '2') | null;
   /**
    * 状态
    */
-  status?: object;
+  status?: ('0' | '1') | null;
   /**
    * 开始时间
    */
@@ -1069,7 +1069,7 @@ export interface UpdateSystemNoticeReqDto {
   /**
    * 公告类型
    */
-  noticeType: object;
+  noticeType: '1' | '2';
   /**
    * 公告内容
    */
@@ -1077,11 +1077,11 @@ export interface UpdateSystemNoticeReqDto {
   /**
    * 状态
    */
-  status?: object;
+  status?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -1099,33 +1099,33 @@ export interface CreateSystemPostReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface FindSystemPostPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 岗位标识
    */
-  postKey?: string;
+  postKey?: string | null;
   /**
    * 岗位名称
    */
-  postName?: string;
+  postName?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 开始时间
    */
@@ -1147,11 +1147,11 @@ export interface UpdateSystemPostReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -1171,11 +1171,11 @@ export interface FindAllocatedUserPageForPostReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 岗位ID
    */
@@ -1183,21 +1183,21 @@ export interface FindAllocatedUserPageForPostReqDto {
   /**
    * 用户名
    */
-  userName?: string;
+  userName?: string | null;
   /**
    * 昵称
    */
-  nickName?: string;
+  nickName?: string | null;
 }
 export interface FindUnallocatedUserPageForPostReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 岗位ID
    */
@@ -1205,11 +1205,11 @@ export interface FindUnallocatedUserPageForPostReqDto {
   /**
    * 用户名
    */
-  userName?: string;
+  userName?: string | null;
   /**
    * 昵称
    */
-  nickName?: string;
+  nickName?: string | null;
 }
 export interface UnallocateUserForPostReqDto {
   /**
@@ -1241,33 +1241,33 @@ export interface CreateSystemRoleReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
 }
 export interface FindSystemRolePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 角色名称
    */
-  roleName?: string;
+  roleName?: string | null;
   /**
    * 角色标识
    */
-  roleKey?: string;
+  roleKey?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 开始时间
    */
@@ -1297,11 +1297,11 @@ export interface UpdateSystemRoleReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * ID
    */
@@ -1321,11 +1321,11 @@ export interface FindAllocatedUserPageForRoleReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 角色ID
    */
@@ -1333,21 +1333,21 @@ export interface FindAllocatedUserPageForRoleReqDto {
   /**
    * 用户名
    */
-  userName?: string;
+  userName?: string | null;
   /**
    * 昵称
    */
-  nickName?: string;
+  nickName?: string | null;
 }
 export interface FindUnallocatedUserPageForRoleReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 角色ID
    */
@@ -1355,11 +1355,11 @@ export interface FindUnallocatedUserPageForRoleReqDto {
   /**
    * 用户名
    */
-  userName?: string;
+  userName?: string | null;
   /**
    * 昵称
    */
-  nickName?: string;
+  nickName?: string | null;
 }
 export interface UnallocateUserForRoleReqDto {
   /**
@@ -1399,23 +1399,23 @@ export interface CreateSystemUserReqDto {
   /**
    * 性别
    */
-  sex?: string;
+  sex?: string | null;
   /**
    * 手机号码
    */
-  phone?: string;
+  phone?: string | null;
   /**
    * 邮箱
    */
-  email?: string;
+  email?: string | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 角色ID列表
    */
@@ -1437,35 +1437,35 @@ export interface FindSystemUserPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 用户名
    */
-  userName?: string;
+  userName?: string | null;
   /**
    * 昵称
    */
-  nickName?: string;
+  nickName?: string | null;
   /**
    * 手机号码
    */
-  phone?: string;
+  phone?: string | null;
   /**
    * 邮箱
    */
-  email?: string;
+  email?: string | null;
   /**
    * 性别
    */
-  sex?: string;
+  sex?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 部门ID
    */
@@ -1483,23 +1483,23 @@ export interface UpdateSystemUserReqDto {
   /**
    * 性别
    */
-  sex?: string;
+  sex?: string | null;
   /**
    * 手机号码
    */
-  phone?: string;
+  phone?: string | null;
   /**
    * 邮箱
    */
-  email?: string;
+  email?: string | null;
   /**
    * 备注
    */
-  remark?: string;
+  remark?: string | null;
   /**
    * 是否可用
    */
-  isAvailable?: '0' | '1';
+  isAvailable?: ('0' | '1') | null;
   /**
    * 角色ID列表
    */
@@ -1921,7 +1921,7 @@ export interface CurrentUserNoticeItemDto {
   /**
    * 公告类型
    */
-  noticeType: object;
+  noticeType: '1' | '2';
   /**
    * 公告内容
    */
@@ -1929,7 +1929,7 @@ export interface CurrentUserNoticeItemDto {
   /**
    * 状态
    */
-  status: object;
+  status: '0' | '1';
   /**
    * 是否删除
    */
@@ -2096,9 +2096,6 @@ export interface MonitorServerProcessDto {
    * 进程已运行秒数
    */
   uptime: number;
-  /**
-   * 进程内存占用
-   */
   memoryUsage: MonitorServerProcessMemoryDto;
 }
 export interface MonitorServerRedisDto {
@@ -2190,21 +2187,9 @@ export interface MonitorServerMysqlDto {
   databaseSize: number;
 }
 export interface FindMonitorServerInfoResDto {
-  /**
-   * 服务器信息
-   */
   os: MonitorServerOsDto;
-  /**
-   * 进程信息
-   */
   process: MonitorServerProcessDto;
-  /**
-   * Redis 信息
-   */
   redis: MonitorServerRedisDto;
-  /**
-   * MySQL 信息
-   */
   mysql: MonitorServerMysqlDto;
 }
 export interface FindMonitorJobTaskOptionResDto {
@@ -2293,13 +2278,13 @@ export interface FindCurrentUserNoticePageResDto {
    */
   total: number;
   /**
+   * 分页数据
+   */
+  data: CurrentUserNoticeItemDto[];
+  /**
    * 未读公告数
    */
   unreadTotal: number;
-  /**
-   * 公告列表
-   */
-  data: CurrentUserNoticeItemDto[];
 }
 export interface ReadCurrentUserNoticesResDto {
   /**
@@ -3095,7 +3080,7 @@ export interface SysMailLogEntityDto {
   /**
    * 邮件类型
    */
-  mailType: object;
+  mailType: 'resetPassword' | 'userCreated' | 'verifyEmail' | 'test';
   /**
    * 收件人
    */
@@ -3119,7 +3104,7 @@ export interface SysMailLogEntityDto {
   /**
    * 发送状态
    */
-  status: object;
+  status: 'queued' | 'sending' | 'sent' | 'failed';
   /**
    * 尝试次数
    */
@@ -3195,7 +3180,7 @@ export interface SysNoticeEntityDto {
   /**
    * 公告类型
    */
-  noticeType: object;
+  noticeType: '1' | '2';
   /**
    * 公告内容
    */
@@ -3203,7 +3188,7 @@ export interface SysNoticeEntityDto {
   /**
    * 状态
    */
-  status: object;
+  status: '0' | '1';
   /**
    * 是否删除
    */
@@ -3263,11 +3248,11 @@ export interface SysPostEntityExcludeRelationDto {
   /**
    * 是否可用
    */
-  isAvailable: object;
+  isAvailable: '0' | '1';
   /**
    * 是否删除
    */
-  isDelete: object;
+  isDelete: '0' | '1';
   /**
    * 备注
    */
@@ -3753,9 +3738,9 @@ declare global {
        *   // 密码（RSA-OAEP 加密后的 Base64 密文）
        *   password: string
        *   // 验证码编号
-       *   captchaId?: string
+       *   captchaId?: string | null
        *   // 验证码值
-       *   captchaValue?: string
+       *   captchaValue?: string | null
        * }
        * ```
        *
@@ -4145,6 +4130,7 @@ declare global {
        *   remark: string | null
        *   // 角色列表
        *   // [items] start
+       *   // 当前用户的角色（含菜单）
        *   // [items] end
        *   roles: Array<{
        *     // 主键
@@ -4171,6 +4157,7 @@ declare global {
        *     remark: string | null
        *     // 菜单列表
        *     // [items] start
+       *     // 系统菜单（不含关联）
        *     // [items] end
        *     menus: Array<{
        *       // 主键
@@ -4217,6 +4204,7 @@ declare global {
        *   }>
        *   // 部门列表
        *   // [items] start
+       *   // 系统部门（不含关联）
        *   // [items] end
        *   depts: Array<{
        *     // 主键
@@ -4320,6 +4308,7 @@ declare global {
        *   unreadTotal: number
        *   // 公告列表
        *   // [items] start
+       *   // 当前用户可见的公告（含已读状态）
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -4335,11 +4324,11 @@ declare global {
        *     // 公告标题
        *     noticeTitle: string
        *     // 公告类型
-       *     noticeType: object
+       *     noticeType: '1' | '2'
        *     // 公告内容
        *     noticeContent: string
        *     // 状态
-       *     status: object
+       *     status: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -4366,13 +4355,13 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 公告标题
-       *   noticeTitle?: string
+       *   noticeTitle?: string | null
        *   // 公告类型
-       *   noticeType?: object
+       *   noticeType?: ('1' | '2') | null
        *   // 是否已读
        *   isRead?: boolean
        * }
@@ -4389,10 +4378,9 @@ declare global {
        *   pageSize: number
        *   // 总数
        *   total: number
-       *   // 未读公告数
-       *   unreadTotal: number
-       *   // 公告列表
+       *   // 分页数据
        *   // [items] start
+       *   // 当前用户可见的公告（含已读状态）
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -4408,11 +4396,11 @@ declare global {
        *     // 公告标题
        *     noticeTitle: string
        *     // 公告类型
-       *     noticeType: object
+       *     noticeType: '1' | '2'
        *     // 公告内容
        *     noticeContent: string
        *     // 状态
-       *     status: object
+       *     status: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -4420,6 +4408,8 @@ declare global {
        *     // 当前用户是否已读
        *     isRead: boolean
        *   }>
+       *   // 未读公告数
+       *   unreadTotal: number
        * }
        * ```
        */
@@ -4481,15 +4471,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        *   // 性别
-       *   sex?: string
+       *   sex?: string | null
        *   // 手机号码
-       *   phone?: string
+       *   phone?: string | null
        *   // 邮箱
-       *   email?: string
+       *   email?: string | null
        *   // 头像
-       *   avatar?: string
+       *   avatar?: string | null
        * }
        * ```
        *
@@ -4588,6 +4578,9 @@ declare global {
        * ```ts
        * type Response = {
        *   // 统计概览
+       *   // [params1] start
+       *   // 仪表盘统计概览
+       *   // [params1] end
        *   totals: {
        *     // 用户数
        *     users: number
@@ -4606,6 +4599,7 @@ declare global {
        *   }
        *   // 最近登录记录
        *   // [items] start
+       *   // 最近登录记录
        *   // [items] end
        *   recentLogins: Array<{
        *     // 主键
@@ -4714,11 +4708,11 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 缓存键
-       *   key?: string
+       *   key?: string | null
        * }
        * ```
        *
@@ -4735,6 +4729,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 缓存分页项响应
        *   // [items] end
        *   data: Array<{
        *     // 缓存键
@@ -4851,13 +4846,13 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
-       *   userName?: string
+       *   userName?: string | null
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -4878,6 +4873,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 系统登录日志
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -4891,6 +4887,9 @@ declare global {
        *     // 用户代理
        *     userAgent: string
        *     // 用户代理解析
+       *     // [params1] start
+       *     // 用户代理解析结果
+       *     // [params1] end
        *     userAgentParsed: {
        *       // 浏览器名称
        *       browserName?: string
@@ -5001,13 +5000,13 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
-       *   userName?: string
+       *   userName?: string | null
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -5044,15 +5043,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 操作模块
-       *   title?: string
+       *   title?: string | null
        *   // 操作人
-       *   operName?: string
+       *   operName?: string | null
        *   // 业务类型
-       *   businessType?: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
+       *   businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -5073,6 +5072,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 系统操作日志
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -5237,15 +5237,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 操作模块
-       *   title?: string
+       *   title?: string | null
        *   // 操作人
-       *   operName?: string
+       *   operName?: string | null
        *   // 业务类型
-       *   businessType?: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
+       *   businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -5281,7 +5281,9 @@ declare global {
        * **Response**
        * ```ts
        * type Response = {
+       *   // [params1] start
        *   // 服务器信息
+       *   // [params1] end
        *   os: {
        *     // 主机名
        *     hostname: string
@@ -5304,7 +5306,9 @@ declare global {
        *     // 空闲内存（字节）
        *     freeMemory: number
        *   }
+       *   // [params1] start
        *   // 进程信息
+       *   // [params1] end
        *   process: {
        *     // 进程号
        *     pid: number
@@ -5312,7 +5316,9 @@ declare global {
        *     nodeVersion: string
        *     // 进程已运行秒数
        *     uptime: number
+       *     // [params1] start
        *     // 进程内存占用
+       *     // [params1] end
        *     memoryUsage: {
        *       // 常驻内存（字节）
        *       rss: number
@@ -5326,7 +5332,9 @@ declare global {
        *       arrayBuffers: number
        *     }
        *   }
+       *   // [params1] start
        *   // Redis 信息
+       *   // [params1] end
        *   redis: {
        *     // Redis 版本
        *     version: string
@@ -5353,7 +5361,9 @@ declare global {
        *     // 键命中率（0-1）
        *     hitRate: number
        *   }
+       *   // [params1] start
        *   // MySQL 信息
+       *   // [params1] end
        *   mysql: {
        *     // MySQL 版本
        *     version: string
@@ -5395,15 +5405,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 任务名称
-       *   jobName?: string
+       *   jobName?: string | null
        *   // 任务处理器
-       *   jobKey?: string
+       *   jobKey?: string | null
        *   // 是否启用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -5424,6 +5434,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 定时任务
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -5502,9 +5513,9 @@ declare global {
        *   // Cron 表达式
        *   cronExpression: string
        *   // 是否启用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -5541,9 +5552,9 @@ declare global {
        *   // Cron 表达式
        *   cronExpression: string
        *   // 是否启用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -5675,17 +5686,17 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 任务名称
-       *   jobName?: string
+       *   jobName?: string | null
        *   // 任务处理器
-       *   jobKey?: string
+       *   jobKey?: string | null
        *   // 执行方式
-       *   triggerType?: 'auto' | 'manual'
+       *   triggerType?: ('auto' | 'manual') | null
        *   // 执行状态
-       *   status?: 'success' | 'fail'
+       *   status?: ('success' | 'fail') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -5706,6 +5717,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 定时任务执行日志
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -5812,7 +5824,7 @@ declare global {
        *   // 业务类型，默认 avatars
        *   biz?: 'avatars' | 'images' | 'documents' | 'attachments'
        *   // 是否压缩图片（仅 JPEG / PNG / WebP）
-       *   compress?: boolean
+       *   compress?: boolean | ('true' | 'false')
        * }
        * ```
        *
@@ -5855,7 +5867,7 @@ declare global {
             /**
              * 是否压缩图片（仅 JPEG / PNG / WebP）
              */
-            compress?: boolean;
+            compress?: boolean | ('true' | 'false');
           };
           data: {
             file?: Blob;
@@ -5881,9 +5893,9 @@ declare global {
        *   // 文件总大小（字节）
        *   size: number
        *   // 文件类型（MIME）
-       *   contentType?: string
+       *   contentType?: string | null
        *   // 文件内容 SHA-256，用于秒传
-       *   hash?: string
+       *   hash?: string | null
        *   // 可见性，公开文件直连访问，私密文件需换取签名地址
        *   visibility?: 'public' | 'private'
        *   // 业务类型，作为对象键的二级前缀
@@ -5901,6 +5913,9 @@ declare global {
        *   // 是否命中秒传
        *   instant: boolean
        *   // 秒传命中的文件
+       *   // [params1] start
+       *   // 上传文件响应
+       *   // [params1] end
        *   file?: {
        *     // 文件记录 ID
        *     id: string
@@ -6031,9 +6046,9 @@ declare global {
        *   // 分片大小（字节）
        *   chunkSize: number
        *   // 文件类型（MIME），用于确定对象元数据与扩展名
-       *   contentType?: string
+       *   contentType?: string | null
        *   // 文件内容 SHA-256，用于秒传
-       *   hash?: string
+       *   hash?: string | null
        *   // 可见性，公开文件直连访问，私密文件需换取签名地址
        *   visibility?: 'public' | 'private'
        *   // 业务类型，作为对象键的二级前缀
@@ -6061,6 +6076,9 @@ declare global {
        *   // 是否命中秒传
        *   instant: boolean
        *   // 秒传命中的文件
+       *   // [params1] start
+       *   // 上传文件响应
+       *   // [params1] end
        *   file?: {
        *     // 文件记录 ID
        *     id: string
@@ -6232,15 +6250,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 文件名
-       *   originalName?: string
+       *   originalName?: string | null
        *   // 业务类型
-       *   biz?: 'avatars' | 'images' | 'documents' | 'attachments'
+       *   biz?: ('avatars' | 'images' | 'documents' | 'attachments') | null
        *   // 可见性
-       *   visibility?: 'public' | 'private'
+       *   visibility?: ('public' | 'private') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -6261,6 +6279,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 存储文件分页项响应
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -6422,7 +6441,7 @@ declare global {
        * ```ts
        * type QueryParameters = {
        *   // 是否强制下载
-       *   download?: boolean
+       *   download?: boolean | ('true' | 'false')
        * }
        * ```
        *
@@ -6450,7 +6469,7 @@ declare global {
             /**
              * 是否强制下载
              */
-            download?: boolean;
+            download?: boolean | ('true' | 'false');
           };
         }
       >(
@@ -6477,11 +6496,11 @@ declare global {
        *   // 参数键值
        *   configValue: string
        *   // 是否内置参数
-       *   isBuiltin?: '0' | '1'
+       *   isBuiltin?: ('0' | '1') | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -6573,17 +6592,17 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 参数名称
-       *   configName?: string
+       *   configName?: string | null
        *   // 参数标识
-       *   configKey?: string
+       *   configKey?: string | null
        *   // 是否内置参数
-       *   isBuiltin?: '0' | '1'
+       *   isBuiltin?: ('0' | '1') | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -6604,6 +6623,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 系统配置
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -6693,11 +6713,11 @@ declare global {
        *   // 参数键值
        *   configValue: string
        *   // 是否内置参数
-       *   isBuiltin?: '0' | '1'
+       *   isBuiltin?: ('0' | '1') | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -6730,17 +6750,17 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 参数名称
-       *   configName?: string
+       *   configName?: string | null
        *   // 参数标识
-       *   configKey?: string
+       *   configKey?: string | null
        *   // 是否内置参数
-       *   isBuiltin?: '0' | '1'
+       *   isBuiltin?: ('0' | '1') | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -6837,9 +6857,9 @@ declare global {
        *   // 部门负责人用户 ID
        *   leaderUserId?: string
        *   // 可用状态
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -6870,11 +6890,11 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 部门名称
-       *   deptName?: string
+       *   deptName?: string | null
        *   // 部门标识
-       *   deptKey?: string
+       *   deptKey?: string | null
        *   // 可用状态
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        * }
        * ```
        *
@@ -6971,9 +6991,9 @@ declare global {
        *   // 部门负责人用户 ID
        *   leaderUserId?: string
        *   // 可用状态
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -7006,11 +7026,11 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 部门名称
-       *   deptName?: string
+       *   deptName?: string | null
        *   // 部门标识
-       *   deptKey?: string
+       *   deptKey?: string | null
        *   // 可用状态
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        * }
        * ```
        *
@@ -7099,9 +7119,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 可用状态
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -7191,15 +7211,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 字典名称
-       *   dictName?: string
+       *   dictName?: string | null
        *   // 字典类型
-       *   dictType?: string
+       *   dictType?: string | null
        *   // 可用状态
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -7220,6 +7240,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 系统字典类型
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -7303,9 +7324,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 可用状态
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -7338,15 +7359,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 字典名称
-       *   dictName?: string
+       *   dictName?: string | null
        *   // 字典类型
-       *   dictType?: string
+       *   dictType?: string | null
        *   // 可用状态
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -7441,9 +7462,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -7476,9 +7497,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 字典标签
-       *   dictLabel?: string
+       *   dictLabel?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        * }
        * ```
        *
@@ -7571,9 +7592,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -7608,9 +7629,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 字典标签
-       *   dictLabel?: string
+       *   dictLabel?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        * }
        * ```
        *
@@ -7737,15 +7758,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 收件人
-       *   toAddress?: string
+       *   toAddress?: string | null
        *   // 邮件类型
-       *   mailType?: object
+       *   mailType?: ('resetPassword' | 'userCreated' | 'verifyEmail' | 'test') | null
        *   // 发送状态
-       *   status?: object
+       *   status?: ('queued' | 'sending' | 'sent' | 'failed') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -7766,6 +7787,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 邮件发送日志
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -7779,7 +7801,7 @@ declare global {
        *     // 更新时间
        *     updatedAt: string
        *     // 邮件类型
-       *     mailType: object
+       *     mailType: 'resetPassword' | 'userCreated' | 'verifyEmail' | 'test'
        *     // 收件人
        *     toAddress: string
        *     // 抄送人
@@ -7791,7 +7813,7 @@ declare global {
        *     // 模板名
        *     template: string
        *     // 发送状态
-       *     status: object
+       *     status: 'queued' | 'sending' | 'sent' | 'failed'
        *     // 尝试次数
        *     attempts: number
        *     // Message-ID
@@ -7907,23 +7929,23 @@ declare global {
        *   // 菜单排序
        *   orderNum: number
        *   // 路由地址
-       *   path?: string
+       *   path?: string | null
        *   // 组件
-       *   component?: string
+       *   component?: string | null
        *   // 重定向
-       *   redirect?: string
+       *   redirect?: string | null
        *   // 图标
-       *   icon?: string
+       *   icon?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 是否外链
-       *   isFrame?: '0' | '1'
+       *   isFrame?: ('0' | '1') | null
        *   // 是否缓存
-       *   isCache?: '0' | '1'
+       *   isCache?: ('0' | '1') | null
        *   // 是否显示
-       *   isVisible?: '0' | '1'
+       *   isVisible?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -7954,11 +7976,11 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 菜单名称
-       *   menuName?: string
+       *   menuName?: string | null
        *   // 菜单标识
-       *   menuKey?: string
+       *   menuKey?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        * }
        * ```
        *
@@ -8073,23 +8095,23 @@ declare global {
        *   // 菜单排序
        *   orderNum: number
        *   // 路由地址
-       *   path?: string
+       *   path?: string | null
        *   // 组件
-       *   component?: string
+       *   component?: string | null
        *   // 重定向
-       *   redirect?: string
+       *   redirect?: string | null
        *   // 图标
-       *   icon?: string
+       *   icon?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 是否外链
-       *   isFrame?: '0' | '1'
+       *   isFrame?: ('0' | '1') | null
        *   // 是否缓存
-       *   isCache?: '0' | '1'
+       *   isCache?: ('0' | '1') | null
        *   // 是否显示
-       *   isVisible?: '0' | '1'
+       *   isVisible?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -8126,13 +8148,13 @@ declare global {
        *   // 公告标题
        *   noticeTitle: string
        *   // 公告类型
-       *   noticeType: object
+       *   noticeType: '1' | '2'
        *   // 公告内容
        *   noticeContent: string
        *   // 状态
-       *   status?: object
+       *   status?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -8163,15 +8185,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 公告标题
-       *   noticeTitle?: string
+       *   noticeTitle?: string | null
        *   // 公告类型
-       *   noticeType?: object
+       *   noticeType?: ('1' | '2') | null
        *   // 状态
-       *   status?: object
+       *   status?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -8192,6 +8214,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 系统通知公告
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -8207,11 +8230,11 @@ declare global {
        *     // 公告标题
        *     noticeTitle: string
        *     // 公告类型
-       *     noticeType: object
+       *     noticeType: '1' | '2'
        *     // 公告内容
        *     noticeContent: string
        *     // 状态
-       *     status: object
+       *     status: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -8275,13 +8298,13 @@ declare global {
        *   // 公告标题
        *   noticeTitle: string
        *   // 公告类型
-       *   noticeType: object
+       *   noticeType: '1' | '2'
        *   // 公告内容
        *   noticeContent: string
        *   // 状态
-       *   status?: object
+       *   status?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -8320,9 +8343,9 @@ declare global {
        *   // 岗位标识
        *   postKey: string
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -8353,15 +8376,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 岗位标识
-       *   postKey?: string
+       *   postKey?: string | null
        *   // 岗位名称
-       *   postName?: string
+       *   postName?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -8382,6 +8405,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 系统岗位（不含关联）
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -8399,9 +8423,9 @@ declare global {
        *     // 岗位名称
        *     postName: string
        *     // 是否可用
-       *     isAvailable: object
+       *     isAvailable: '0' | '1'
        *     // 是否删除
-       *     isDelete: object
+       *     isDelete: '0' | '1'
        *     // 备注
        *     remark: string | null
        *   }>
@@ -8465,9 +8489,9 @@ declare global {
        *   // 岗位标识
        *   postKey: string
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -8500,15 +8524,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 岗位标识
-       *   postKey?: string
+       *   postKey?: string | null
        *   // 岗位名称
-       *   postName?: string
+       *   postName?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -8632,15 +8656,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 岗位ID
        *   id: string
        *   // 用户名
-       *   userName?: string
+       *   userName?: string | null
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        * }
        * ```
        *
@@ -8657,6 +8681,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 带岗位的用户分页项
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -8693,6 +8718,7 @@ declare global {
        *     remark: string | null
        *     // 岗位列表
        *     // [items] start
+       *     // 系统岗位（不含关联）
        *     // [items] end
        *     posts: Array<{
        *       // 主键
@@ -8710,9 +8736,9 @@ declare global {
        *       // 岗位名称
        *       postName: string
        *       // 是否可用
-       *       isAvailable: object
+       *       isAvailable: '0' | '1'
        *       // 是否删除
-       *       isDelete: object
+       *       isDelete: '0' | '1'
        *       // 备注
        *       remark: string | null
        *     }>
@@ -8740,15 +8766,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 岗位ID
        *   id: string
        *   // 用户名
-       *   userName?: string
+       *   userName?: string | null
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        * }
        * ```
        *
@@ -8765,6 +8791,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 带岗位的用户分页项
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -8801,6 +8828,7 @@ declare global {
        *     remark: string | null
        *     // 岗位列表
        *     // [items] start
+       *     // 系统岗位（不含关联）
        *     // [items] end
        *     posts: Array<{
        *       // 主键
@@ -8818,9 +8846,9 @@ declare global {
        *       // 岗位名称
        *       postName: string
        *       // 是否可用
-       *       isAvailable: object
+       *       isAvailable: '0' | '1'
        *       // 是否删除
-       *       isDelete: object
+       *       isDelete: '0' | '1'
        *       // 备注
        *       remark: string | null
        *     }>
@@ -8895,9 +8923,9 @@ declare global {
        *   // [items] end
        *   deptIds?: string[]
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        * }
        * ```
        *
@@ -8928,15 +8956,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 角色名称
-       *   roleName?: string
+       *   roleName?: string | null
        *   // 角色标识
-       *   roleKey?: string
+       *   roleKey?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -8957,6 +8985,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 系统角色（含自定义数据范围部门）
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -8983,6 +9012,7 @@ declare global {
        *     remark: string | null
        *     // 自定义数据范围部门列表
        *     // [items] start
+       *     // 系统部门（不含关联）
        *     // [items] end
        *     depts: Array<{
        *       // 主键
@@ -9077,9 +9107,9 @@ declare global {
        *   // [items] end
        *   deptIds?: string[]
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // ID
        *   id: string
        * }
@@ -9112,15 +9142,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 角色名称
-       *   roleName?: string
+       *   roleName?: string | null
        *   // 角色标识
-       *   roleKey?: string
+       *   roleKey?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 开始时间
        *   beginTime?: string
        *   // 结束时间
@@ -9244,15 +9274,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 角色ID
        *   id: string
        *   // 用户名
-       *   userName?: string
+       *   userName?: string | null
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        * }
        * ```
        *
@@ -9269,6 +9299,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 带角色的用户分页项
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -9305,6 +9336,7 @@ declare global {
        *     remark: string | null
        *     // 角色列表
        *     // [items] start
+       *     // 系统角色（不含关联）
        *     // [items] end
        *     roles: Array<{
        *       // 主键
@@ -9354,15 +9386,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 角色ID
        *   id: string
        *   // 用户名
-       *   userName?: string
+       *   userName?: string | null
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        * }
        * ```
        *
@@ -9379,6 +9411,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 带角色的用户分页项
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -9415,6 +9448,7 @@ declare global {
        *     remark: string | null
        *     // 角色列表
        *     // [items] start
+       *     // 系统角色（不含关联）
        *     // [items] end
        *     roles: Array<{
        *       // 主键
@@ -9573,15 +9607,15 @@ declare global {
        *   // 昵称
        *   nickName: string
        *   // 性别
-       *   sex?: string
+       *   sex?: string | null
        *   // 手机号码
-       *   phone?: string
+       *   phone?: string | null
        *   // 邮箱
-       *   email?: string
+       *   email?: string | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 角色ID列表
        *   // [items] start
        *   // [items] end
@@ -9626,21 +9660,21 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
-       *   userName?: string
+       *   userName?: string | null
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        *   // 手机号码
-       *   phone?: string
+       *   phone?: string | null
        *   // 邮箱
-       *   email?: string
+       *   email?: string | null
        *   // 性别
-       *   sex?: string
+       *   sex?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 部门ID
        *   deptId?: string
        * }
@@ -9659,6 +9693,7 @@ declare global {
        *   total: number
        *   // 分页数据
        *   // [items] start
+       *   // 系统用户（含角色 / 部门 / 岗位，不含密码）
        *   // [items] end
        *   data: Array<{
        *     // 主键
@@ -9695,6 +9730,7 @@ declare global {
        *     remark: string | null
        *     // 角色列表
        *     // [items] start
+       *     // 系统角色（不含关联）
        *     // [items] end
        *     roles: Array<{
        *       // 主键
@@ -9722,6 +9758,7 @@ declare global {
        *     }>
        *     // 部门列表
        *     // [items] start
+       *     // 系统部门（不含关联）
        *     // [items] end
        *     depts: Array<{
        *       // 主键
@@ -9751,6 +9788,7 @@ declare global {
        *     }>
        *     // 岗位列表
        *     // [items] start
+       *     // 系统岗位（不含关联）
        *     // [items] end
        *     posts: Array<{
        *       // 主键
@@ -9768,9 +9806,9 @@ declare global {
        *       // 岗位名称
        *       postName: string
        *       // 是否可用
-       *       isAvailable: object
+       *       isAvailable: '0' | '1'
        *       // 是否删除
-       *       isDelete: object
+       *       isDelete: '0' | '1'
        *       // 备注
        *       remark: string | null
        *     }>
@@ -9835,15 +9873,15 @@ declare global {
        *   // 昵称
        *   nickName: string
        *   // 性别
-       *   sex?: string
+       *   sex?: string | null
        *   // 手机号码
-       *   phone?: string
+       *   phone?: string | null
        *   // 邮箱
-       *   email?: string
+       *   email?: string | null
        *   // 备注
-       *   remark?: string
+       *   remark?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 角色ID列表
        *   // [items] start
        *   // [items] end
@@ -9954,21 +9992,21 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
-       *   userName?: string
+       *   userName?: string | null
        *   // 昵称
-       *   nickName?: string
+       *   nickName?: string | null
        *   // 手机号码
-       *   phone?: string
+       *   phone?: string | null
        *   // 邮箱
-       *   email?: string
+       *   email?: string | null
        *   // 性别
-       *   sex?: string
+       *   sex?: string | null
        *   // 是否可用
-       *   isAvailable?: '0' | '1'
+       *   isAvailable?: ('0' | '1') | null
        *   // 部门ID
        *   deptId?: string
        * }

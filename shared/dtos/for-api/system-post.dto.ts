@@ -1,79 +1,47 @@
 /**
  * 系统岗位接口的 DTO：分页查询、增删改与导入结果。
  */
-import type { IYesOrNoEnum } from '~shared/enums'
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
+import { z } from 'zod'
 import { SysPostEntityExcludeRelationDto } from '~shared/dtos/for-db'
-import { YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
-import { PageReqDto, PageResDto } from '../page.dto'
-import { IsEnumValues } from '../validators'
+import { YesOrNoEnumValues } from '~shared/enums'
+import { PageReqDto, pageResSchema } from '../page.dto'
+import { optionalDateStringSchema, optionalEnumValuesSchema, optionalString, requiredString, uuid7Schema } from '../validators'
 import { ImportResultDto } from './import-result.dto'
 
-export class FindSystemPostPageReqDto extends PageReqDto {
-  @ApiPropertyOptional({ description: '岗位标识' })
-  @IsOptional()
-  @IsString()
-  postKey?: string
+export const FindSystemPostPageReqDto = PageReqDto.extend({
+  postKey: optionalString().describe('岗位标识'),
+  postName: optionalString().describe('岗位名称'),
+  isAvailable: optionalEnumValuesSchema(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
+  beginTime: optionalDateStringSchema('开始时间格式不正确').describe('开始时间'),
+  endTime: optionalDateStringSchema('结束时间格式不正确').describe('结束时间'),
+}).meta({ id: 'FindSystemPostPageReqDto' })
 
-  @ApiPropertyOptional({ description: '岗位名称' })
-  @IsOptional()
-  @IsString()
-  postName?: string
+export type FindSystemPostPageReqDto = z.infer<typeof FindSystemPostPageReqDto>
 
-  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
-  @IsOptional()
-  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
-  isAvailable?: IYesOrNoEnum
+export const FindSystemPostPageResDto = pageResSchema(SysPostEntityExcludeRelationDto)
+  .meta({ id: 'FindSystemPostPageResDto', description: '岗位分页响应' })
 
-  @ApiPropertyOptional({ description: '开始时间' })
-  @IsOptional()
-  @IsDateString({}, { message: '开始时间格式不正确' })
-  beginTime?: string
+export type FindSystemPostPageResDto = z.infer<typeof FindSystemPostPageResDto>
 
-  @ApiPropertyOptional({ description: '结束时间' })
-  @IsOptional()
-  @IsDateString({}, { message: '结束时间格式不正确' })
-  endTime?: string
-}
+export const CreateSystemPostReqDto = z.object({
+  postName: requiredString('岗位名称不能为空').describe('岗位名称'),
+  postKey: requiredString('岗位标识不能为空').describe('岗位标识'),
+  isAvailable: optionalEnumValuesSchema(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
+  remark: optionalString().describe('备注'),
+}).meta({ id: 'CreateSystemPostReqDto' })
 
-export class FindSystemPostPageResDto extends PageResDto<SysPostEntityExcludeRelationDto> {
-  @ApiProperty({
-    description: '分页数据',
-    type: () => [SysPostEntityExcludeRelationDto],
-  })
-  override data: SysPostEntityExcludeRelationDto[] = []
-}
+export type CreateSystemPostReqDto = z.infer<typeof CreateSystemPostReqDto>
 
-export class CreateSystemPostReqDto {
-  @ApiProperty({ description: '岗位名称' })
-  @IsString()
-  @IsNotEmpty({ message: '岗位名称不能为空' })
-  postName!: string
+export const UpdateSystemPostReqDto = CreateSystemPostReqDto.extend({
+  id: uuid7Schema('ID格式不正确').describe('ID'),
+}).meta({ id: 'UpdateSystemPostReqDto' })
 
-  @ApiProperty({ description: '岗位标识' })
-  @IsString()
-  @IsNotEmpty({ message: '岗位标识不能为空' })
-  postKey!: string
-
-  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
-  @IsOptional()
-  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
-  isAvailable?: IYesOrNoEnum
-
-  @ApiPropertyOptional({ description: '备注' })
-  @IsOptional()
-  @IsString()
-  remark?: string
-}
-
-export class UpdateSystemPostReqDto extends CreateSystemPostReqDto {
-  @ApiProperty({ description: 'ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
-}
+export type UpdateSystemPostReqDto = z.infer<typeof UpdateSystemPostReqDto>
 
 /**
  * 导入系统岗位响应传输对象
  */
-export class ImportSystemPostResDto extends ImportResultDto {}
+export const ImportSystemPostResDto = ImportResultDto.extend({})
+  .meta({ id: 'ImportSystemPostResDto', description: '导入系统岗位响应' })
+
+export type ImportSystemPostResDto = z.infer<typeof ImportSystemPostResDto>

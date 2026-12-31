@@ -19,7 +19,7 @@ export class CaptchaController {
   @ApiOperation({ summary: '图形验证码' })
   @ApiOkResponse({
     description: '请求成功',
-    type: CaptchaImageResDto,
+    standardSchema: CaptchaImageResDto,
   })
   @Public()
   @Get('image')

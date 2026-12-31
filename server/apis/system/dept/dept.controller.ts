@@ -36,7 +36,7 @@ export class SystemDeptController {
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemDeptReqDto,
+  async create(@Body({ schema: CreateSystemDeptReqDto }) dto: CreateSystemDeptReqDto,
   ) {
     return await this.systemDeptService.create(dto)
   }
@@ -44,11 +44,13 @@ export class SystemDeptController {
   @ApiOperation({ summary: '查询部门列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: [SysDeptEntityExcludeRelationDto],
+    standardSchema: SysDeptEntityExcludeRelationDto,
+
+    isArray: true,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_FIND_LIST])
   @Post('findList')
-  async findList(@Body() dto: FindSystemDeptListReqDto,
+  async findList(@Body({ schema: FindSystemDeptListReqDto }) dto: FindSystemDeptListReqDto,
   ) {
     return await this.systemDeptService.findList(dto)
   }
@@ -58,7 +60,7 @@ export class SystemDeptController {
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.systemDeptService.remove(dto)
   }
@@ -68,7 +70,7 @@ export class SystemDeptController {
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemDeptReqDto,
+  async update(@Body({ schema: UpdateSystemDeptReqDto }) dto: UpdateSystemDeptReqDto,
   ) {
     return await this.systemDeptService.update(dto)
   }
@@ -85,7 +87,7 @@ export class SystemDeptController {
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DEPT_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindSystemDeptListReqDto,
+  async export(@Body({ schema: FindSystemDeptListReqDto }) dto: FindSystemDeptListReqDto,
   ) {
     const data = await this.systemDeptService.findExportList(dto)
     return this.excelService.exportFile(exportSystemDeptExcel(), data)
@@ -121,7 +123,7 @@ export class SystemDeptController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    type: ImportTaskStartResDto,
+    standardSchema: ImportTaskStartResDto,
   })
   @UseInterceptors(s3FileInterceptor('file', {
     defParamCharset: 'utf8',

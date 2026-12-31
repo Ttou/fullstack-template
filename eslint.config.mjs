@@ -58,6 +58,13 @@ export default antfu(
     },
   },
   {
+    // zod schema 采用 `export const XxxReqDto = z.object(...)` 与 `export type XxxReqDto = z.infer<...>` 同名导出
+    files: ['shared/dtos/**/*.ts'],
+    rules: {
+      'ts/no-redeclare': 'off',
+    },
+  },
+  {
     // 项目没有引入 vitest / jest：测试用 Node 内置的 node:test 跑（见 package.json 的 test 脚本）
     files: ['**/*.spec.ts'],
     rules: {

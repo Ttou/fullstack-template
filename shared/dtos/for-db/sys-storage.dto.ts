@@ -1,35 +1,22 @@
 import type { SysStorageFileEntity } from '~db/entities/sys-storage-file.entity'
-import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
+import { z } from 'zod'
 import { StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
+import { enumSchema } from '../validators'
 import { BaseEntityDto } from './base.dto'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 存储文件
  */
-export class SysStorageFileEntityDto extends BaseEntityDto implements EntityDtoInstance<SysStorageFileEntity> {
-  @ApiProperty({ description: '存储路径' })
-  key!: string
+export const SysStorageFileEntityDto = defineEntityDtoSchema<SysStorageFileEntity>()(BaseEntityDto.extend({
+  key: z.string().describe('存储路径'),
+  visibility: enumSchema(StorageVisibilityEnumValues).describe('可见性'),
+  biz: enumSchema(StorageBizEnumValues).describe('业务类型'),
+  originalName: z.string().describe('原始文件名'),
+  contentType: z.string().describe('文件类型'),
+  size: z.number().describe('文件大小（字节）'),
+  ownerId: z.string().describe('上传者 ID'),
+  hash: z.string().nullable().describe('文件内容 SHA-256，用于秒传'),
+}), { id: 'SysStorageFileEntityDto', description: '存储文件' })
 
-  @ApiProperty({ description: '可见性', enum: StorageVisibilityEnumValues })
-  visibility!: IStorageVisibilityEnum
-
-  @ApiProperty({ description: '业务类型', enum: StorageBizEnumValues })
-  biz!: IStorageBizEnum
-
-  @ApiProperty({ description: '原始文件名' })
-  originalName!: string
-
-  @ApiProperty({ description: '文件类型' })
-  contentType!: string
-
-  @ApiProperty({ description: '文件大小（字节）', type: Number })
-  size!: number
-
-  @ApiProperty({ description: '上传者 ID' })
-  ownerId!: string
-
-  @ApiProperty({ description: '文件内容 SHA-256，用于秒传', type: String, nullable: true })
-  hash!: string | null
-}
+export type SysStorageFileEntityDto = z.infer<typeof SysStorageFileEntityDto>

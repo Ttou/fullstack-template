@@ -1,21 +1,22 @@
 import type { StreamableFileOptions } from '@nestjs/common/file-stream/interfaces/index.js'
-import type { ClassConstructor } from 'class-transformer'
 import type { Readable } from 'node:stream'
-import type { ExcelModuleOptions, IExcelFileOptions } from './excel.interface'
+import type { ExcelModuleOptions, IExcelColumnOptions, IExcelFileOptions } from './excel.interface'
 import { PassThrough } from 'node:stream'
 import { Inject, Injectable, Logger, StreamableFile } from '@nestjs/common'
-import { instanceToPlain } from 'class-transformer'
 import { Stream, Workbook } from 'documonster/excel'
 import { isFunction } from 'es-toolkit'
 import { defaultOptions } from './excel.constant'
-import { EXCEL_COLUMN_EXPOSE, EXCEL_COLUMN_METADATA, EXCEL_FILE_METADATA } from './excel.decorator'
+import { EXCEL_COLUMN_METADATA, EXCEL_FILE_METADATA } from './excel.decorator'
 import { MODULE_OPTIONS_TOKEN } from './excel.module-define'
+
+type ClassConstructor<T = any> = new (...args: any[]) => T
+type ColumnDefinition = IExcelColumnOptions & { key: string }
 
 /**
  * 表格服务：基于 documonster 流式读写 xlsx。
  *
  * 列顺序与表头由 DTO 类上的 `@ExcelColumn` 决定，
- * 导出时通过 class-transformer 的 `excel:column:expose` 分组只序列化表格列。
+ * 导出时只输出带该装饰器的字段，并按列配置的 `transform` 转换展示值。
  */
 @Injectable()
 export class ExcelService {
@@ -59,11 +60,7 @@ export class ExcelService {
           obj[key] = Stream.getCellValue(Stream.getRowCell(row, index + 1))
         })
 
-        // instanceToPlain 只返回普通对象，构造出来的实例已由 cls 保证形状
-        result.push(instanceToPlain(Reflect.construct(cls, [obj]), {
-          strategy: 'excludeAll',
-          groups: [EXCEL_COLUMN_EXPOSE],
-        }) as T)
+        result.push(obj as T)
       }
     }
 
@@ -85,7 +82,7 @@ export class ExcelService {
 
   /** 导入表头：与 importFile 的读取顺序一致 */
   getHeaders(cls: ClassConstructor<any>) {
-    return this.getColumns(cls).map(column => column.header ?? column.key)
+    return this.getColumns(cls).map(column => String(column.header ?? column.key))
   }
 
   private async createWorkbook(stream: PassThrough, cls: ClassConstructor<any>, data: any[]) {
@@ -99,7 +96,8 @@ export class ExcelService {
     const columns = this.getColumns(cls)
     const rows = this.getRows(cls, data)
 
-    ws.columns = columns
+    // transform 仅用于行数据转换，不传给 documonster 列定义
+    ws.columns = columns.map(({ transform: _, ...column }) => column)
 
     // 每 1000 行让出一次事件循环，避免大文件写入长时间阻塞
     const BATCH_SIZE = 1000
@@ -125,40 +123,29 @@ export class ExcelService {
     return Reflect.getMetadata(EXCEL_FILE_METADATA, cls)
   }
 
-  private getColumns(cls: ClassConstructor<any>) {
-    const columns: Record<string, any>[] = []
-    const keys = this.getKeys(cls)
-
-    for (const key of keys) {
-      const item = Reflect.getMetadata(
-        EXCEL_COLUMN_METADATA,
-        cls.prototype,
-        key,
-      )
-
-      if (item) {
-        columns.push({ key, ...item })
-      }
-    }
-
-    return columns
+  private getColumns(cls: ClassConstructor<any>): ColumnDefinition[] {
+    return (Reflect.getMetadata(EXCEL_COLUMN_METADATA, cls) as ColumnDefinition[] | undefined) ?? []
   }
 
   private getRows(cls: ClassConstructor<any>, data: any[]) {
-    return data.map(v =>
-      instanceToPlain(Reflect.construct(cls, [v]), {
-        strategy: 'excludeAll',
-        groups: [EXCEL_COLUMN_EXPOSE],
-      }),
-    )
+    const columns = this.getColumns(cls)
+
+    return data.map((row) => {
+      const result: Record<string, any> = {}
+
+      for (const column of columns) {
+        const value = row[column.key]
+        result[column.key] = column.transform
+          ? column.transform(value, row)
+          : value
+      }
+
+      return result
+    })
   }
 
   private getKeys(cls: ClassConstructor<any>) {
-    const instance = instanceToPlain(Reflect.construct(cls, []), {
-      strategy: 'excludeAll',
-      groups: [EXCEL_COLUMN_EXPOSE],
-    })
-    return Object.keys(instance)
+    return this.getColumns(cls).map(column => column.key)
   }
 
   private getStreamableFileOptions(cls: ClassConstructor<any>): StreamableFileOptions {

@@ -1,9 +1,6 @@
 /* eslint-disable perfectionist/sort-imports */
-// 共享 DTO 使用旧版装饰器，需先加载 Reflect metadata
+// 响应 DTO 使用旧版装饰器，需先加载 Reflect metadata
 import 'reflect-metadata'
-// 性能补丁：包裹校验/转换的元数据仓库
-import { patchClassTransformer } from '~shared/patches/class-transformer'
-import { patchClassValidator } from '~shared/patches/class-validator'
 import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import 'vxe-pc-ui/lib/style.css'
@@ -29,11 +26,6 @@ import { useIcons } from './hooks/useIcons'
 import { router } from './router'
 import { store } from './store'
 import { setupTelemetry } from './telemetry'
-
-// 等待补丁就绪后再挂载，确保首个表单校验已命中缓存
-patchClassValidator()
-// eslint-disable-next-line antfu/no-top-level-await
-await patchClassTransformer()
 
 setupTelemetry()
 

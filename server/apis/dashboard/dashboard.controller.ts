@@ -22,7 +22,7 @@ export class DashboardController {
   @ApiOperation({ summary: '查询仪表盘统计概览' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindDashboardSummaryResDto,
+    standardSchema: FindDashboardSummaryResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.DASHBOARD])
   @Get('summary')

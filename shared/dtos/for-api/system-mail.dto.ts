@@ -1,77 +1,47 @@
 /**
  * 邮件日志接口的 DTO：分页查询与测试邮件发送。
  */
-import type { IMailStatusEnum, IMailTypeEnum } from '~shared/enums'
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsDateString, IsEmail, IsOptional, IsString } from 'class-validator'
+import { z } from 'zod'
 import { SysMailLogEntityDto } from '~shared/dtos/for-db'
 import { MailStatusEnumValues, MailTypeEnumValues } from '~shared/enums'
-import { PageReqDto, PageResDto } from '../page.dto'
-import { IsEnumValues } from '../validators'
+import { PageReqDto, pageResSchema } from '../page.dto'
+import { emailSchema, optionalDateStringSchema, optionalEnumValuesSchema, optionalString } from '../validators'
 
 /**
  * 分页查询邮件日志请求
  */
-export class FindSystemMailLogPageReqDto extends PageReqDto {
-  @ApiPropertyOptional({ description: '收件人' })
-  @IsOptional()
-  @IsString()
-  toAddress?: string
+export const FindSystemMailLogPageReqDto = PageReqDto.extend({
+  toAddress: optionalString().describe('收件人'),
+  mailType: optionalEnumValuesSchema(MailTypeEnumValues, '邮件类型枚举值不正确').describe('邮件类型'),
+  status: optionalEnumValuesSchema(MailStatusEnumValues, '发送状态枚举值不正确').describe('发送状态'),
+  beginTime: optionalDateStringSchema('开始时间格式不正确').describe('开始时间'),
+  endTime: optionalDateStringSchema('结束时间格式不正确').describe('结束时间'),
+}).meta({ id: 'FindSystemMailLogPageReqDto' })
 
-  @ApiPropertyOptional({ description: '邮件类型' })
-  @IsOptional()
-  @IsEnumValues(MailTypeEnumValues, { message: '邮件类型枚举值不正确' })
-  mailType?: IMailTypeEnum
+export type FindSystemMailLogPageReqDto = z.infer<typeof FindSystemMailLogPageReqDto>
 
-  @ApiPropertyOptional({ description: '发送状态' })
-  @IsOptional()
-  @IsEnumValues(MailStatusEnumValues, { message: '发送状态枚举值不正确' })
-  status?: IMailStatusEnum
+export const FindSystemMailLogPageResDto = pageResSchema(SysMailLogEntityDto)
+  .meta({ id: 'FindSystemMailLogPageResDto', description: '邮件日志分页响应' })
 
-  @ApiPropertyOptional({ description: '开始时间' })
-  @IsOptional()
-  @IsDateString({}, { message: '开始时间格式不正确' })
-  beginTime?: string
-
-  @ApiPropertyOptional({ description: '结束时间' })
-  @IsOptional()
-  @IsDateString({}, { message: '结束时间格式不正确' })
-  endTime?: string
-}
-
-export class FindSystemMailLogPageResDto extends PageResDto<SysMailLogEntityDto> {
-  @ApiProperty({
-    description: '分页数据',
-    type: () => [SysMailLogEntityDto],
-  })
-  override data: SysMailLogEntityDto[] = []
-}
+export type FindSystemMailLogPageResDto = z.infer<typeof FindSystemMailLogPageResDto>
 
 /**
  * 发送测试邮件请求
  */
-export class SendTestMailReqDto {
-  @ApiProperty({ description: '收件邮箱' })
-  @IsEmail({}, { message: '收件邮箱格式不正确' })
-  to!: string
-}
+export const SendTestMailReqDto = z.object({
+  to: emailSchema('收件邮箱格式不正确').describe('收件邮箱'),
+}).meta({ id: 'SendTestMailReqDto' })
+
+export type SendTestMailReqDto = z.infer<typeof SendTestMailReqDto>
 
 /**
  * 发送测试邮件响应
  */
-export class SendTestMailResDto {
-  @ApiProperty({ description: 'Message-ID' })
-  messageId!: string
+export const SendTestMailResDto = z.object({
+  messageId: z.string().describe('Message-ID'),
+  providerMessageId: z.string().optional().describe('服务商消息 ID'),
+  accepted: z.array(z.string()).describe('已接受的收件人'),
+  attempts: z.number().describe('尝试次数'),
+}).meta({ id: 'SendTestMailResDto', description: '发送测试邮件响应' })
 
-  @ApiPropertyOptional({ description: '服务商消息 ID' })
-  providerMessageId?: string
-
-  @ApiProperty({
-    description: '已接受的收件人',
-    type: [String],
-  })
-  accepted!: string[]
-
-  @ApiProperty({ description: '尝试次数', type: Number })
-  attempts!: number
-}
+export type SendTestMailResDto = z.infer<typeof SendTestMailResDto>

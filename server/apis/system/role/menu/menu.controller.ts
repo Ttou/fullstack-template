@@ -24,7 +24,7 @@ export class SystemRoleMenuController {
   @OperLog({ title: '角色分配菜单', businessType: OperLogBusinessTypeEnum.GRANT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN])
   @Post('assign')
-  async assign(@Body() dto: AssignMenuForRoleReqDto,
+  async assign(@Body({ schema: AssignMenuForRoleReqDto }) dto: AssignMenuForRoleReqDto,
   ) {
     await this.systemRoleMenuService.assign(dto)
   }
@@ -36,7 +36,7 @@ export class SystemRoleMenuController {
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED])
   @Post('assigned')
-  async assigned(@Body() dto: FindAssignedMenuForRoleReqDto,
+  async assigned(@Body({ schema: FindAssignedMenuForRoleReqDto }) dto: FindAssignedMenuForRoleReqDto,
   ) {
     return await this.systemRoleMenuService.assigned(dto)
   }

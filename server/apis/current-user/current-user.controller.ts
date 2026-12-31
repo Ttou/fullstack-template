@@ -26,7 +26,7 @@ export class CurrentUserController {
   @ApiOperation({ summary: '获取当前用户信息' })
   @ApiOkResponse({
     description: '请求成功',
-    type: CurrentUserGetInfoResDto,
+    standardSchema: CurrentUserGetInfoResDto,
   })
   @Get('info')
   async getInfo() {
@@ -36,7 +36,7 @@ export class CurrentUserController {
   @ApiOperation({ summary: '获取当前用户个人信息' })
   @ApiOkResponse({
     description: '请求成功',
-    type: CurrentUserGetProfileResDto,
+    standardSchema: CurrentUserGetProfileResDto,
   })
   @Get('profile')
   async getProfile() {
@@ -46,7 +46,7 @@ export class CurrentUserController {
   @ApiOperation({ summary: '获取当前用户通知公告' })
   @ApiOkResponse({
     description: '请求成功',
-    type: CurrentUserFindNoticesResDto,
+    standardSchema: CurrentUserFindNoticesResDto,
   })
   @Get('notices')
   async findNotices() {
@@ -56,10 +56,10 @@ export class CurrentUserController {
   @ApiOperation({ summary: '分页查询当前用户通知' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindCurrentUserNoticePageResDto,
+    standardSchema: FindCurrentUserNoticePageResDto,
   })
   @Post('notices/findPage')
-  async findNoticePage(@Body() dto: FindCurrentUserNoticePageReqDto,
+  async findNoticePage(@Body({ schema: FindCurrentUserNoticePageReqDto }) dto: FindCurrentUserNoticePageReqDto,
   ) {
     return await this.currentUserService.findNoticePage(dto)
   }
@@ -67,10 +67,10 @@ export class CurrentUserController {
   @ApiOperation({ summary: '标记当前用户通知已读' })
   @ApiOkResponse({
     description: '请求成功',
-    type: ReadCurrentUserNoticesResDto,
+    standardSchema: ReadCurrentUserNoticesResDto,
   })
   @Post('notices/read')
-  async readNotices(@Body() dto: ReadCurrentUserNoticesReqDto,
+  async readNotices(@Body({ schema: ReadCurrentUserNoticesReqDto }) dto: ReadCurrentUserNoticesReqDto,
   ) {
     return await this.currentUserService.readNotices(dto)
   }
@@ -86,7 +86,7 @@ export class CurrentUserController {
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '个人中心', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Post('update-profile')
-  async updateProfile(@Body() data: UpdateCurrentUserProfileReqDto,
+  async updateProfile(@Body({ schema: UpdateCurrentUserProfileReqDto }) data: UpdateCurrentUserProfileReqDto,
   ) {
     return await this.currentUserService.updateProfile(data)
   }
@@ -95,7 +95,7 @@ export class CurrentUserController {
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '个人中心', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Post('update-password')
-  async updatePassword(@Body() data: UpdateCurrentUserPasswordReqDto,
+  async updatePassword(@Body({ schema: UpdateCurrentUserPasswordReqDto }) data: UpdateCurrentUserPasswordReqDto,
   ) {
     return await this.currentUserService.updatePassword(data)
   }
@@ -103,7 +103,7 @@ export class CurrentUserController {
   @ApiOperation({ summary: '校验当前用户密码（锁屏解锁）' })
   @ApiOkResponse({ description: '请求成功' })
   @Post('verify-password')
-  async verifyPassword(@Body() data: VerifyCurrentUserPasswordReqDto,
+  async verifyPassword(@Body({ schema: VerifyCurrentUserPasswordReqDto }) data: VerifyCurrentUserPasswordReqDto,
   ) {
     return await this.currentUserService.verifyPassword(data)
   }

@@ -1,53 +1,37 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { z } from 'zod'
 
 /**
  * 导入失败明细
  *
  * `values` 与导入表头顺序一致，便于前端直接回填为表格并下载。
  */
-export class ImportFailureDto {
-  @ApiProperty({ description: 'Excel 行号' })
-  row!: number
+export const ImportFailureDto = z.object({
+  row: z.number().describe('Excel 行号'),
+  reason: z.string().describe('失败原因'),
+  values: z.array(z.string()).describe('原始行数据（与导入表头顺序一致）'),
+}).meta({ id: 'ImportFailureDto', description: '导入失败明细' })
 
-  @ApiProperty({ description: '失败原因' })
-  reason!: string
-
-  @ApiProperty({
-    description: '原始行数据（与导入表头顺序一致）',
-    type: [String],
-  })
-  values!: string[]
-}
+export type ImportFailureDto = z.infer<typeof ImportFailureDto>
 
 /**
  * 导入任务创建结果
  *
  * 文件解析后返回任务 ID，进度与结果通过 SSE 推送。
  */
-export class ImportTaskStartResDto {
-  @ApiProperty({ description: '导入任务 ID' })
-  taskId!: string
-}
+export const ImportTaskStartResDto = z.object({
+  taskId: z.string().describe('导入任务 ID'),
+}).meta({ id: 'ImportTaskStartResDto', description: '导入任务创建结果' })
+
+export type ImportTaskStartResDto = z.infer<typeof ImportTaskStartResDto>
 
 /**
  * 通用导入结果
  */
-export class ImportResultDto {
-  @ApiProperty({ description: '成功数' })
-  success!: number
+export const ImportResultDto = z.object({
+  success: z.number().describe('成功数'),
+  fail: z.number().describe('失败数'),
+  headers: z.array(z.string()).describe('导入表头'),
+  items: z.array(ImportFailureDto).describe('失败明细'),
+}).meta({ id: 'ImportResultDto', description: '通用导入结果' })
 
-  @ApiProperty({ description: '失败数' })
-  fail!: number
-
-  @ApiProperty({
-    description: '导入表头',
-    type: [String],
-  })
-  headers!: string[]
-
-  @ApiProperty({
-    description: '失败明细',
-    type: [ImportFailureDto],
-  })
-  items!: ImportFailureDto[]
-}
+export type ImportResultDto = z.infer<typeof ImportResultDto>

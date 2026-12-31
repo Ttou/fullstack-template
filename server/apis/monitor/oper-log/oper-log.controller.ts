@@ -26,11 +26,11 @@ export class MonitorOperLogController {
   @ApiOperation({ summary: '分页查询操作日志' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindMonitorOperLogPageResDto,
+    standardSchema: FindMonitorOperLogPageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindMonitorOperLogPageReqDto,
+  async findPage(@Body({ schema: FindMonitorOperLogPageReqDto }) dto: FindMonitorOperLogPageReqDto,
   ) {
     return this.monitorOperLogService.findPage(dto)
   }
@@ -38,11 +38,11 @@ export class MonitorOperLogController {
   @ApiOperation({ summary: '查询操作日志详情' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindMonitorOperLogDetailResDto,
+    standardSchema: FindMonitorOperLogDetailResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE])
   @Post('findOne')
-  async findOne(@Body() dto: FindMonitorOperLogDetailReqDto,
+  async findOne(@Body({ schema: FindMonitorOperLogDetailReqDto }) dto: FindMonitorOperLogDetailReqDto,
   ) {
     return this.monitorOperLogService.findOne(dto)
   }
@@ -52,7 +52,7 @@ export class MonitorOperLogController {
   @OperLog({ title: '操作日志', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.monitorOperLogService.remove(dto)
   }
@@ -78,7 +78,7 @@ export class MonitorOperLogController {
   @OperLog({ title: '操作日志', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_OPER_LOG_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindMonitorOperLogPageReqDto,
+  async export(@Body({ schema: FindMonitorOperLogPageReqDto }) dto: FindMonitorOperLogPageReqDto,
   ) {
     const data = await this.monitorOperLogService.findList(dto)
     return this.excelService.exportFile(exportMonitorOperLogExcel(), data)

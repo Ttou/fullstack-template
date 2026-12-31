@@ -2,7 +2,7 @@ import { MySqlDriver } from '@mikro-orm/mysql'
 import { MikroOrmModule } from '@mikro-orm/nestjs'
 import { AuthenticationGuard, AuthenticationModule } from '@nestjs/authentication'
 import { AuthorizationGuard, AuthorizationModule } from '@nestjs/authorization'
-import { BadRequestException, Module, ValidationPipe } from '@nestjs/common'
+import { BadRequestException, Module, StandardSchemaValidationPipe } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
 import { StorageModule } from '@nestjs/storage'
 import { ThrottlerModule } from '@nestjs/throttler'
@@ -139,20 +139,10 @@ import { telemetryConfig } from './telemetry/telemetry.config'
     },
     {
       provide: APP_PIPE,
-      // 全局校验：class-transformer 负责类型转换，class-validator 负责字段校验
-      useFactory: () => new ValidationPipe({
+      // 全局校验：路由参数绑定 zod schema 后由标准 schema 管道校验并返回转换结果
+      useFactory: () => new StandardSchemaValidationPipe({
         transform: true,
-        whitelist: true,
-        exceptionFactory: (errors) => {
-          // 同一字段可能同时触发多条校验（空值时 isNotEmpty / isString / maxLength 都会失败），
-          // 约束的注册顺序随装饰器书写顺序变化，直接取第一条会出现「不能为空」被长度提示覆盖的情况。
-          // 这里优先取「非空」提示，其余字段仍沿用第一条。
-          const constraints = Object.entries(errors[0]?.constraints ?? {})
-          const message = constraints.find(([key]) => key === 'isNotEmpty')?.[1]
-            ?? constraints[0]?.[1]
-
-          return new BadRequestException(message ?? '请求参数格式不正确')
-        },
+        exceptionFactory: issues => new BadRequestException(issues[0]?.message ?? '请求参数格式不正确'),
       }),
     },
     {

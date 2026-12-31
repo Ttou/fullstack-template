@@ -2,7 +2,6 @@
  * 操作日志 Excel 导出表定义。
  */
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
-import { Transform } from 'class-transformer'
 import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 
@@ -16,8 +15,10 @@ export class ExportMonitorOperLogSerDto {
   @ExcelColumn({ header: '操作模块' })
   title: string
 
-  @ExcelColumn({ header: '业务类型' })
-  @Transform(({ value }) => OperLogBusinessTypeEnum.label(value))
+  @ExcelColumn({
+    header: '业务类型',
+    transform: value => OperLogBusinessTypeEnum.label(value),
+  })
   businessType: IOperLogBusinessTypeEnum
 
   @ExcelColumn({ header: '操作方法' })

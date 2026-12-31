@@ -1,59 +1,40 @@
 /**
  * 操作日志接口的 DTO：分页查询与详情查询。
  */
-import type { IOperLogBusinessTypeEnum } from '~shared/enums'
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsDateString, IsOptional, IsString, IsUUID } from 'class-validator'
+import { z } from 'zod'
 import { SysOperLogEntityDto } from '~shared/dtos/for-db'
-import { OperLogBusinessTypeEnumMap, OperLogBusinessTypeEnumValues } from '~shared/enums'
-import { PageReqDto, PageResDto } from '../page.dto'
-import { IsEnumValues } from '../validators'
+import { OperLogBusinessTypeEnumValues } from '~shared/enums'
+import { PageReqDto, pageResSchema } from '../page.dto'
+import { optionalDateStringSchema, optionalEnumValuesSchema, optionalString, uuid7Schema } from '../validators'
 
 /**
  * 分页查询操作日志请求
  */
-export class FindMonitorOperLogPageReqDto extends PageReqDto {
-  @ApiPropertyOptional({ description: '操作模块' })
-  @IsOptional()
-  @IsString()
-  title?: string
+export const FindMonitorOperLogPageReqDto = PageReqDto.extend({
+  title: optionalString().describe('操作模块'),
+  operName: optionalString().describe('操作人'),
+  businessType: optionalEnumValuesSchema(OperLogBusinessTypeEnumValues, '业务类型不正确').describe('业务类型'),
+  beginTime: optionalDateStringSchema('开始时间格式不正确').describe('开始时间'),
+  endTime: optionalDateStringSchema('结束时间格式不正确').describe('结束时间'),
+}).meta({ id: 'FindMonitorOperLogPageReqDto' })
 
-  @ApiPropertyOptional({ description: '操作人' })
-  @IsOptional()
-  @IsString()
-  operName?: string
+export type FindMonitorOperLogPageReqDto = z.infer<typeof FindMonitorOperLogPageReqDto>
 
-  @ApiPropertyOptional({ description: '业务类型', enum: OperLogBusinessTypeEnumMap })
-  @IsOptional()
-  @IsEnumValues(OperLogBusinessTypeEnumValues, { message: '业务类型不正确' })
-  businessType?: IOperLogBusinessTypeEnum
+export const FindMonitorOperLogPageResDto = pageResSchema(SysOperLogEntityDto)
+  .meta({ id: 'FindMonitorOperLogPageResDto', description: '操作日志分页响应' })
 
-  @ApiPropertyOptional({ description: '开始时间' })
-  @IsOptional()
-  @IsDateString({}, { message: '开始时间格式不正确' })
-  beginTime?: string
-
-  @ApiPropertyOptional({ description: '结束时间' })
-  @IsOptional()
-  @IsDateString({}, { message: '结束时间格式不正确' })
-  endTime?: string
-}
-
-export class FindMonitorOperLogPageResDto extends PageResDto<SysOperLogEntityDto> {
-  @ApiProperty({
-    description: '分页数据',
-    type: () => [SysOperLogEntityDto],
-  })
-  override data: SysOperLogEntityDto[] = []
-}
+export type FindMonitorOperLogPageResDto = z.infer<typeof FindMonitorOperLogPageResDto>
 
 /**
  * 查询操作日志详情请求
  */
-export class FindMonitorOperLogDetailReqDto {
-  @ApiProperty({ description: '日志ID' })
-  @IsUUID('7', { message: '日志ID格式不正确' })
-  id!: string
-}
+export const FindMonitorOperLogDetailReqDto = z.object({
+  id: uuid7Schema('日志ID格式不正确').describe('日志ID'),
+}).meta({ id: 'FindMonitorOperLogDetailReqDto' })
 
-export class FindMonitorOperLogDetailResDto extends SysOperLogEntityDto {}
+export type FindMonitorOperLogDetailReqDto = z.infer<typeof FindMonitorOperLogDetailReqDto>
+
+export const FindMonitorOperLogDetailResDto = SysOperLogEntityDto.extend({})
+  .meta({ id: 'FindMonitorOperLogDetailResDto', description: '操作日志详情响应' })
+
+export type FindMonitorOperLogDetailResDto = z.infer<typeof FindMonitorOperLogDetailResDto>

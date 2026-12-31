@@ -25,8 +25,12 @@ export interface IExcelFileOptions {
 
 /**
  * 表格列配置
+ *
+ * transform 在导出时把单元格原始值转换为展示值（如枚举值转标签）。
  */
-export type IExcelColumnOptions = ColumnDefn
+export type IExcelColumnOptions = ColumnDefn & {
+  transform?: (value: any, row: any) => unknown
+}
 
 export interface ExcelModuleOptions {
   /**

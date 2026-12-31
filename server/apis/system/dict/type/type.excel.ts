@@ -1,5 +1,4 @@
 import type { IYesOrNoEnum } from '~shared/enums'
-import { Transform } from 'class-transformer'
 import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -48,8 +47,10 @@ export class ExportSystemDictTypeSerDto {
   @ExcelColumn({ header: '字典类型' })
   dictType: string
 
-  @ExcelColumn({ header: '可用状态' })
-  @Transform(({ value }) => YesOrNoEnum.label(value))
+  @ExcelColumn({
+    header: '可用状态',
+    transform: value => YesOrNoEnum.label(value),
+  })
   isAvailable: IYesOrNoEnum
 
   @ExcelColumn({ header: '备注' })

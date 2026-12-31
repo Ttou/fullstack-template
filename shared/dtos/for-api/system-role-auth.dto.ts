@@ -1,64 +1,51 @@
 /**
  * 角色授权用户的 DTO：已分配 / 未分配用户分页，以及批量分配与取消分配。
  */
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { ArrayNotEmpty, IsArray, IsOptional, IsString, IsUUID } from 'class-validator'
+import { z } from 'zod'
 import { SysRoleEntityExcludeRelationDto, SysUserEntityNoPasswordDto } from '~shared/dtos/for-db'
-import { PageReqDto, PageResDto } from '../page.dto'
+import { PageReqDto, pageResSchema } from '../page.dto'
+import { optionalString, uuid7ArraySchema, uuid7Schema } from '../validators'
 
-export class FindAllocatedUserPageForRoleReqDto extends PageReqDto {
-  @ApiProperty({ description: '角色ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
+export const FindAllocatedUserPageForRoleReqDto = PageReqDto.extend({
+  id: uuid7Schema('ID格式不正确').describe('角色ID'),
+  userName: optionalString().describe('用户名'),
+  nickName: optionalString().describe('昵称'),
+}).meta({ id: 'FindAllocatedUserPageForRoleReqDto' })
 
-  @ApiPropertyOptional({ description: '用户名' })
-  @IsOptional()
-  @IsString()
-  userName?: string
+export type FindAllocatedUserPageForRoleReqDto = z.infer<typeof FindAllocatedUserPageForRoleReqDto>
 
-  @ApiPropertyOptional({ description: '昵称' })
-  @IsOptional()
-  @IsString()
-  nickName?: string
-}
+export const FindUnallocatedUserPageForRoleReqDto = FindAllocatedUserPageForRoleReqDto.extend({})
+  .meta({ id: 'FindUnallocatedUserPageForRoleReqDto' })
 
-export class FindUnallocatedUserPageForRoleReqDto extends FindAllocatedUserPageForRoleReqDto {}
+export type FindUnallocatedUserPageForRoleReqDto = z.infer<typeof FindUnallocatedUserPageForRoleReqDto>
 
-export class AllocateUserForRoleReqDto {
-  @ApiProperty({ description: '角色ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
+export const AllocateUserForRoleReqDto = z.object({
+  id: uuid7Schema('ID格式不正确').describe('角色ID'),
+  ids: uuid7ArraySchema('ID格式不正确', 'ID数组不能为空').describe('用户ID数组'),
+}).meta({ id: 'AllocateUserForRoleReqDto' })
 
-  @ApiProperty({
-    description: '用户ID数组',
-    type: 'array',
-    items: { type: 'string' },
-  })
-  @IsArray()
-  @ArrayNotEmpty({ message: 'ID数组不能为空' })
-  @IsUUID('7', { each: true, message: 'ID格式不正确' })
-  ids!: string[]
-}
+export type AllocateUserForRoleReqDto = z.infer<typeof AllocateUserForRoleReqDto>
 
-export class UnallocateUserForRoleReqDto extends AllocateUserForRoleReqDto {}
+export const UnallocateUserForRoleReqDto = AllocateUserForRoleReqDto.extend({})
+  .meta({ id: 'UnallocateUserForRoleReqDto' })
+
+export type UnallocateUserForRoleReqDto = z.infer<typeof UnallocateUserForRoleReqDto>
 
 /**
  * 带角色的用户分页项
  */
-export class SysUserEntityWithRolesDto extends SysUserEntityNoPasswordDto {
-  @ApiProperty({
-    description: '角色列表',
-    type: () => [SysRoleEntityExcludeRelationDto],
-  })
-  roles!: SysRoleEntityExcludeRelationDto[]
-}
+export const SysUserEntityWithRolesDto = SysUserEntityNoPasswordDto.extend({
+  roles: z.array(SysRoleEntityExcludeRelationDto).describe('角色列表'),
+}).meta({ id: 'SysUserEntityWithRolesDto', description: '带角色的用户分页项' })
 
-export class FindAllocatedUserPageForRoleResDto extends PageResDto<SysUserEntityWithRolesDto> {
-  @ApiProperty({
-    description: '分页数据',
-    type: () => [SysUserEntityWithRolesDto],
-  })
-  override data: SysUserEntityWithRolesDto[] = []
-}
+export type SysUserEntityWithRolesDto = z.infer<typeof SysUserEntityWithRolesDto>
 
-export class FindUnallocatedUserPageForRoleResDto extends FindAllocatedUserPageForRoleResDto {}
+export const FindAllocatedUserPageForRoleResDto = pageResSchema(SysUserEntityWithRolesDto)
+  .meta({ id: 'FindAllocatedUserPageForRoleResDto', description: '已分配用户分页响应' })
+
+export type FindAllocatedUserPageForRoleResDto = z.infer<typeof FindAllocatedUserPageForRoleResDto>
+
+export const FindUnallocatedUserPageForRoleResDto = FindAllocatedUserPageForRoleResDto.extend({})
+  .meta({ id: 'FindUnallocatedUserPageForRoleResDto', description: '未分配用户分页响应' })
+
+export type FindUnallocatedUserPageForRoleResDto = z.infer<typeof FindUnallocatedUserPageForRoleResDto>

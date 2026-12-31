@@ -36,18 +36,18 @@ export class SystemPostController {
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemPostReqDto) {
+  async create(@Body({ schema: CreateSystemPostReqDto }) dto: CreateSystemPostReqDto) {
     return await this.systemPostService.create(dto)
   }
 
   @ApiOperation({ summary: '查询岗位分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindSystemPostPageResDto,
+    standardSchema: FindSystemPostPageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindSystemPostPageReqDto) {
+  async findPage(@Body({ schema: FindSystemPostPageReqDto }) dto: FindSystemPostPageReqDto) {
     return await this.systemPostService.findPage(dto)
   }
 
@@ -56,7 +56,7 @@ export class SystemPostController {
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto) {
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto) {
     return await this.systemPostService.remove(dto)
   }
 
@@ -65,7 +65,7 @@ export class SystemPostController {
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemPostReqDto) {
+  async update(@Body({ schema: UpdateSystemPostReqDto }) dto: UpdateSystemPostReqDto) {
     return await this.systemPostService.update(dto)
   }
 
@@ -81,7 +81,7 @@ export class SystemPostController {
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindSystemPostPageReqDto) {
+  async export(@Body({ schema: FindSystemPostPageReqDto }) dto: FindSystemPostPageReqDto) {
     const { data } = await this.systemPostService.findPage(dto)
     return this.excelService.exportFile(exportSystemPostExcel(), data)
   }
@@ -116,7 +116,7 @@ export class SystemPostController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    type: ImportTaskStartResDto,
+    standardSchema: ImportTaskStartResDto,
   })
   @UseInterceptors(s3FileInterceptor('file', {
     defParamCharset: 'utf8',

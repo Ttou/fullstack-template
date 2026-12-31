@@ -1,40 +1,24 @@
 /**
  * 登录日志接口的 DTO：分页查询请求与响应。
  */
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsDateString, IsOptional, IsString } from 'class-validator'
+import type { z } from 'zod'
 import { SysLoginLogEntityDto } from '~shared/dtos/for-db'
-import { PageReqDto, PageResDto } from '../page.dto'
+import { PageReqDto, pageResSchema } from '../page.dto'
+import { optionalDateStringSchema, optionalString } from '../validators'
 
 /**
  * 分页查询登录日志请求
  */
-export class FindMonitorLoginLogPageReqDto extends PageReqDto {
-  @ApiPropertyOptional({ description: '用户名' })
-  @IsOptional()
-  @IsString()
-  userName?: string
+export const FindMonitorLoginLogPageReqDto = PageReqDto.extend({
+  userName: optionalString().describe('用户名'),
+  nickName: optionalString().describe('昵称'),
+  beginTime: optionalDateStringSchema('开始时间格式不正确').describe('开始时间'),
+  endTime: optionalDateStringSchema('结束时间格式不正确').describe('结束时间'),
+}).meta({ id: 'FindMonitorLoginLogPageReqDto' })
 
-  @ApiPropertyOptional({ description: '昵称' })
-  @IsOptional()
-  @IsString()
-  nickName?: string
+export type FindMonitorLoginLogPageReqDto = z.infer<typeof FindMonitorLoginLogPageReqDto>
 
-  @ApiPropertyOptional({ description: '开始时间' })
-  @IsOptional()
-  @IsDateString({}, { message: '开始时间格式不正确' })
-  beginTime?: string
+export const FindMonitorLoginLogPageResDto = pageResSchema(SysLoginLogEntityDto)
+  .meta({ id: 'FindMonitorLoginLogPageResDto', description: '登录日志分页响应' })
 
-  @ApiPropertyOptional({ description: '结束时间' })
-  @IsOptional()
-  @IsDateString({}, { message: '结束时间格式不正确' })
-  endTime?: string
-}
-
-export class FindMonitorLoginLogPageResDto extends PageResDto<SysLoginLogEntityDto> {
-  @ApiProperty({
-    description: '分页数据',
-    type: () => [SysLoginLogEntityDto],
-  })
-  override data: SysLoginLogEntityDto[] = []
-}
+export type FindMonitorLoginLogPageResDto = z.infer<typeof FindMonitorLoginLogPageResDto>

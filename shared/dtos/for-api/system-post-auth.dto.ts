@@ -1,64 +1,51 @@
 /**
  * 岗位授权用户的 DTO：已分配 / 未分配用户分页，以及批量分配与取消分配。
  */
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { ArrayNotEmpty, IsArray, IsOptional, IsString, IsUUID } from 'class-validator'
+import { z } from 'zod'
 import { SysPostEntityExcludeRelationDto, SysUserEntityNoPasswordDto } from '~shared/dtos/for-db'
-import { PageReqDto, PageResDto } from '../page.dto'
+import { PageReqDto, pageResSchema } from '../page.dto'
+import { optionalString, uuid7ArraySchema, uuid7Schema } from '../validators'
 
-export class FindAllocatedUserPageForPostReqDto extends PageReqDto {
-  @ApiProperty({ description: '岗位ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
+export const FindAllocatedUserPageForPostReqDto = PageReqDto.extend({
+  id: uuid7Schema('ID格式不正确').describe('岗位ID'),
+  userName: optionalString().describe('用户名'),
+  nickName: optionalString().describe('昵称'),
+}).meta({ id: 'FindAllocatedUserPageForPostReqDto' })
 
-  @ApiPropertyOptional({ description: '用户名' })
-  @IsOptional()
-  @IsString()
-  userName?: string
+export type FindAllocatedUserPageForPostReqDto = z.infer<typeof FindAllocatedUserPageForPostReqDto>
 
-  @ApiPropertyOptional({ description: '昵称' })
-  @IsOptional()
-  @IsString()
-  nickName?: string
-}
+export const FindUnallocatedUserPageForPostReqDto = FindAllocatedUserPageForPostReqDto.extend({})
+  .meta({ id: 'FindUnallocatedUserPageForPostReqDto' })
 
-export class FindUnallocatedUserPageForPostReqDto extends FindAllocatedUserPageForPostReqDto {}
+export type FindUnallocatedUserPageForPostReqDto = z.infer<typeof FindUnallocatedUserPageForPostReqDto>
 
-export class AllocateUserForPostReqDto {
-  @ApiProperty({ description: '岗位ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
+export const AllocateUserForPostReqDto = z.object({
+  id: uuid7Schema('ID格式不正确').describe('岗位ID'),
+  ids: uuid7ArraySchema('ID格式不正确', 'ID数组不能为空').describe('用户ID数组'),
+}).meta({ id: 'AllocateUserForPostReqDto' })
 
-  @ApiProperty({
-    description: '用户ID数组',
-    type: 'array',
-    items: { type: 'string' },
-  })
-  @IsArray()
-  @ArrayNotEmpty({ message: 'ID数组不能为空' })
-  @IsUUID('7', { each: true, message: 'ID格式不正确' })
-  ids!: string[]
-}
+export type AllocateUserForPostReqDto = z.infer<typeof AllocateUserForPostReqDto>
 
-export class UnallocateUserForPostReqDto extends AllocateUserForPostReqDto {}
+export const UnallocateUserForPostReqDto = AllocateUserForPostReqDto.extend({})
+  .meta({ id: 'UnallocateUserForPostReqDto' })
+
+export type UnallocateUserForPostReqDto = z.infer<typeof UnallocateUserForPostReqDto>
 
 /**
  * 带岗位的用户分页项
  */
-export class SysUserEntityWithPostsDto extends SysUserEntityNoPasswordDto {
-  @ApiProperty({
-    description: '岗位列表',
-    type: () => [SysPostEntityExcludeRelationDto],
-  })
-  posts!: SysPostEntityExcludeRelationDto[]
-}
+export const SysUserEntityWithPostsDto = SysUserEntityNoPasswordDto.extend({
+  posts: z.array(SysPostEntityExcludeRelationDto).describe('岗位列表'),
+}).meta({ id: 'SysUserEntityWithPostsDto', description: '带岗位的用户分页项' })
 
-export class FindAllocatedUserPageForPostResDto extends PageResDto<SysUserEntityWithPostsDto> {
-  @ApiProperty({
-    description: '分页数据',
-    type: () => [SysUserEntityWithPostsDto],
-  })
-  override data: SysUserEntityWithPostsDto[] = []
-}
+export type SysUserEntityWithPostsDto = z.infer<typeof SysUserEntityWithPostsDto>
 
-export class FindUnallocatedUserPageForPostResDto extends FindAllocatedUserPageForPostResDto {}
+export const FindAllocatedUserPageForPostResDto = pageResSchema(SysUserEntityWithPostsDto)
+  .meta({ id: 'FindAllocatedUserPageForPostResDto', description: '已分配用户分页响应' })
+
+export type FindAllocatedUserPageForPostResDto = z.infer<typeof FindAllocatedUserPageForPostResDto>
+
+export const FindUnallocatedUserPageForPostResDto = FindAllocatedUserPageForPostResDto.extend({})
+  .meta({ id: 'FindUnallocatedUserPageForPostResDto', description: '未分配用户分页响应' })
+
+export type FindUnallocatedUserPageForPostResDto = z.infer<typeof FindUnallocatedUserPageForPostResDto>

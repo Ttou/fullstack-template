@@ -1,36 +1,31 @@
-import { ApiProperty } from '@nestjs/swagger'
-import { Type } from 'class-transformer'
-import { IsInt, Min } from 'class-validator'
+import { z } from 'zod'
 
 /**
  * 分页请求传输对象
  */
-export class PageReqDto {
-  @ApiProperty({ description: '页码', default: 1 })
-  @Type(() => Number)
-  @IsInt({ message: '页码必须是正整数' })
-  @Min(1, { message: '页码必须是正整数' })
-  page!: number
+export const PageReqDto = z.object({
+  page: z.coerce.number({ error: '页码必须是正整数' })
+    .int('页码必须是正整数')
+    .min(1, '页码必须是正整数')
+    .default(1)
+    .describe('页码'),
+  pageSize: z.coerce.number({ error: '页长必须是正整数' })
+    .int('页长必须是正整数')
+    .min(1, '页长必须是正整数')
+    .default(20)
+    .describe('页长'),
+}).meta({ id: 'PageReqDto' })
 
-  @ApiProperty({ description: '页长', default: 20 })
-  @Type(() => Number)
-  @IsInt({ message: '页长必须是正整数' })
-  @Min(1, { message: '页长必须是正整数' })
-  pageSize!: number
-}
+export type PageReqDto = z.infer<typeof PageReqDto>
 
 /**
- * 分页响应传输对象
+ * 分页响应 schema 构造器
  */
-export class PageResDto<T = unknown> {
-  @ApiProperty({ description: '页码' })
-  page!: number
-
-  @ApiProperty({ description: '页长' })
-  pageSize!: number
-
-  @ApiProperty({ description: '总数' })
-  total!: number
-
-  data!: T[]
+export function pageResSchema<T extends z.ZodTypeAny>(itemSchema: T) {
+  return z.object({
+    page: z.number().describe('页码'),
+    pageSize: z.number().describe('页长'),
+    total: z.number().describe('总数'),
+    data: z.array(itemSchema).describe('分页数据'),
+  })
 }

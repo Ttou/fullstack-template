@@ -4,7 +4,7 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
 
     "emitDecoratorMetadata": true,
-    /* DTO 与后端共用 class-validator / class-transformer 的旧版装饰器 */
+    /* 响应 DTO 等沿用旧版装饰器语法 */
     "experimentalDecorators": true,
     "paths": {
       "~web/*": ["./web/*"],

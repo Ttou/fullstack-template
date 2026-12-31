@@ -1,6 +1,5 @@
 import type { IExcelColumnOptions, IExcelFileOptions } from './excel.interface'
 import { applyDecorators } from '@nestjs/common'
-import { Expose } from 'class-transformer'
 import 'reflect-metadata'
 
 /**
@@ -23,21 +22,20 @@ export function ExcelFile(options?: IExcelFileOptions) {
 export const EXCEL_COLUMN_METADATA = 'excel:column'
 
 /**
- * 表格列序列化群组名
- */
-export const EXCEL_COLUMN_EXPOSE = 'excel:column:expose'
-
-/**
- * 声明 Excel 列配置（表头、列宽、样式等）
+ * 声明 Excel 列配置（表头、列宽、样式与导出值转换等）
  *
- * 同时把字段加入 `excel:column:expose` 序列化分组，
- * 导出时只输出带该装饰器的字段，且顺序与类字段声明顺序一致。
+ * 装饰器执行时按字段声明顺序把列定义收集到类元数据，
+ * 导出时只输出带该装饰器的字段并保持声明顺序。
  */
-export function ExcelColumn(options?: IExcelColumnOptions) {
-  return applyDecorators(
-    Reflect.metadata(EXCEL_COLUMN_METADATA, options),
-    Expose({
-      groups: [EXCEL_COLUMN_EXPOSE],
-    }),
-  )
+export function ExcelColumn(options?: IExcelColumnOptions): PropertyDecorator {
+  return (target, propertyKey) => {
+    const cls = target.constructor
+    const columns = (Reflect.getOwnMetadata(EXCEL_COLUMN_METADATA, cls) ?? []) as Array<IExcelColumnOptions & { key: string }>
+
+    columns.push({
+      ...options,
+      key: String(propertyKey),
+    })
+    Reflect.defineMetadata(EXCEL_COLUMN_METADATA, columns, cls)
+  }
 }

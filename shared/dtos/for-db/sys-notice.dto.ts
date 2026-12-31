@@ -1,29 +1,20 @@
 import type { SysNoticeEntity } from '~db/entities/sys-notice.entity'
-import type { INoticeStatusEnum, INoticeTypeEnum, IYesOrNoEnum } from '~shared/enums'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
-import { YesOrNoEnumMap } from '~shared/enums'
+import { z } from 'zod'
+import { NoticeStatusEnumValues, NoticeTypeEnumValues, YesOrNoEnumValues } from '~shared/enums'
+import { enumSchema } from '../validators'
 import { BaseEntityDto } from './base.dto'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 系统通知公告
  */
-export class SysNoticeEntityDto extends BaseEntityDto implements EntityDtoInstance<SysNoticeEntity> {
-  @ApiProperty({ description: '公告标题' })
-  noticeTitle!: string
+export const SysNoticeEntityDto = defineEntityDtoSchema<SysNoticeEntity>()(BaseEntityDto.extend({
+  noticeTitle: z.string().describe('公告标题'),
+  noticeType: enumSchema(NoticeTypeEnumValues).describe('公告类型'),
+  noticeContent: z.string().describe('公告内容'),
+  status: enumSchema(NoticeStatusEnumValues).describe('状态'),
+  isDelete: enumSchema(YesOrNoEnumValues).describe('是否删除'),
+  remark: z.string().nullable().describe('备注'),
+}), { id: 'SysNoticeEntityDto', description: '系统通知公告' })
 
-  @ApiProperty({ description: '公告类型' })
-  noticeType!: INoticeTypeEnum
-
-  @ApiProperty({ description: '公告内容' })
-  noticeContent!: string
-
-  @ApiProperty({ description: '状态' })
-  status!: INoticeStatusEnum
-
-  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
-  isDelete!: IYesOrNoEnum
-
-  @ApiProperty({ description: '备注', type: String, nullable: true })
-  remark!: string | null
-}
+export type SysNoticeEntityDto = z.infer<typeof SysNoticeEntityDto>

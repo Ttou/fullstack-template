@@ -1,32 +1,21 @@
 import type { SysDeptEntity } from '~db/entities/sys-dept.entity'
-import type { IYesOrNoEnum } from '~shared/enums'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
-import { YesOrNoEnumMap } from '~shared/enums'
+import { z } from 'zod'
+import { YesOrNoEnumValues } from '~shared/enums'
+import { enumSchema } from '../validators'
 import { BaseEntityDto } from './base.dto'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 系统部门（不含关联）
  */
-export class SysDeptEntityExcludeRelationDto extends BaseEntityDto implements EntityDtoInstance<SysDeptEntity> {
-  @ApiProperty({ description: '父部门ID', type: String, nullable: true })
-  parentId!: string | null
+export const SysDeptEntityExcludeRelationDto = defineEntityDtoSchema<SysDeptEntity>()(BaseEntityDto.extend({
+  parentId: z.string().nullable().describe('父部门ID'),
+  deptKey: z.string().describe('部门键值'),
+  deptName: z.string().describe('部门名称'),
+  leaderUserId: z.string().nullable().describe('部门负责人用户 ID'),
+  isAvailable: enumSchema(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumSchema(YesOrNoEnumValues).describe('是否删除'),
+  remark: z.string().nullable().describe('备注'),
+}), { id: 'SysDeptEntityExcludeRelationDto', description: '系统部门（不含关联）' })
 
-  @ApiProperty({ description: '部门键值' })
-  deptKey!: string
-
-  @ApiProperty({ description: '部门名称' })
-  deptName!: string
-
-  @ApiProperty({ description: '部门负责人用户 ID', type: String, nullable: true })
-  leaderUserId!: string | null
-
-  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
-  isAvailable!: IYesOrNoEnum
-
-  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
-  isDelete!: IYesOrNoEnum
-
-  @ApiProperty({ description: '备注', type: String, nullable: true })
-  remark!: string | null
-}
+export type SysDeptEntityExcludeRelationDto = z.infer<typeof SysDeptEntityExcludeRelationDto>

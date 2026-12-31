@@ -1,69 +1,40 @@
 /**
  * 系统部门接口的 DTO：列表查询、增删改与导入结果。
  */
-import type { IYesOrNoEnum } from '~shared/enums'
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
-import { YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
-import { IsEnumValues } from '../validators'
+import { z } from 'zod'
+import { YesOrNoEnumValues } from '~shared/enums'
+import { optionalEnumValuesSchema, optionalString, requiredString, uuid7Schema } from '../validators'
 import { ImportResultDto } from './import-result.dto'
 
-export class FindSystemDeptListReqDto {
-  @ApiPropertyOptional({ description: '部门名称' })
-  @IsOptional()
-  @IsString()
-  deptName?: string
+export const FindSystemDeptListReqDto = z.object({
+  deptName: optionalString().describe('部门名称'),
+  deptKey: optionalString().describe('部门标识'),
+  isAvailable: optionalEnumValuesSchema(YesOrNoEnumValues, '可用状态枚举值不正确').describe('可用状态'),
+}).meta({ id: 'FindSystemDeptListReqDto' })
 
-  @ApiPropertyOptional({ description: '部门标识' })
-  @IsOptional()
-  @IsString()
-  deptKey?: string
+export type FindSystemDeptListReqDto = z.infer<typeof FindSystemDeptListReqDto>
 
-  @ApiPropertyOptional({ description: '可用状态', enum: YesOrNoEnumMap })
-  @IsOptional()
-  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
-  isAvailable?: IYesOrNoEnum
-}
+export const CreateSystemDeptReqDto = z.object({
+  parentId: uuid7Schema('父部门ID格式不正确').optional().describe('父部门ID'),
+  deptName: requiredString('部门名称不能为空').describe('部门名称'),
+  deptKey: requiredString('部门标识不能为空').describe('部门标识'),
+  leaderUserId: uuid7Schema('部门负责人 ID 格式不正确').optional().describe('部门负责人用户 ID'),
+  isAvailable: optionalEnumValuesSchema(YesOrNoEnumValues, '可用状态枚举值不正确').describe('可用状态'),
+  remark: optionalString().describe('备注'),
+}).meta({ id: 'CreateSystemDeptReqDto' })
 
-export class CreateSystemDeptReqDto {
-  @ApiPropertyOptional({ description: '父部门ID' })
-  @IsOptional()
-  @IsUUID('7', { message: '父部门ID格式不正确' })
-  parentId?: string
+export type CreateSystemDeptReqDto = z.infer<typeof CreateSystemDeptReqDto>
 
-  @ApiProperty({ description: '部门名称' })
-  @IsString()
-  @IsNotEmpty({ message: '部门名称不能为空' })
-  deptName!: string
+export const UpdateSystemDeptReqDto = CreateSystemDeptReqDto.extend({
+  id: uuid7Schema('ID格式不正确').describe('ID'),
+}).meta({ id: 'UpdateSystemDeptReqDto' })
 
-  @ApiProperty({ description: '部门标识' })
-  @IsString()
-  @IsNotEmpty({ message: '部门标识不能为空' })
-  deptKey!: string
-
-  @ApiPropertyOptional({ description: '部门负责人用户 ID' })
-  @IsOptional()
-  @IsUUID('7', { message: '部门负责人 ID 格式不正确' })
-  leaderUserId?: string
-
-  @ApiPropertyOptional({ description: '可用状态', enum: YesOrNoEnumMap })
-  @IsOptional()
-  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
-  isAvailable?: IYesOrNoEnum
-
-  @ApiPropertyOptional({ description: '备注' })
-  @IsOptional()
-  @IsString()
-  remark?: string
-}
-
-export class UpdateSystemDeptReqDto extends CreateSystemDeptReqDto {
-  @ApiProperty({ description: 'ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
-}
+export type UpdateSystemDeptReqDto = z.infer<typeof UpdateSystemDeptReqDto>
 
 /**
  * 导入系统部门响应传输对象
  */
-export class ImportSystemDeptResDto extends ImportResultDto {}
+export const ImportSystemDeptResDto = ImportResultDto.extend({})
+  .meta({ id: 'ImportSystemDeptResDto', description: '导入系统部门响应' })
+
+export type ImportSystemDeptResDto = z.infer<typeof ImportSystemDeptResDto>

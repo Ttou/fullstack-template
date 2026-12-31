@@ -23,11 +23,11 @@ export class MonitorJobController {
   @ApiOperation({ summary: '分页查询定时任务' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindMonitorJobPageResDto,
+    standardSchema: FindMonitorJobPageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindMonitorJobPageReqDto,
+  async findPage(@Body({ schema: FindMonitorJobPageReqDto }) dto: FindMonitorJobPageReqDto,
   ) {
     return await this.monitorJobService.findPage(dto)
   }
@@ -35,7 +35,9 @@ export class MonitorJobController {
   @ApiOperation({ summary: '查询定时任务处理器选项' })
   @ApiOkResponse({
     description: '请求成功',
-    type: [FindMonitorJobTaskOptionResDto],
+    standardSchema: FindMonitorJobTaskOptionResDto,
+
+    isArray: true,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_FIND_PAGE])
   @Get('findTaskOptions')
@@ -48,7 +50,7 @@ export class MonitorJobController {
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateMonitorJobReqDto,
+  async create(@Body({ schema: CreateMonitorJobReqDto }) dto: CreateMonitorJobReqDto,
   ) {
     return await this.monitorJobService.create(dto)
   }
@@ -58,7 +60,7 @@ export class MonitorJobController {
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateMonitorJobReqDto,
+  async update(@Body({ schema: UpdateMonitorJobReqDto }) dto: UpdateMonitorJobReqDto,
   ) {
     return await this.monitorJobService.update(dto)
   }
@@ -68,7 +70,7 @@ export class MonitorJobController {
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_TOGGLE_AVAILABLE])
   @Post('toggleAvailable')
-  async toggleAvailable(@Body() dto: UpdateMonitorJobAvailableReqDto,
+  async toggleAvailable(@Body({ schema: UpdateMonitorJobAvailableReqDto }) dto: UpdateMonitorJobAvailableReqDto,
   ) {
     return await this.monitorJobService.toggleAvailable(dto)
   }
@@ -78,7 +80,7 @@ export class MonitorJobController {
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.OTHER })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_RUN])
   @Post('run')
-  async run(@Body() dto: RunMonitorJobReqDto,
+  async run(@Body({ schema: RunMonitorJobReqDto }) dto: RunMonitorJobReqDto,
   ) {
     return await this.monitorJobService.run(dto)
   }
@@ -88,7 +90,7 @@ export class MonitorJobController {
   @OperLog({ title: '定时任务', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.monitorJobService.remove(dto)
   }

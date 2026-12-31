@@ -24,7 +24,7 @@ export class SystemPostAuthController {
   @OperLog({ title: '岗位分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_AUTH_ALLOCATE_USER])
   @Post('allocateUser')
-  async allocateUser(@Body() dto: AllocateUserForPostReqDto,
+  async allocateUser(@Body({ schema: AllocateUserForPostReqDto }) dto: AllocateUserForPostReqDto,
   ) {
     return await this.systemPostAuthService.allocateUser(dto)
   }
@@ -32,11 +32,11 @@ export class SystemPostAuthController {
   @ApiOperation({ summary: '查询岗位已分配用户分页' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindAllocatedUserPageForPostResDto,
+    standardSchema: FindAllocatedUserPageForPostResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_AUTH_FIND_ALLOCATED_USER_PAGE])
   @Post('findAllocatedUserPage')
-  async findAllocatedUserPage(@Body() dto: FindAllocatedUserPageForPostReqDto,
+  async findAllocatedUserPage(@Body({ schema: FindAllocatedUserPageForPostReqDto }) dto: FindAllocatedUserPageForPostReqDto,
   ) {
     return await this.systemPostAuthService.findAllocatedUserPage(dto)
   }
@@ -44,11 +44,11 @@ export class SystemPostAuthController {
   @ApiOperation({ summary: '查询岗位未分配用户分页' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindUnallocatedUserPageForPostResDto,
+    standardSchema: FindUnallocatedUserPageForPostResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_AUTH_FIND_UNALLOCATED_USER_PAGE])
   @Post('findUnallocatedUserPage')
-  async findUnallocatedUserPage(@Body() dto: FindUnallocatedUserPageForPostReqDto,
+  async findUnallocatedUserPage(@Body({ schema: FindUnallocatedUserPageForPostReqDto }) dto: FindUnallocatedUserPageForPostReqDto,
   ) {
     return await this.systemPostAuthService.findUnallocatedUserPage(dto)
   }
@@ -58,7 +58,7 @@ export class SystemPostAuthController {
   @OperLog({ title: '岗位分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_POST_AUTH_UNALLOCATE_USER])
   @Post('unallocateUser')
-  async unallocateUser(@Body() dto: UnallocateUserForPostReqDto,
+  async unallocateUser(@Body({ schema: UnallocateUserForPostReqDto }) dto: UnallocateUserForPostReqDto,
   ) {
     return await this.systemPostAuthService.unallocateUser(dto)
   }

@@ -1,25 +1,19 @@
 import type { SysPostEntity } from '~db/entities/sys-post.entity'
-import type { IYesOrNoEnum } from '~shared/enums'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
+import { z } from 'zod'
+import { YesOrNoEnumValues } from '~shared/enums'
+import { enumSchema } from '../validators'
 import { BaseEntityDto } from './base.dto'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 系统岗位（不含关联）
  */
-export class SysPostEntityExcludeRelationDto extends BaseEntityDto implements EntityDtoInstance<SysPostEntity> {
-  @ApiProperty({ description: '岗位键值' })
-  postKey!: string
+export const SysPostEntityExcludeRelationDto = defineEntityDtoSchema<SysPostEntity>()(BaseEntityDto.extend({
+  postKey: z.string().describe('岗位键值'),
+  postName: z.string().describe('岗位名称'),
+  isAvailable: enumSchema(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumSchema(YesOrNoEnumValues).describe('是否删除'),
+  remark: z.string().nullable().describe('备注'),
+}), { id: 'SysPostEntityExcludeRelationDto', description: '系统岗位（不含关联）' })
 
-  @ApiProperty({ description: '岗位名称' })
-  postName!: string
-
-  @ApiProperty({ description: '是否可用' })
-  isAvailable!: IYesOrNoEnum
-
-  @ApiProperty({ description: '是否删除' })
-  isDelete!: IYesOrNoEnum
-
-  @ApiProperty({ description: '备注', type: String, nullable: true })
-  remark!: string | null
-}
+export type SysPostEntityExcludeRelationDto = z.infer<typeof SysPostEntityExcludeRelationDto>

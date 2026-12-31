@@ -1,71 +1,29 @@
 import type { SysMenuEntity } from '~db/entities/sys-menu.entity'
-import type { IMenuTypeEnum, IYesOrNoEnum } from '~shared/enums'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
-import { MenuTypeEnumMap, YesOrNoEnumMap } from '~shared/enums'
+import { z } from 'zod'
+import { MenuTypeEnumValues, YesOrNoEnumValues } from '~shared/enums'
+import { enumSchema } from '../validators'
 import { BaseEntityDto } from './base.dto'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 系统菜单（不含关联）
  */
-export class SysMenuEntityExcludeRelationDto extends BaseEntityDto implements EntityDtoInstance<SysMenuEntity> {
-  @ApiProperty({ description: '父菜单ID', type: String, nullable: true })
-  parentId!: string | null
+export const SysMenuEntityExcludeRelationDto = defineEntityDtoSchema<SysMenuEntity>()(BaseEntityDto.extend({
+  parentId: z.string().nullable().describe('父菜单ID'),
+  menuName: z.string().describe('菜单名称'),
+  menuKey: z.string().describe('菜单键值'),
+  menuType: enumSchema(MenuTypeEnumValues).describe('菜单类型'),
+  orderNum: z.number().describe('排序'),
+  path: z.string().nullable().describe('路径'),
+  component: z.string().nullable().describe('组件'),
+  redirect: z.string().nullable().describe('重定向'),
+  icon: z.string().nullable().describe('图标'),
+  isAvailable: enumSchema(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumSchema(YesOrNoEnumValues).describe('是否删除'),
+  isCache: enumSchema(YesOrNoEnumValues).nullable().describe('是否缓存'),
+  isFrame: enumSchema(YesOrNoEnumValues).nullable().describe('是否内嵌'),
+  isVisible: enumSchema(YesOrNoEnumValues).nullable().describe('是否显示'),
+  remark: z.string().nullable().describe('备注'),
+}), { id: 'SysMenuEntityExcludeRelationDto', description: '系统菜单（不含关联）' })
 
-  @ApiProperty({ description: '菜单名称' })
-  menuName!: string
-
-  @ApiProperty({ description: '菜单键值' })
-  menuKey!: string
-
-  @ApiProperty({ description: '菜单类型', enum: MenuTypeEnumMap })
-  menuType!: IMenuTypeEnum
-
-  @ApiProperty({ description: '排序', type: Number })
-  orderNum!: number
-
-  @ApiProperty({ description: '路径', type: String, nullable: true })
-  path!: string | null
-
-  @ApiProperty({ description: '组件', type: String, nullable: true })
-  component!: string | null
-
-  @ApiProperty({ description: '重定向', type: String, nullable: true })
-  redirect!: string | null
-
-  @ApiProperty({ description: '图标', type: String, nullable: true })
-  icon!: string | null
-
-  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
-  isAvailable!: IYesOrNoEnum
-
-  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
-  isDelete!: IYesOrNoEnum
-
-  @ApiProperty({
-    description: '是否缓存',
-    type: String,
-    nullable: true,
-    enum: YesOrNoEnumMap,
-  })
-  isCache!: IYesOrNoEnum | null
-
-  @ApiProperty({
-    description: '是否内嵌',
-    type: String,
-    nullable: true,
-    enum: YesOrNoEnumMap,
-  })
-  isFrame!: IYesOrNoEnum | null
-
-  @ApiProperty({
-    description: '是否显示',
-    type: String,
-    nullable: true,
-    enum: YesOrNoEnumMap,
-  })
-  isVisible!: IYesOrNoEnum | null
-
-  @ApiProperty({ description: '备注', type: String, nullable: true })
-  remark!: string | null
-}
+export type SysMenuEntityExcludeRelationDto = z.infer<typeof SysMenuEntityExcludeRelationDto>

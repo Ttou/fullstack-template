@@ -9,9 +9,6 @@ import { env } from 'node:process'
 import { NestFactory } from '@nestjs/core'
 import { NodeAdapter } from '@nestjs/platform-node'
 import { NativeLogger } from 'nestjs-pino'
-// 性能补丁：包裹校验/转换的元数据仓库
-import { patchClassTransformer } from '~shared/patches/class-transformer'
-import { patchClassValidator } from '~shared/patches/class-validator'
 import { AppModule } from './app.module'
 import { API_GLOBAL_PREFIX, APP_ENV, AppEnvEnum } from './constants'
 import { startTelemetry } from './telemetry/telemetry'
@@ -22,10 +19,6 @@ import { startTelemetry } from './telemetry/telemetry'
 export async function bootstrap(): Promise<NestNodeApplication> {
   // 遥测 SDK 必须先于 Nest 实例注册全局 provider
   startTelemetry()
-
-  // 性能补丁必须在创建 Nest 实例前装好
-  patchClassValidator()
-  await patchClassTransformer()
 
   const adapter = new NodeAdapter()
   const app = await NestFactory.create<NestNodeApplication>(

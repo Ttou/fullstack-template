@@ -26,7 +26,7 @@ export class SystemMailController {
   @ApiOperation({ summary: '发送测试邮件' })
   @ApiOkResponse({
     description: '请求成功',
-    type: SendTestMailResDto,
+    standardSchema: SendTestMailResDto,
   })
   @OperLog({ title: '邮件服务', businessType: OperLogBusinessTypeEnum.OTHER })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_MAIL_TEST])
@@ -35,7 +35,7 @@ export class SystemMailController {
   })
   @Post('test')
   /** 限流为每分钟 5 次，避免被当作邮件轰炸入口 */
-  async test(@Body() dto: SendTestMailReqDto,
+  async test(@Body({ schema: SendTestMailReqDto }) dto: SendTestMailReqDto,
   ) {
     return await this.mailService.sendTest(dto.to)
   }
@@ -43,11 +43,11 @@ export class SystemMailController {
   @ApiOperation({ summary: '分页查询邮件日志' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindSystemMailLogPageResDto,
+    standardSchema: FindSystemMailLogPageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_MAIL_FIND_PAGE])
   @Post('log/findPage')
-  async findPage(@Body() dto: FindSystemMailLogPageReqDto,
+  async findPage(@Body({ schema: FindSystemMailLogPageReqDto }) dto: FindSystemMailLogPageReqDto,
   ) {
     return await this.mailLogService.findPage(dto)
   }
@@ -57,7 +57,7 @@ export class SystemMailController {
   @OperLog({ title: '邮件服务', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_MAIL_REMOVE])
   @Delete('log/remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.mailLogService.remove(dto)
   }

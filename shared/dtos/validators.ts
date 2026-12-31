@@ -1,65 +1,4 @@
-import type { ValidationArguments, ValidationOptions } from 'class-validator'
-import { registerDecorator } from 'class-validator'
-
-/** 枚举值校验器名称 */
-export const IS_ENUM_VALUES = 'isEnumValues'
-
-/**
- * 校验取值是否属于给定枚举值列表
- *
- * class-validator 的 `@IsEnum` 面向 TS 枚举对象，而项目里的枚举统一由 enum-plus 生成，
- * 这里按值列表校验，与前端下拉选项保持一致。
- */
-export function IsEnumValues(values: readonly unknown[], validationOptions?: ValidationOptions) {
-  return function (object: object, propertyName: string) {
-    registerDecorator({
-      name: IS_ENUM_VALUES,
-      target: object.constructor,
-      propertyName,
-      constraints: [values],
-      options: validationOptions,
-      validator: {
-        validate(value: unknown) {
-          return values.includes(value)
-        },
-      },
-    })
-  }
-}
-
-/** 相等校验器名称 */
-export const IS_EQUAL = 'isEqual'
-
-/**
- * 校验当前字段与另一个字段的取值一致（如确认密码）
- */
-export function IsEqual(property: string, validationOptions?: ValidationOptions) {
-  return function (object: object, propertyName: string) {
-    registerDecorator({
-      name: IS_EQUAL,
-      target: object.constructor,
-      propertyName,
-      constraints: [property],
-      options: validationOptions,
-      validator: {
-        validate(value: unknown, args: ValidationArguments) {
-          const [relatedPropertyName] = args.constraints
-          const relatedValue = (args.object as Record<string, unknown>)[relatedPropertyName as string]
-
-          return value === relatedValue
-        },
-        defaultMessage(args: ValidationArguments) {
-          const [relatedPropertyName] = args.constraints
-
-          return `$property must equal to ${relatedPropertyName} exactly`
-        },
-      },
-    })
-  }
-}
-
-/** 密码强度校验器名称 */
-export const IS_PASSWORD_STRENGTH = 'isPasswordStrength'
+import { z } from 'zod'
 
 /** 密码包含的字符类别数：小写、大写、数字、特殊字符 */
 function countPasswordCategories(value: string) {
@@ -84,7 +23,7 @@ function countPasswordCategories(value: string) {
 /**
  * 返回密码强度问题；通过校验时返回 undefined
  *
- * 同时供 DTO 装饰器与服务端解密后的密码校验复用，保证提示文案一致。
+ * 同时供 schema 与服务端解密后的密码校验复用，保证提示文案一致。
  */
 export function getPasswordStrengthMessage(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length === 0) {
@@ -110,26 +49,106 @@ export function getPasswordStrengthMessage(value: unknown): string | undefined {
   return undefined
 }
 
-/**
- * 密码强度：至少包含大写字母、小写字母、数字、特殊字符中的三类
- *
- * 长度与空白字符约束由 `@MinLength` / `@MaxLength` / `@Matches` 组合表达，
- * 这里只负责字符类别数，便于给出独立的错误提示。
- */
-export function IsPasswordStrength(validationOptions?: ValidationOptions) {
-  return function (object: object, propertyName: string) {
-    registerDecorator({
-      name: IS_PASSWORD_STRENGTH,
-      target: object.constructor,
-      propertyName,
-      options: validationOptions,
-      validator: {
-        validate(value: unknown) {
-          return countPasswordCategories(typeof value === 'string'
-            ? value
-            : '') >= 3
-        },
-      },
-    })
-  }
+/** UUID v7 校验 */
+export function uuid7Schema(message = 'ID格式不正确') {
+  return z.uuid({ version: 'v7', error: message })
+}
+
+/** 必填非空字符串 */
+export function requiredString(message: string) {
+  return z.string({ error: message }).min(1, message)
+}
+
+/** 包装为可选 schema：允许 null 并归一化为 undefined */
+export function optionalSchema<T extends z.ZodType>(schema: T) {
+  return schema
+    .nullish()
+    .transform(value => value ?? undefined)
+}
+
+/** 可选字符串，允许 null 并归一化为 undefined */
+export function optionalString() {
+  return optionalSchema(z.string())
+}
+
+/** 枚举 schema（无校验提示定制场景，如响应 DTO） */
+export function enumSchema<T extends string>(values: readonly T[]) {
+  return z.enum(values as unknown as [T, ...T[]])
+}
+
+/** 枚举值校验：按值列表校验，与前端下拉选项同源 */
+export function enumValuesSchema<T extends string>(
+  values: readonly T[],
+  message: string,
+  emptyMessage = message,
+) {
+  return z.enum(values as unknown as [T, ...T[]], {
+    error: issue => issue.input === undefined || issue.input === null || issue.input === ''
+      ? emptyMessage
+      : message,
+  })
+}
+
+/** 可选枚举值校验，允许 null 并归一化为 undefined */
+export function optionalEnumValuesSchema<T extends string>(values: readonly T[], message: string) {
+  return optionalSchema(enumValuesSchema(values, message))
+}
+
+/** 邮箱校验 */
+export function emailSchema(message = '邮箱格式不正确') {
+  return z.email({ error: message })
+}
+
+/** 可选邮箱校验 */
+export function optionalEmailSchema(message = '邮箱格式不正确') {
+  return optionalSchema(emailSchema(message))
+}
+
+/** 中国大陆手机号校验 */
+export function phoneSchema(message = '手机号码格式不正确') {
+  return z.string({ error: message }).regex(/^1[3-9]\d{9}$/, message)
+}
+
+/** 可选手机号校验 */
+export function optionalPhoneSchema(message = '手机号码格式不正确') {
+  return optionalSchema(phoneSchema(message))
+}
+
+/** ISO 日期 / 时间字符串校验 */
+export function dateStringSchema(message = '时间格式不正确') {
+  return z.union([
+    z.iso.datetime({ offset: true }),
+    z.iso.date(),
+  ], { error: message })
+}
+
+/** 可选 ISO 日期 / 时间字符串校验 */
+export function optionalDateStringSchema(message = '时间格式不正确') {
+  return optionalSchema(dateStringSchema(message))
+}
+
+/** 密码强度校验 */
+export function passwordSchema(emptyMessage = '密码不能为空') {
+  return z.string({ error: emptyMessage })
+    .min(1, emptyMessage)
+    .min(8, '密码长度不能少于8位')
+    .max(32, '密码长度不能超过32位')
+    .regex(/^\S*$/, '密码不能包含空白字符')
+    .refine(
+      value => countPasswordCategories(value) >= 3,
+      '密码需包含大写字母、小写字母、数字、特殊字符中的至少三类',
+    )
+}
+
+/** 非空 UUID 数组校验 */
+export function uuid7ArraySchema(itemMessage: string, emptyMessage: string) {
+  return z.array(uuid7Schema(itemMessage), { error: emptyMessage }).min(1, emptyMessage)
+}
+
+/** 查询参数布尔值：兼容 boolean 与 `'true'` / `'false'` 字符串 */
+export function queryBooleanSchema(defaultValue = false) {
+  return z.union([
+    z.boolean(),
+    z.enum(['true', 'false'], { error: '布尔参数格式不正确' }).transform(value => value === 'true'),
+  ], { error: '布尔参数格式不正确' }).default(defaultValue)
 }

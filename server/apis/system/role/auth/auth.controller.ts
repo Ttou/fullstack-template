@@ -24,7 +24,7 @@ export class SystemRoleAuthController {
   @OperLog({ title: '角色分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_AUTH_ALLOCATE_USER])
   @Post('allocateUser')
-  async allocateUser(@Body() dto: AllocateUserForRoleReqDto,
+  async allocateUser(@Body({ schema: AllocateUserForRoleReqDto }) dto: AllocateUserForRoleReqDto,
   ) {
     await this.systemRoleAuthService.allocateUser(dto)
   }
@@ -32,11 +32,11 @@ export class SystemRoleAuthController {
   @ApiOperation({ summary: '查询角色已分配用户分页' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindAllocatedUserPageForRoleResDto,
+    standardSchema: FindAllocatedUserPageForRoleResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_AUTH_FIND_ALLOCATED_USER_PAGE])
   @Post('findAllocatedUserPage')
-  async findAllocatedUserPage(@Body() dto: FindAllocatedUserPageForRoleReqDto,
+  async findAllocatedUserPage(@Body({ schema: FindAllocatedUserPageForRoleReqDto }) dto: FindAllocatedUserPageForRoleReqDto,
   ) {
     return await this.systemRoleAuthService.findAllocatedUserPage(dto)
   }
@@ -44,11 +44,11 @@ export class SystemRoleAuthController {
   @ApiOperation({ summary: '查询角色未分配用户分页' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindUnallocatedUserPageForRoleResDto,
+    standardSchema: FindUnallocatedUserPageForRoleResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_AUTH_FIND_UNALLOCATED_USER_PAGE])
   @Post('findUnallocatedUserPage')
-  async findUnallocatedUserPage(@Body() dto: FindUnallocatedUserPageForRoleReqDto,
+  async findUnallocatedUserPage(@Body({ schema: FindUnallocatedUserPageForRoleReqDto }) dto: FindUnallocatedUserPageForRoleReqDto,
   ) {
     return await this.systemRoleAuthService.findUnallocatedUserPage(dto)
   }
@@ -58,7 +58,7 @@ export class SystemRoleAuthController {
   @OperLog({ title: '角色分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_AUTH_UNALLOCATE_USER])
   @Post('unallocateUser')
-  async unallocateUser(@Body() dto: UnallocateUserForRoleReqDto,
+  async unallocateUser(@Body({ schema: UnallocateUserForRoleReqDto }) dto: UnallocateUserForRoleReqDto,
   ) {
     await this.systemRoleAuthService.unallocateUser(dto)
   }

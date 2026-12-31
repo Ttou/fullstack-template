@@ -22,7 +22,7 @@ export class MonitorServerController {
   @ApiOperation({ summary: '查询服务器运行状态' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindMonitorServerInfoResDto,
+    standardSchema: FindMonitorServerInfoResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_SERVER])
   @Get('info')

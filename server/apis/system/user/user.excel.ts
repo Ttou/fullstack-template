@@ -1,5 +1,4 @@
 import type { IYesOrNoEnum } from '~shared/enums'
-import { Transform } from 'class-transformer'
 import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -28,15 +27,19 @@ export class ExportSystemUserSerDto {
   @ExcelColumn({ header: '性别' })
   sex: string
 
-  @ExcelColumn({ header: '是否可用' })
-  @Transform(({ value }) => YesOrNoEnum.label(value))
+  @ExcelColumn({
+    header: '是否可用',
+    transform: value => YesOrNoEnum.label(value),
+  })
   isAvailable: IYesOrNoEnum
 
   @ExcelColumn({ header: '备注' })
   remark: string
 
-  @ExcelColumn({ header: '是否删除' })
-  @Transform(({ value }) => YesOrNoEnum.label(value))
+  @ExcelColumn({
+    header: '是否删除',
+    transform: value => YesOrNoEnum.label(value),
+  })
   isDelete: IYesOrNoEnum
 
   @ExcelColumn({ header: '头像' })

@@ -1,5 +1,4 @@
 import type { IYesOrNoEnum } from '~shared/enums'
-import { Transform } from 'class-transformer'
 import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -48,8 +47,10 @@ export class ExportSystemPostSerDto {
   @ExcelColumn({ header: '岗位名称' })
   postName: string
 
-  @ExcelColumn({ header: '是否可用' })
-  @Transform(({ value }) => YesOrNoEnum.label(value))
+  @ExcelColumn({
+    header: '是否可用',
+    transform: value => YesOrNoEnum.label(value),
+  })
   isAvailable: IYesOrNoEnum
 
   @ExcelColumn({ header: '备注' })

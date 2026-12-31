@@ -1,5 +1,4 @@
 import type { IYesOrNoEnum } from '~shared/enums'
-import { Transform } from 'class-transformer'
 import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -54,12 +53,16 @@ export class ExportSystemConfigSerDto {
   @ExcelColumn({ header: '参数键值' })
   configValue: string
 
-  @ExcelColumn({ header: '是否内置参数' })
-  @Transform(({ value }) => YesOrNoEnum.label(value))
+  @ExcelColumn({
+    header: '是否内置参数',
+    transform: value => YesOrNoEnum.label(value),
+  })
   isBuiltin: IYesOrNoEnum
 
-  @ExcelColumn({ header: '是否可用' })
-  @Transform(({ value }) => YesOrNoEnum.label(value))
+  @ExcelColumn({
+    header: '是否可用',
+    transform: value => YesOrNoEnum.label(value),
+  })
   isAvailable: IYesOrNoEnum
 
   @ExcelColumn({ header: '备注' })

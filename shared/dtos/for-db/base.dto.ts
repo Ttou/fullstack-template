@@ -1,23 +1,16 @@
 import type { BaseEntity } from '~db/entities/base.entity'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
+import { z } from 'zod'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 实体公共字段
  */
-export class BaseEntityDto implements EntityDtoInstance<BaseEntity> {
-  @ApiProperty({ description: '主键' })
-  id!: string
+export const BaseEntityDto = defineEntityDtoSchema<BaseEntity>()(z.object({
+  id: z.string().describe('主键'),
+  createBy: z.string().nullable().describe('创建人'),
+  createdAt: z.date().describe('创建时间'),
+  updateBy: z.string().nullable().describe('更新人'),
+  updatedAt: z.date().describe('更新时间'),
+}), { id: 'BaseEntityDto', description: '实体公共字段' })
 
-  @ApiProperty({ description: '创建人', type: String, nullable: true })
-  createBy!: string | null
-
-  @ApiProperty({ description: '创建时间' })
-  createdAt!: Date
-
-  @ApiProperty({ description: '更新人', type: String, nullable: true })
-  updateBy!: string | null
-
-  @ApiProperty({ description: '更新时间' })
-  updatedAt!: Date
-}
+export type BaseEntityDto = z.infer<typeof BaseEntityDto>

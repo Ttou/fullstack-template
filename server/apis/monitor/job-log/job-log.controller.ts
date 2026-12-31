@@ -23,11 +23,11 @@ export class MonitorJobLogController {
   @ApiOperation({ summary: '分页查询调度日志' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindMonitorJobLogPageResDto,
+    standardSchema: FindMonitorJobLogPageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_LOG_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindMonitorJobLogPageReqDto,
+  async findPage(@Body({ schema: FindMonitorJobLogPageReqDto }) dto: FindMonitorJobLogPageReqDto,
   ) {
     return await this.monitorJobLogService.findPage(dto)
   }
@@ -37,7 +37,7 @@ export class MonitorJobLogController {
   @OperLog({ title: '调度日志', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_JOB_LOG_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.monitorJobLogService.remove(dto)
   }

@@ -1,6 +1,4 @@
 import type { FormItemRule, FormRules } from 'element-plus'
-import { plainToInstance } from 'class-transformer'
-import { validateSync } from 'class-validator'
 
 export interface ValidatorFormRulesOptions {
   /**
@@ -20,14 +18,11 @@ function isBlank(value: unknown) {
 }
 
 /**
- * 用 class-validator DTO 生成 element-plus 表单规则
+ * 用 zod schema 生成 element-plus 表单规则
  *
- * 与后端共用同一份 DTO 类，校验失败时取该字段的第一条 class-validator 提示；
+ * 与后端共用同一份请求 schema，校验失败时取该字段的第一条 zod 提示；
  * 未渲染 form-item 的字段不会参与校验（如隐藏的 captchaId）。
- * 空值按 undefined 校验：可选字段清空不会误报，必填字段仍给出 DTO 里的「不能为空」提示。
- *
- * @param DtoClass 请求 DTO 类
- * @param options 完整表单值与额外规则
+ * 空值按 undefined 校验：可选字段清空不会误报，必填字段仍给出 schema 里的「不能为空」提示。
  */
 /**
  * 将 Element Plus 风格规则转换为 vxe-form 规则
@@ -101,18 +96,26 @@ export function getFirstValidateMessage(errMap?: Record<string, any[]>): string 
   return firstRule?.content || firstRule?.message || '表单校验失败'
 }
 
-export function validatorFormRules<T extends object>(
-  DtoClass: new () => T,
+/** 表单校验所需的最小 schema 结构 */
+export interface FormSchema {
+  shape: Record<string, unknown>
+  safeParse: (value: unknown) => {
+    success: boolean
+    error?: {
+      issues: ReadonlyArray<{
+        path: readonly unknown[]
+        message: string
+      }>
+    }
+  }
+}
+
+export function validatorFormRules(
+  schema: FormSchema,
   options: ValidatorFormRulesOptions = {},
 ): FormRules {
   const rules: Record<string, FormItemRule[]> = {}
-  // ApiProperty 会把字段名记录到 swagger 元数据里（形如 `:field`），实例枚举不到时用它兜底
-  const metaKeys = (Reflect.getMetadata?.('swagger/apiModelPropertiesArray', DtoClass.prototype) as string[] | undefined)
-    ?.map(key => key.replace(/^:/, ''))
-  const keys = new Set([
-    ...Object.keys(new DtoClass()),
-    ...(metaKeys ?? []),
-  ])
+  const keys = Object.keys(schema.shape)
 
   for (const key of keys) {
     rules[key] = [
@@ -126,13 +129,13 @@ export function validatorFormRules<T extends object>(
               ? undefined
               : value,
           }
-          const instance = plainToInstance(DtoClass, input)
-          const error = validateSync(instance, {
-            validationError: { target: false, value: false },
-          }).find(item => item.property === key)
+          const result = schema.safeParse(input)
+          const error = result.success
+            ? undefined
+            : result.error?.issues.find(item => item.path[0] === key)
 
           if (error) {
-            callback(new Error(Object.values(error.constraints ?? {})[0] ?? '格式不正确'))
+            callback(new Error(error.message || '格式不正确'))
             return
           }
 

@@ -39,7 +39,7 @@ export class SystemDictTypeController {
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemDictTypeReqDto,
+  async create(@Body({ schema: CreateSystemDictTypeReqDto }) dto: CreateSystemDictTypeReqDto,
   ) {
     await this.systemDictTypeService.create(dto)
   }
@@ -47,13 +47,15 @@ export class SystemDictTypeController {
   @ApiOperation({ summary: '根据字典类型查询字典数据' })
   @ApiOkResponse({
     description: '请求成功',
-    type: [SysDictDataEntityDto],
+    standardSchema: SysDictDataEntityDto,
+
+    isArray: true,
   })
   @CacheKey(ctx => systemDictCacheKey(ctx.switchToHttp().getRequest().query.dictType))
   @CacheTTL('1d')
   @UseInterceptors(CacheInterceptor)
   @Get('findByKey')
-  async findByKey(@Query() dto: FindSystemDictDetailByKeyReqDto,
+  async findByKey(@Query({ schema: FindSystemDictDetailByKeyReqDto }) dto: FindSystemDictDetailByKeyReqDto,
   ) {
     return await this.systemDictTypeService.findByKey(dto)
   }
@@ -61,11 +63,11 @@ export class SystemDictTypeController {
   @ApiOperation({ summary: '查询字典类型分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindSystemDictTypePageResDto,
+    standardSchema: FindSystemDictTypePageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindSystemDictTypePageReqDto,
+  async findPage(@Body({ schema: FindSystemDictTypePageReqDto }) dto: FindSystemDictTypePageReqDto,
   ) {
     return await this.systemDictTypeService.findPage(dto)
   }
@@ -75,7 +77,7 @@ export class SystemDictTypeController {
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.systemDictTypeService.remove(dto)
   }
@@ -85,7 +87,7 @@ export class SystemDictTypeController {
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemDictTypeReqDto,
+  async update(@Body({ schema: UpdateSystemDictTypeReqDto }) dto: UpdateSystemDictTypeReqDto,
   ) {
     return await this.systemDictTypeService.update(dto)
   }
@@ -102,7 +104,7 @@ export class SystemDictTypeController {
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_TYPE_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindSystemDictTypePageReqDto,
+  async export(@Body({ schema: FindSystemDictTypePageReqDto }) dto: FindSystemDictTypePageReqDto,
   ) {
     const { data } = await this.systemDictTypeService.findPage(dto)
     return this.excelService.exportFile(exportSystemDictTypeExcel(), data)
@@ -138,7 +140,7 @@ export class SystemDictTypeController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    type: ImportTaskStartResDto,
+    standardSchema: ImportTaskStartResDto,
   })
   @UseInterceptors(s3FileInterceptor('file', {
     defParamCharset: 'utf8',

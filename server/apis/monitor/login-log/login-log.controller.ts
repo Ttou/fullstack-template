@@ -26,11 +26,11 @@ export class MonitorLoginLogController {
   @ApiOperation({ summary: '分页查询登录日志' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindMonitorLoginLogPageResDto,
+    standardSchema: FindMonitorLoginLogPageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_LOGIN_LOG_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindMonitorLoginLogPageReqDto,
+  async findPage(@Body({ schema: FindMonitorLoginLogPageReqDto }) dto: FindMonitorLoginLogPageReqDto,
   ) {
     return this.monitorLoginLogService.findPage(dto)
   }
@@ -40,7 +40,7 @@ export class MonitorLoginLogController {
   @OperLog({ title: '登录日志', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_LOGIN_LOG_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.monitorLoginLogService.remove(dto)
   }
@@ -66,7 +66,7 @@ export class MonitorLoginLogController {
   @OperLog({ title: '登录日志', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_LOGIN_LOG_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindMonitorLoginLogPageReqDto,
+  async export(@Body({ schema: FindMonitorLoginLogPageReqDto }) dto: FindMonitorLoginLogPageReqDto,
   ) {
     const data = await this.monitorLoginLogService.findList(dto)
     return this.excelService.exportFile(exportMonitorLoginLogExcel(), data)

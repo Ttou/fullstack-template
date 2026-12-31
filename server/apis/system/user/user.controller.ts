@@ -36,7 +36,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemUserReqDto,
+  async create(@Body({ schema: CreateSystemUserReqDto }) dto: CreateSystemUserReqDto,
   ) {
     return await this.systemUserService.create(dto)
   }
@@ -44,11 +44,11 @@ export class SystemUserController {
   @ApiOperation({ summary: '查询系统用户分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindSystemUserPageResDto,
+    standardSchema: FindSystemUserPageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindSystemUserPageReqDto,
+  async findPage(@Body({ schema: FindSystemUserPageReqDto }) dto: FindSystemUserPageReqDto,
   ) {
     return await this.systemUserService.findPage(dto)
   }
@@ -58,7 +58,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.systemUserService.remove(dto)
   }
@@ -68,7 +68,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemUserReqDto,
+  async update(@Body({ schema: UpdateSystemUserReqDto }) dto: UpdateSystemUserReqDto,
   ) {
     return await this.systemUserService.update(dto)
   }
@@ -78,7 +78,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_RESET_PASSWORD])
   @Post('resetPassword')
-  async resetPassword(@Body() dto: ResetSystemUserPasswordReqDto,
+  async resetPassword(@Body({ schema: ResetSystemUserPasswordReqDto }) dto: ResetSystemUserPasswordReqDto,
   ) {
     return await this.systemUserService.resetPassword(dto)
   }
@@ -88,7 +88,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE])
   @Post('updateAvailable')
-  async updateAvailable(@Body() dto: UpdateSystemUserAvailableReqDto,
+  async updateAvailable(@Body({ schema: UpdateSystemUserAvailableReqDto }) dto: UpdateSystemUserAvailableReqDto,
   ) {
     return await this.systemUserService.updateAvailable(dto)
   }
@@ -105,7 +105,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_USER_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindSystemUserPageReqDto,
+  async export(@Body({ schema: FindSystemUserPageReqDto }) dto: FindSystemUserPageReqDto,
   ) {
     const { data } = await this.systemUserService.findPage(dto)
     return this.excelService.exportFile(exportSystemUserExcel(), data)
@@ -141,7 +141,7 @@ export class SystemUserController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    type: ImportTaskStartResDto,
+    standardSchema: ImportTaskStartResDto,
   })
   @UseInterceptors(s3FileInterceptor('file', {
     // busboy 默认按 latin1 解析文件名，会导致中文乱码

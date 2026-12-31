@@ -20,10 +20,10 @@ export class AuthController {
   ) {}
 
   @ApiOperation({ summary: '登录' })
-  @ApiOkResponse({ description: '请求成功', type: AuthTokenResDto })
+  @ApiOkResponse({ description: '请求成功', standardSchema: AuthTokenResDto })
   @UseInterceptors(LoginLogInterceptor)
   @Post('login')
-  async login(@Body() dto: LoginReqDto,
+  async login(@Body({ schema: LoginReqDto }) dto: LoginReqDto,
   ) {
     return await this.authService.login(dto)
   }
@@ -31,13 +31,13 @@ export class AuthController {
   @ApiOperation({ summary: '自助注册' })
   @ApiOkResponse({
     description: '请求成功',
-    type: RegisterResDto,
+    standardSchema: RegisterResDto,
   })
   @Throttle({
     default: { limit: 5, ttl: 60_000 },
   })
   @Post('register')
-  async register(@Body() dto: RegisterReqDto,
+  async register(@Body({ schema: RegisterReqDto }) dto: RegisterReqDto,
   ) {
     return await this.authService.register(dto)
   }
@@ -45,13 +45,13 @@ export class AuthController {
   @ApiOperation({ summary: '激活邮箱' })
   @ApiOkResponse({
     description: '请求成功',
-    type: VerifyEmailResDto,
+    standardSchema: VerifyEmailResDto,
   })
   @Throttle({
     default: { limit: 10, ttl: 60_000 },
   })
   @Post('verify-email')
-  async verifyEmail(@Body() dto: VerifyEmailReqDto,
+  async verifyEmail(@Body({ schema: VerifyEmailReqDto }) dto: VerifyEmailReqDto,
   ) {
     return await this.authService.verifyEmail(dto)
   }
@@ -59,13 +59,13 @@ export class AuthController {
   @ApiOperation({ summary: '重发激活邮件' })
   @ApiOkResponse({
     description: '请求成功',
-    type: ResendVerificationResDto,
+    standardSchema: ResendVerificationResDto,
   })
   @Throttle({
     default: { limit: 3, ttl: 60_000 },
   })
   @Post('resend-verification')
-  async resendVerification(@Body() dto: ResendVerificationReqDto,
+  async resendVerification(@Body({ schema: ResendVerificationReqDto }) dto: ResendVerificationReqDto,
   ) {
     return await this.authService.resendVerification(dto)
   }
@@ -73,13 +73,13 @@ export class AuthController {
   @ApiOperation({ summary: '忘记密码' })
   @ApiOkResponse({
     description: '请求成功',
-    type: ForgotPasswordResDto,
+    standardSchema: ForgotPasswordResDto,
   })
   @Throttle({
     default: { limit: 5, ttl: 60_000 },
   })
   @Post('forgot-password')
-  async forgotPassword(@Body() dto: ForgotPasswordReqDto,
+  async forgotPassword(@Body({ schema: ForgotPasswordReqDto }) dto: ForgotPasswordReqDto,
   ) {
     return await this.authService.forgotPassword(dto)
   }
@@ -87,13 +87,13 @@ export class AuthController {
   @ApiOperation({ summary: '重置密码' })
   @ApiOkResponse({
     description: '请求成功',
-    type: ResetPasswordResDto,
+    standardSchema: ResetPasswordResDto,
   })
   @Throttle({
     default: { limit: 10, ttl: 60_000 },
   })
   @Post('reset-password')
-  async resetPassword(@Body() dto: ResetPasswordReqDto,
+  async resetPassword(@Body({ schema: ResetPasswordReqDto }) dto: ResetPasswordReqDto,
   ) {
     return await this.authService.resetPassword(dto)
   }
@@ -101,7 +101,7 @@ export class AuthController {
   @ApiOperation({ summary: '获取登录页选项' })
   @ApiOkResponse({
     description: '请求成功',
-    type: AuthOptionsResDto,
+    standardSchema: AuthOptionsResDto,
   })
   @Get('options')
   async getOptions() {
@@ -109,16 +109,16 @@ export class AuthController {
   }
 
   @ApiOperation({ summary: '刷新登录令牌' })
-  @ApiOkResponse({ description: '请求成功', type: AuthTokenResDto })
+  @ApiOkResponse({ description: '请求成功', standardSchema: AuthTokenResDto })
   @Post('refresh')
-  async refresh(@Body() dto: RefreshTokenReqDto) {
+  async refresh(@Body({ schema: RefreshTokenReqDto }) dto: RefreshTokenReqDto) {
     return await this.authService.refresh(dto)
   }
 
   @ApiOperation({ summary: '获取登录公钥' })
   @ApiOkResponse({
     description: '请求成功',
-    type: AuthPublicKeyResDto,
+    standardSchema: AuthPublicKeyResDto,
   })
   @Get('public-key')
   getPublicKey() {
@@ -128,7 +128,7 @@ export class AuthController {
   @ApiOperation({ summary: '退出' })
   @ApiOkResponse({ description: '请求成功' })
   @Post('logout')
-  async logout(@Body() dto: RefreshTokenReqDto) {
+  async logout(@Body({ schema: RefreshTokenReqDto }) dto: RefreshTokenReqDto) {
     return await this.authService.logout(dto)
   }
 }

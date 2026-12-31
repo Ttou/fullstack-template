@@ -36,7 +36,7 @@ export class SystemDictDataController {
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_DATA_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemDictDataReqDto,
+  async create(@Body({ schema: CreateSystemDictDataReqDto }) dto: CreateSystemDictDataReqDto,
   ) {
     await this.systemDictDataService.create(dto)
   }
@@ -44,11 +44,13 @@ export class SystemDictDataController {
   @ApiOperation({ summary: '查询字典数据列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: [SysDictDataEntityDto],
+    standardSchema: SysDictDataEntityDto,
+
+    isArray: true,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_DATA_FIND_LIST])
   @Post('findList')
-  async findList(@Body() dto: FindSystemDictDataListReqDto,
+  async findList(@Body({ schema: FindSystemDictDataListReqDto }) dto: FindSystemDictDataListReqDto,
   ) {
     return await this.systemDictDataService.findList(dto)
   }
@@ -58,7 +60,7 @@ export class SystemDictDataController {
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_DATA_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.systemDictDataService.remove(dto)
   }
@@ -68,7 +70,7 @@ export class SystemDictDataController {
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_DATA_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemDictDataReqDto,
+  async update(@Body({ schema: UpdateSystemDictDataReqDto }) dto: UpdateSystemDictDataReqDto,
   ) {
     return await this.systemDictDataService.update(dto)
   }
@@ -85,7 +87,7 @@ export class SystemDictDataController {
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_DICT_DATA_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindSystemDictDataListReqDto,
+  async export(@Body({ schema: FindSystemDictDataListReqDto }) dto: FindSystemDictDataListReqDto,
   ) {
     const data = await this.systemDictDataService.findList(dto)
     return this.excelService.exportFile(exportSystemDictDataExcel(), data)
@@ -121,7 +123,7 @@ export class SystemDictDataController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    type: ImportTaskStartResDto,
+    standardSchema: ImportTaskStartResDto,
   })
   @UseInterceptors(s3FileInterceptor('file', {
     defParamCharset: 'utf8',

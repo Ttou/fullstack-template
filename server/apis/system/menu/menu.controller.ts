@@ -24,7 +24,7 @@ export class SystemMenuController {
   @OperLog({ title: '菜单管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_MENU_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemMenuReqDto,
+  async create(@Body({ schema: CreateSystemMenuReqDto }) dto: CreateSystemMenuReqDto,
   ) {
     return await this.systemMenuService.create(dto)
   }
@@ -32,11 +32,13 @@ export class SystemMenuController {
   @ApiOperation({ summary: '查询菜单列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: [SysMenuEntityExcludeRelationDto],
+    standardSchema: SysMenuEntityExcludeRelationDto,
+
+    isArray: true,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_MENU_FIND_LIST])
   @Post('findList')
-  async findList(@Body() dto: FindSystemMenuListReqDto,
+  async findList(@Body({ schema: FindSystemMenuListReqDto }) dto: FindSystemMenuListReqDto,
   ) {
     return await this.systemMenuService.findList(dto)
   }
@@ -46,7 +48,7 @@ export class SystemMenuController {
   @OperLog({ title: '菜单管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_MENU_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.systemMenuService.remove(dto)
   }
@@ -56,7 +58,7 @@ export class SystemMenuController {
   @OperLog({ title: '菜单管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_MENU_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemMenuReqDto,
+  async update(@Body({ schema: UpdateSystemMenuReqDto }) dto: UpdateSystemMenuReqDto,
   ) {
     return await this.systemMenuService.update(dto)
   }

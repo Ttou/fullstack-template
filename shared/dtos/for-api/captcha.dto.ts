@@ -1,12 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { z } from 'zod'
 
 /**
  * 图形验证码响应传输对象
  */
-export class CaptchaImageResDto {
-  @ApiProperty({ description: '验证码ID', example: '' })
-  captchaId!: string
+export const CaptchaImageResDto = z.object({
+  captchaId: z.string().describe('验证码ID'),
+  captchaImage: z.string().describe('验证码图片'),
+}).meta({ id: 'CaptchaImageResDto', description: '图形验证码响应' })
 
-  @ApiProperty({ description: '验证码图片', example: '' })
-  captchaImage!: string
-}
+export type CaptchaImageResDto = z.infer<typeof CaptchaImageResDto>

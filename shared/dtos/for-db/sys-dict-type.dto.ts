@@ -1,26 +1,19 @@
 import type { SysDictTypeEntity } from '~db/entities/sys-dict-type.entity'
-import type { IYesOrNoEnum } from '~shared/enums'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
-import { YesOrNoEnumMap } from '~shared/enums'
+import { z } from 'zod'
+import { YesOrNoEnumValues } from '~shared/enums'
+import { enumSchema } from '../validators'
 import { BaseEntityDto } from './base.dto'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 系统字典类型
  */
-export class SysDictTypeEntityDto extends BaseEntityDto implements EntityDtoInstance<SysDictTypeEntity> {
-  @ApiProperty({ description: '字典名称' })
-  dictName!: string
+export const SysDictTypeEntityDto = defineEntityDtoSchema<SysDictTypeEntity>()(BaseEntityDto.extend({
+  dictName: z.string().describe('字典名称'),
+  dictType: z.string().describe('字典类型'),
+  isAvailable: enumSchema(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumSchema(YesOrNoEnumValues).describe('是否删除'),
+  remark: z.string().nullable().describe('备注'),
+}), { id: 'SysDictTypeEntityDto', description: '系统字典类型' })
 
-  @ApiProperty({ description: '字典类型' })
-  dictType!: string
-
-  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
-  isAvailable!: IYesOrNoEnum
-
-  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
-  isDelete!: IYesOrNoEnum
-
-  @ApiProperty({ description: '备注', type: String, nullable: true })
-  remark!: string | null
-}
+export type SysDictTypeEntityDto = z.infer<typeof SysDictTypeEntityDto>

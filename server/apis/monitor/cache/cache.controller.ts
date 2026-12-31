@@ -23,11 +23,11 @@ export class MonitorCacheController {
   @ApiOperation({ summary: '查询缓存列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindMonitorCachePageResDto,
+    standardSchema: FindMonitorCachePageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_CACHE_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindMonitorCachePageReqDto,
+  async findPage(@Body({ schema: FindMonitorCachePageReqDto }) dto: FindMonitorCachePageReqDto,
   ) {
     return await this.monitorCacheService.findPage(dto)
   }
@@ -36,7 +36,7 @@ export class MonitorCacheController {
   @ApiOkResponse({ description: '请求成功', type: Object })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_CACHE_FIND_BY_KEY])
   @Get('findByKey')
-  async findByKey(@Query() dto: FindMonitorCacheByKeyReqDto,
+  async findByKey(@Query({ schema: FindMonitorCacheByKeyReqDto }) dto: FindMonitorCacheByKeyReqDto,
   ) {
     return await this.monitorCacheService.findByKey(dto)
   }
@@ -46,7 +46,7 @@ export class MonitorCacheController {
   @OperLog({ title: '缓存监控', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.MONITOR_CACHE_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveMonitorCacheReqDto,
+  async remove(@Body({ schema: RemoveMonitorCacheReqDto }) dto: RemoveMonitorCacheReqDto,
   ) {
     return await this.monitorCacheService.remove(dto)
   }

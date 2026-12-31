@@ -1,164 +1,70 @@
 /**
  * 系统用户接口的 DTO：分页查询、增删改、重置密码、状态切换与导入结果。
  */
-import type { IYesOrNoEnum } from '~shared/enums'
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsArray, IsEmail, IsNotEmpty, IsOptional, IsPhoneNumber, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator'
+import { z } from 'zod'
 import { SysDeptEntityExcludeRelationDto, SysPostEntityExcludeRelationDto, SysRoleEntityExcludeRelationDto, SysUserEntityNoPasswordDto } from '~shared/dtos/for-db'
-import { YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
-import { PageReqDto, PageResDto } from '../page.dto'
-import { IsEnumValues, IsPasswordStrength } from '../validators'
+import { YesOrNoEnumValues } from '~shared/enums'
+import { PageReqDto, pageResSchema } from '../page.dto'
+import { enumValuesSchema, optionalEmailSchema, optionalEnumValuesSchema, optionalPhoneSchema, optionalString, passwordSchema, requiredString, uuid7Schema } from '../validators'
 import { ImportResultDto } from './import-result.dto'
 
-export class FindSystemUserPageReqDto extends PageReqDto {
-  @ApiPropertyOptional({ description: '用户名' })
-  @IsOptional()
-  @IsString()
-  userName?: string
+export const FindSystemUserPageReqDto = PageReqDto.extend({
+  userName: optionalString().describe('用户名'),
+  nickName: optionalString().describe('昵称'),
+  phone: optionalPhoneSchema('手机号码格式不正确').describe('手机号码'),
+  email: optionalEmailSchema('邮箱格式不正确').describe('邮箱'),
+  sex: optionalString().describe('性别'),
+  isAvailable: optionalEnumValuesSchema(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
+  deptId: uuid7Schema('部门ID格式不正确').optional().describe('部门ID'),
+}).meta({ id: 'FindSystemUserPageReqDto' })
 
-  @ApiPropertyOptional({ description: '昵称' })
-  @IsOptional()
-  @IsString()
-  nickName?: string
-
-  @ApiPropertyOptional({ description: '手机号码' })
-  @IsOptional()
-  @IsPhoneNumber('CN', { message: '手机号码格式不正确' })
-  phone?: string
-
-  @ApiPropertyOptional({ description: '邮箱' })
-  @IsOptional()
-  @IsEmail({}, { message: '邮箱格式不正确' })
-  email?: string
-
-  @ApiPropertyOptional({ description: '性别' })
-  @IsOptional()
-  @IsString()
-  sex?: string
-
-  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
-  @IsOptional()
-  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
-  isAvailable?: IYesOrNoEnum
-
-  @ApiPropertyOptional({ description: '部门ID' })
-  @IsOptional()
-  @IsUUID('7', { message: '部门ID格式不正确' })
-  deptId?: string
-}
+export type FindSystemUserPageReqDto = z.infer<typeof FindSystemUserPageReqDto>
 
 /**
  * 系统用户（含角色 / 部门 / 岗位，不含密码）
  */
-export class SysUserEntityWithRelationsNoPasswordDto extends SysUserEntityNoPasswordDto {
-  @ApiProperty({
-    description: '角色列表',
-    type: () => [SysRoleEntityExcludeRelationDto],
-  })
-  roles!: SysRoleEntityExcludeRelationDto[]
+export const SysUserEntityWithRelationsNoPasswordDto = SysUserEntityNoPasswordDto.extend({
+  roles: z.array(SysRoleEntityExcludeRelationDto).describe('角色列表'),
+  depts: z.array(SysDeptEntityExcludeRelationDto).describe('部门列表'),
+  posts: z.array(SysPostEntityExcludeRelationDto).describe('岗位列表'),
+}).meta({ id: 'SysUserEntityWithRelationsNoPasswordDto', description: '系统用户（含角色 / 部门 / 岗位，不含密码）' })
 
-  @ApiProperty({
-    description: '部门列表',
-    type: () => [SysDeptEntityExcludeRelationDto],
-  })
-  depts!: SysDeptEntityExcludeRelationDto[]
+export type SysUserEntityWithRelationsNoPasswordDto = z.infer<typeof SysUserEntityWithRelationsNoPasswordDto>
 
-  @ApiProperty({
-    description: '岗位列表',
-    type: () => [SysPostEntityExcludeRelationDto],
-  })
-  posts!: SysPostEntityExcludeRelationDto[]
-}
+export const FindSystemUserPageResDto = pageResSchema(SysUserEntityWithRelationsNoPasswordDto)
+  .meta({ id: 'FindSystemUserPageResDto', description: '用户分页响应' })
 
-export class FindSystemUserPageResDto extends PageResDto<SysUserEntityWithRelationsNoPasswordDto> {
-  @ApiProperty({
-    description: '分页数据',
-    type: () => [SysUserEntityWithRelationsNoPasswordDto],
-  })
-  override data: SysUserEntityWithRelationsNoPasswordDto[] = []
-}
+export type FindSystemUserPageResDto = z.infer<typeof FindSystemUserPageResDto>
 
 /**
  * 用户新增 / 编辑的公共字段
  *
  * 编辑不包含密码：创建时才做 bcrypt 加密，编辑表单也隐藏了密码字段。
  */
-class SystemUserReqBaseDto {
-  @ApiProperty({ description: '用户名' })
-  @IsString()
-  @IsNotEmpty({ message: '用户名不能为空' })
-  userName!: string
+const SystemUserReqBaseDto = z.object({
+  userName: requiredString('用户名不能为空').describe('用户名'),
+  nickName: requiredString('昵称不能为空').describe('昵称'),
+  sex: optionalString().describe('性别'),
+  phone: optionalPhoneSchema('手机号码格式不正确').describe('手机号码'),
+  email: optionalEmailSchema('邮箱格式不正确').describe('邮箱'),
+  remark: optionalString().describe('备注'),
+  isAvailable: optionalEnumValuesSchema(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
+  roleIds: z.array(uuid7Schema('角色ID格式不正确'))
+    .default([])
+    .describe('角色ID列表'),
+  deptIds: z.array(uuid7Schema('部门ID格式不正确'))
+    .default([])
+    .describe('部门ID列表'),
+  postIds: z.array(uuid7Schema('岗位ID格式不正确'))
+    .default([])
+    .describe('岗位ID列表'),
+})
 
-  @ApiProperty({ description: '昵称' })
-  @IsString()
-  @IsNotEmpty({ message: '昵称不能为空' })
-  nickName!: string
+export const CreateSystemUserReqDto = SystemUserReqBaseDto.extend({
+  password: passwordSchema('密码不能为空').describe('密码'),
+}).meta({ id: 'CreateSystemUserReqDto' })
 
-  @ApiPropertyOptional({ description: '性别' })
-  @IsOptional()
-  @IsString()
-  sex?: string
-
-  @ApiPropertyOptional({ description: '手机号码' })
-  @IsOptional()
-  @IsPhoneNumber('CN', { message: '手机号码格式不正确' })
-  phone?: string
-
-  @ApiPropertyOptional({ description: '邮箱' })
-  @IsOptional()
-  @IsEmail({}, { message: '邮箱格式不正确' })
-  email?: string
-
-  @ApiPropertyOptional({ description: '备注' })
-  @IsOptional()
-  @IsString()
-  remark?: string
-
-  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
-  @IsOptional()
-  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
-  isAvailable?: IYesOrNoEnum
-
-  @ApiPropertyOptional({
-    description: '角色ID列表',
-    type: 'array',
-    items: { type: 'string' },
-    default: [],
-  })
-  @IsArray()
-  @IsUUID('7', { each: true, message: '角色ID格式不正确' })
-  roleIds: string[] = []
-
-  @ApiPropertyOptional({
-    description: '部门ID列表',
-    type: 'array',
-    items: { type: 'string' },
-    default: [],
-  })
-  @IsArray()
-  @IsUUID('7', { each: true, message: '部门ID格式不正确' })
-  deptIds: string[] = []
-
-  @ApiPropertyOptional({
-    description: '岗位ID列表',
-    type: 'array',
-    items: { type: 'string' },
-    default: [],
-  })
-  @IsArray()
-  @IsUUID('7', { each: true, message: '岗位ID格式不正确' })
-  postIds: string[] = []
-}
-
-export class CreateSystemUserReqDto extends SystemUserReqBaseDto {
-  @ApiProperty({ description: '密码' })
-  @IsNotEmpty({ message: '密码不能为空' })
-  @MinLength(8, { message: '密码长度不能少于8位' })
-  @MaxLength(32, { message: '密码长度不能超过32位' })
-  @Matches(/^\S*$/, { message: '密码不能包含空白字符' })
-  @IsPasswordStrength({ message: '密码需包含大写字母、小写字母、数字、特殊字符中的至少三类' })
-  password!: string
-}
+export type CreateSystemUserReqDto = z.infer<typeof CreateSystemUserReqDto>
 
 /**
  * 编辑用户请求体
@@ -166,45 +72,38 @@ export class CreateSystemUserReqDto extends SystemUserReqBaseDto {
  * 编辑不修改密码：创建时才做 bcrypt 加密，编辑表单也隐藏了密码字段，
  * 若沿用 create schema，未加密的值会被 service 直接 assign 到实体
  */
-export class UpdateSystemUserReqDto extends SystemUserReqBaseDto {
-  @ApiProperty({ description: 'ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
-}
+export const UpdateSystemUserReqDto = SystemUserReqBaseDto.extend({
+  id: uuid7Schema('ID格式不正确').describe('ID'),
+}).meta({ id: 'UpdateSystemUserReqDto' })
+
+export type UpdateSystemUserReqDto = z.infer<typeof UpdateSystemUserReqDto>
 
 /**
  * 重置用户密码请求体
  *
  * 由管理员发起，不需要旧密码；服务端重新 bcrypt 后写入
  */
-export class ResetSystemUserPasswordReqDto {
-  @ApiProperty({ description: 'ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
+export const ResetSystemUserPasswordReqDto = z.object({
+  id: uuid7Schema('ID格式不正确').describe('ID'),
+  password: passwordSchema('密码不能为空').describe('新密码'),
+}).meta({ id: 'ResetSystemUserPasswordReqDto' })
 
-  @ApiProperty({ description: '新密码' })
-  @IsNotEmpty({ message: '密码不能为空' })
-  @MinLength(8, { message: '密码长度不能少于8位' })
-  @MaxLength(32, { message: '密码长度不能超过32位' })
-  @Matches(/^\S*$/, { message: '密码不能包含空白字符' })
-  @IsPasswordStrength({ message: '密码需包含大写字母、小写字母、数字、特殊字符中的至少三类' })
-  password!: string
-}
+export type ResetSystemUserPasswordReqDto = z.infer<typeof ResetSystemUserPasswordReqDto>
 
 /**
  * 启用/禁用用户请求体
  */
-export class UpdateSystemUserAvailableReqDto {
-  @ApiProperty({ description: 'ID' })
-  @IsUUID('7', { message: 'ID格式不正确' })
-  id!: string
+export const UpdateSystemUserAvailableReqDto = z.object({
+  id: uuid7Schema('ID格式不正确').describe('ID'),
+  isAvailable: enumValuesSchema(YesOrNoEnumValues, '可用状态枚举值不正确', '是否可用不能为空').describe('是否可用'),
+}).meta({ id: 'UpdateSystemUserAvailableReqDto' })
 
-  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
-  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
-  isAvailable!: IYesOrNoEnum
-}
+export type UpdateSystemUserAvailableReqDto = z.infer<typeof UpdateSystemUserAvailableReqDto>
 
 /**
  * 导入系统用户响应传输对象
  */
-export class ImportSystemUserResDto extends ImportResultDto {}
+export const ImportSystemUserResDto = ImportResultDto.extend({})
+  .meta({ id: 'ImportSystemUserResDto', description: '导入系统用户响应' })
+
+export type ImportSystemUserResDto = z.infer<typeof ImportSystemUserResDto>

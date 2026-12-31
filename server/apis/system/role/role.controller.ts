@@ -36,7 +36,7 @@ export class SystemRoleController {
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemRoleReqDto,
+  async create(@Body({ schema: CreateSystemRoleReqDto }) dto: CreateSystemRoleReqDto,
   ) {
     return await this.systemRoleService.create(dto)
   }
@@ -44,11 +44,11 @@ export class SystemRoleController {
   @ApiOperation({ summary: '查询系统角色分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindSystemRolePageResDto,
+    standardSchema: FindSystemRolePageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindSystemRolePageReqDto,
+  async findPage(@Body({ schema: FindSystemRolePageReqDto }) dto: FindSystemRolePageReqDto,
   ) {
     return await this.systemRoleService.findPage(dto)
   }
@@ -58,7 +58,7 @@ export class SystemRoleController {
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.systemRoleService.remove(dto)
   }
@@ -68,7 +68,7 @@ export class SystemRoleController {
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemRoleReqDto,
+  async update(@Body({ schema: UpdateSystemRoleReqDto }) dto: UpdateSystemRoleReqDto,
   ) {
     return await this.systemRoleService.update(dto)
   }
@@ -85,7 +85,7 @@ export class SystemRoleController {
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_ROLE_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindSystemRolePageReqDto,
+  async export(@Body({ schema: FindSystemRolePageReqDto }) dto: FindSystemRolePageReqDto,
   ) {
     const { data } = await this.systemRoleService.findPage(dto)
     return this.excelService.exportFile(exportSystemRoleExcel(), data)
@@ -121,7 +121,7 @@ export class SystemRoleController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    type: ImportTaskStartResDto,
+    standardSchema: ImportTaskStartResDto,
   })
   @UseInterceptors(s3FileInterceptor('file', {
     defParamCharset: 'utf8',

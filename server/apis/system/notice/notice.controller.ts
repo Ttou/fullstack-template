@@ -24,7 +24,7 @@ export class SystemNoticeController {
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_NOTICE_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemNoticeReqDto,
+  async create(@Body({ schema: CreateSystemNoticeReqDto }) dto: CreateSystemNoticeReqDto,
   ) {
     return await this.systemNoticeService.create(dto)
   }
@@ -32,11 +32,11 @@ export class SystemNoticeController {
   @ApiOperation({ summary: '查询通知公告分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindSystemNoticePageResDto,
+    standardSchema: FindSystemNoticePageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_NOTICE_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindSystemNoticePageReqDto,
+  async findPage(@Body({ schema: FindSystemNoticePageReqDto }) dto: FindSystemNoticePageReqDto,
   ) {
     return await this.systemNoticeService.findPage(dto)
   }
@@ -46,7 +46,7 @@ export class SystemNoticeController {
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_NOTICE_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.systemNoticeService.remove(dto)
   }
@@ -56,7 +56,7 @@ export class SystemNoticeController {
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_NOTICE_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemNoticeReqDto,
+  async update(@Body({ schema: UpdateSystemNoticeReqDto }) dto: UpdateSystemNoticeReqDto,
   ) {
     return await this.systemNoticeService.update(dto)
   }

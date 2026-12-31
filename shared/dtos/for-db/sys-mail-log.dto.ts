@@ -1,52 +1,28 @@
 import type { SysMailLogEntity } from '~db/entities/sys-mail-log.entity'
-import type { IMailStatusEnum, IMailTypeEnum } from '~shared/enums'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
+import { z } from 'zod'
+import { MailStatusEnumValues, MailTypeEnumValues } from '~shared/enums'
+import { enumSchema } from '../validators'
 import { BaseEntityDto } from './base.dto'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 邮件发送日志
  */
-export class SysMailLogEntityDto extends BaseEntityDto implements EntityDtoInstance<SysMailLogEntity> {
-  @ApiProperty({ description: '邮件类型' })
-  mailType!: IMailTypeEnum
+export const SysMailLogEntityDto = defineEntityDtoSchema<SysMailLogEntity>()(BaseEntityDto.extend({
+  mailType: enumSchema(MailTypeEnumValues).describe('邮件类型'),
+  toAddress: z.string().describe('收件人'),
+  ccAddress: z.string().nullable().describe('抄送人'),
+  bccAddress: z.string().nullable().describe('密送人'),
+  subject: z.string().nullable().describe('邮件主题'),
+  template: z.string().describe('模板名'),
+  status: enumSchema(MailStatusEnumValues).describe('发送状态'),
+  attempts: z.number().describe('尝试次数'),
+  messageId: z.string().nullable().describe('Message-ID'),
+  providerMessageId: z.string().nullable().describe('服务商消息 ID'),
+  errorMsg: z.string().nullable().describe('失败原因'),
+  bizType: z.string().nullable().describe('业务类型'),
+  bizId: z.string().nullable().describe('业务主键'),
+  sentAt: z.date().nullable().describe('发送时间'),
+}), { id: 'SysMailLogEntityDto', description: '邮件发送日志' })
 
-  @ApiProperty({ description: '收件人' })
-  toAddress!: string
-
-  @ApiProperty({ description: '抄送人', type: String, nullable: true })
-  ccAddress!: string | null
-
-  @ApiProperty({ description: '密送人', type: String, nullable: true })
-  bccAddress!: string | null
-
-  @ApiProperty({ description: '邮件主题', type: String, nullable: true })
-  subject!: string | null
-
-  @ApiProperty({ description: '模板名' })
-  template!: string
-
-  @ApiProperty({ description: '发送状态' })
-  status!: IMailStatusEnum
-
-  @ApiProperty({ description: '尝试次数', type: Number })
-  attempts!: number
-
-  @ApiProperty({ description: 'Message-ID', type: String, nullable: true })
-  messageId!: string | null
-
-  @ApiProperty({ description: '服务商消息 ID', type: String, nullable: true })
-  providerMessageId!: string | null
-
-  @ApiProperty({ description: '失败原因', type: String, nullable: true })
-  errorMsg!: string | null
-
-  @ApiProperty({ description: '业务类型', type: String, nullable: true })
-  bizType!: string | null
-
-  @ApiProperty({ description: '业务主键', type: String, nullable: true })
-  bizId!: string | null
-
-  @ApiProperty({ description: '发送时间', type: Date, nullable: true })
-  sentAt!: Date | null
-}
+export type SysMailLogEntityDto = z.infer<typeof SysMailLogEntityDto>

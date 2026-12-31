@@ -1,49 +1,28 @@
 import type { SysLoginLogEntity } from '~db/entities/sys-login-log.entity'
-import type { EntityDtoInstance } from './entity-constraint'
-import { ApiProperty } from '@nestjs/swagger'
 import { flattenObject, toCamelCaseKeys } from 'es-toolkit'
 import { UAParser } from 'ua-parser-js'
+import { z } from 'zod'
+import { defineEntityDtoSchema } from './entity-constraint'
 
 /**
  * 用户代理解析结果
  */
-export class UserAgentSerDto {
-  @ApiProperty({ description: '浏览器名称', required: false })
-  browserName?: string
+export const UserAgentSerDto = z.object({
+  browserName: z.string().optional().describe('浏览器名称'),
+  browserVersion: z.string().optional().describe('浏览器版本'),
+  browserMajor: z.string().optional().describe('浏览器主版本号'),
+  browserType: z.string().optional().describe('浏览器类型'),
+  cpuArchitecture: z.string().optional().describe('CPU 架构'),
+  deviceType: z.string().optional().describe('设备类型'),
+  deviceModel: z.string().optional().describe('设备型号'),
+  deviceVendor: z.string().optional().describe('设备供应商'),
+  engineName: z.string().optional().describe('浏览器引擎名称'),
+  engineVersion: z.string().optional().describe('浏览器引擎版本'),
+  osName: z.string().optional().describe('操作系统名称'),
+  osVersion: z.string().optional().describe('操作系统版本'),
+}).meta({ id: 'UserAgentSerDto', description: '用户代理解析结果' })
 
-  @ApiProperty({ description: '浏览器版本', required: false })
-  browserVersion?: string
-
-  @ApiProperty({ description: '浏览器主版本号', required: false })
-  browserMajor?: string
-
-  @ApiProperty({ description: '浏览器类型', required: false })
-  browserType?: string
-
-  @ApiProperty({ description: 'CPU 架构', required: false })
-  cpuArchitecture?: string
-
-  @ApiProperty({ description: '设备类型', required: false })
-  deviceType?: string
-
-  @ApiProperty({ description: '设备型号', required: false })
-  deviceModel?: string
-
-  @ApiProperty({ description: '设备供应商', required: false })
-  deviceVendor?: string
-
-  @ApiProperty({ description: '浏览器引擎名称', required: false })
-  engineName?: string
-
-  @ApiProperty({ description: '浏览器引擎版本', required: false })
-  engineVersion?: string
-
-  @ApiProperty({ description: '操作系统名称', required: false })
-  osName?: string
-
-  @ApiProperty({ description: '操作系统版本', required: false })
-  osVersion?: string
-}
+export type UserAgentSerDto = z.infer<typeof UserAgentSerDto>
 
 /**
  * 解析用户代理
@@ -57,37 +36,18 @@ export function parseUserAgent(userAgent: string): UserAgentSerDto {
 /**
  * 系统登录日志
  */
-export class SysLoginLogEntityDto implements EntityDtoInstance<SysLoginLogEntity> {
-  @ApiProperty({ description: '主键' })
-  id!: string
+export const SysLoginLogEntityDto = defineEntityDtoSchema<SysLoginLogEntity>()(z.object({
+  id: z.string().describe('主键'),
+  ip: z.string().describe('IP地址'),
+  location: z.string().describe('位置'),
+  userName: z.string().describe('用户账号'),
+  userAgent: z.string().describe('用户代理'),
+  userAgentParsed: UserAgentSerDto.describe('用户代理解析'),
+  token: z.string().nullable().describe('密钥'),
+  status: z.number().describe('请求状态'),
+  errorMsg: z.string().nullable().describe('错误信息'),
+  operateTime: z.date().describe('操作时间'),
+  costTime: z.number().describe('耗时'),
+}), { id: 'SysLoginLogEntityDto', description: '系统登录日志' })
 
-  @ApiProperty({ description: 'IP地址' })
-  ip!: string
-
-  @ApiProperty({ description: '位置' })
-  location!: string
-
-  @ApiProperty({ description: '用户账号' })
-  userName!: string
-
-  @ApiProperty({ description: '用户代理' })
-  userAgent!: string
-
-  @ApiProperty({ description: '用户代理解析', type: UserAgentSerDto })
-  userAgentParsed!: UserAgentSerDto
-
-  @ApiProperty({ description: '密钥', type: String, nullable: true })
-  token!: string | null
-
-  @ApiProperty({ description: '请求状态', type: Number })
-  status!: number
-
-  @ApiProperty({ description: '错误信息', type: String, nullable: true })
-  errorMsg!: string | null
-
-  @ApiProperty({ description: '操作时间' })
-  operateTime!: Date
-
-  @ApiProperty({ description: '耗时', type: Number })
-  costTime!: number
-}
+export type SysLoginLogEntityDto = z.infer<typeof SysLoginLogEntityDto>

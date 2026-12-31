@@ -39,7 +39,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_CREATE])
   @Post('create')
-  async create(@Body() dto: CreateSystemConfigReqDto,
+  async create(@Body({ schema: CreateSystemConfigReqDto }) dto: CreateSystemConfigReqDto,
   ) {
     return await this.systemConfigService.create(dto)
   }
@@ -47,14 +47,14 @@ export class SystemConfigController {
   @ApiOperation({ summary: '根据键名查询系统配置' })
   @ApiOkResponse({
     description: '请求成功',
-    type: SysConfigEntityDto,
+    standardSchema: SysConfigEntityDto,
   })
   @CacheKey(ctx => systemConfigCacheKey(ctx.switchToHttp().getRequest().query.configKey))
   @CacheTTL('1d')
   @UseInterceptors(CacheInterceptor)
   @Get('findByKey')
   /** 结果按 configKey 缓存 1 天，更新/删除配置时服务层会主动清除对应缓存 */
-  async findByKey(@Query() dto: FindSystemConfigByKeyReqDto,
+  async findByKey(@Query({ schema: FindSystemConfigByKeyReqDto }) dto: FindSystemConfigByKeyReqDto,
   ) {
     return await this.systemConfigService.findByKey(dto)
   }
@@ -62,11 +62,11 @@ export class SystemConfigController {
   @ApiOperation({ summary: '查询系统配置分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    type: FindSystemConfigPageResDto,
+    standardSchema: FindSystemConfigPageResDto,
   })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_FIND_PAGE])
   @Post('findPage')
-  async findPage(@Body() dto: FindSystemConfigPageReqDto,
+  async findPage(@Body({ schema: FindSystemConfigPageReqDto }) dto: FindSystemConfigPageReqDto,
   ) {
     return await this.systemConfigService.findPage(dto)
   }
@@ -76,7 +76,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_REMOVE])
   @Delete('remove')
-  async remove(@Body() dto: RemoveReqDto,
+  async remove(@Body({ schema: RemoveReqDto }) dto: RemoveReqDto,
   ) {
     return await this.systemConfigService.remove(dto)
   }
@@ -86,7 +86,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_UPDATE])
   @Post('update')
-  async update(@Body() dto: UpdateSystemConfigReqDto,
+  async update(@Body({ schema: UpdateSystemConfigReqDto }) dto: UpdateSystemConfigReqDto,
   ) {
     return await this.systemConfigService.update(dto)
   }
@@ -103,7 +103,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @Can(PermissionPolicy, 'hasPermission', () => [PermissionEnum.SYSTEM_CONFIG_EXPORT])
   @Post('export')
-  async export(@Body() dto: FindSystemConfigPageReqDto,
+  async export(@Body({ schema: FindSystemConfigPageReqDto }) dto: FindSystemConfigPageReqDto,
   ) {
     const { data } = await this.systemConfigService.findPage(dto)
     return this.excelService.exportFile(exportSystemConfigExcel(), data)
@@ -139,7 +139,7 @@ export class SystemConfigController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    type: ImportTaskStartResDto,
+    standardSchema: ImportTaskStartResDto,
   })
   @UseInterceptors(s3FileInterceptor('file', {
     defParamCharset: 'utf8',

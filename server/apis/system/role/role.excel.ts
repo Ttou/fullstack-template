@@ -1,5 +1,4 @@
 import type { IDataScopeEnum, IYesOrNoEnum } from '~shared/enums'
-import { Transform } from 'class-transformer'
 import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -51,12 +50,16 @@ export class ExportSystemRoleSerDto {
   @ExcelColumn({ header: '角色名称' })
   roleName: string
 
-  @ExcelColumn({ header: '数据范围' })
-  @Transform(({ value }) => DataScopeEnum.label(value))
+  @ExcelColumn({
+    header: '数据范围',
+    transform: value => DataScopeEnum.label(value),
+  })
   dataScope: IDataScopeEnum
 
-  @ExcelColumn({ header: '是否可用' })
-  @Transform(({ value }) => YesOrNoEnum.label(value))
+  @ExcelColumn({
+    header: '是否可用',
+    transform: value => YesOrNoEnum.label(value),
+  })
   isAvailable: IYesOrNoEnum
 
   @ExcelColumn({ header: '备注' })
